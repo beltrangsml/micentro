@@ -27,6 +27,10 @@ Se fijan en lo que haces y, cuando ven algo **2 veces**, lo aplican solos:
 
 Cada vez que enciendes un agente en la nube, se le manda esa lista en `payload.memory` para que la siga.
 
+## Widgets del iPhone (`widget/MiCentro.js`, Scriptable)
+
+Un solo script con 4 modos, elegidos en *Editar widget → Parameter*: `hoy`, `agenda`, `dinero`, `uni`. Página recomendada (una pantalla entera): Mediano `hoy` · Pequeño `agenda` + Pequeño `dinero` · Mediano `uni`; la app en el Dock. Los pasos están en la app: Ajustes → Widget del iPhone. Los datos pasan de MiCentro a Scriptable con «Actualizar widget» (`scriptable:///run/MiCentro?d=…`), sin salir del iPhone.
+
 Arranca en **modo demostración**. En Ajustes → «Modo demostración» pasas a tus datos; se conservan alumnos, suscripciones y gastos futuros.
 
 ## Lo que falta: agentes en la nube
@@ -35,7 +39,7 @@ Hoy los agentes de correo, Canvas e imagin **simulan** su trabajo (modo demostra
 
 1. **Agentes con Claude Code** (con tu plan de Claude): rutinas programadas que leen Gmail, Canvas (con un token que creas tú en Canvas) e imagin (Open Banking de solo lectura, si lo permite para uso personal).
 2. **Almacén privado gratuito** donde dejan los resultados. La app los recoge con `Store.merge()` según el contrato de `js/app.js` (`/run` y `/action`).
-3. **Widget en Scriptable** que lee ese mismo almacén.
+3. Que los widgets se actualicen solos leyendo ese almacén (hoy se actualizan con el botón).
 
 ## Probar en el ordenador
 
