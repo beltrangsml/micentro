@@ -31,8 +31,8 @@
     </div>`;
   };
   V.subjColorFor = e => { const sj = S().subjects.find(x => e.title.toLowerCase().includes(x.name.toLowerCase())); return sj ? sj.color : '#ff453a'; };
-  A.acceptDet = () => { Store.update(s => { const d = s.detected.shift(); s.events.push({ id: Store.id(), title: d.title, type: 'class', start: d.start, source: 'gmail' }); }); UI.toast('Añadido a tu agenda'); App.render(); };
-  A.rejectDet = () => { Store.update(s => s.detected.shift()); App.render(); };
+  A.acceptDet = () => { Store.update(s => { const d = s.detected.shift(); Learn.detected(s, d, true); s.events.push({ id: Store.id(), title: d.title, type: 'class', start: d.start, source: 'gmail' }); }); UI.toast('Añadido a tu agenda'); App.render(); };
+  A.rejectDet = () => { let l = []; Store.update(s => { l = Learn.detected(s, s.detected.shift(), false); Learn.cleanDetected(s); }); UI.toast('Descartado', 'x', 'var(--g)'); V.learned(l); App.render(); };
   A.evDetail = el => {
     const e = S().events.find(x => x.id === el.dataset.id); if (!e) return;
     const src = { canvas: 'Canvas', gmail: 'Gmail', manual: 'Tú', voice: 'Por voz', ai: 'Sugerido por la IA' }[e.source] || 'Tú';
@@ -151,6 +151,8 @@
       <div class="cd list">${Object.entries(CONN).map(([k, c]) => `<div class="li tap" data-act="connect" data-k="${k}"><span class="ico s" style="--c:${c[2]}">${I(c[0], 17)}</span><div class="t"><b style="font-weight:500">${esc(c[1])}</b></div><span class="row sm" style="gap:5px;color:${s.connections[k] ? '#5fe07f' : 'var(--g)'}"><i class="dot" style="background:${s.connections[k] ? '#30d158' : '#55555c'}"></i>${s.connections[k] ? 'Conectado' : s.demo ? 'Demo' : 'Conectar'}</span><span class="mu">${I('chev', 15)}</span></div>`).join('')}</div>
       <div class="kick" style="margin:22px 6px 8px">Agentes automáticos</div>
       <div class="cd list">${sw('briefing', 'Briefing cada mañana', 'A las ' + esc(st.briefingHour) + ', con aviso')}${sw('avisos', 'Avisos', 'Entregas 24 h antes, cobros el día antes')}${sw('bloques', 'Bloques de estudio', 'Se crean solos antes de cada examen')}</div>
+      <div class="kick" style="margin:22px 6px 8px">Aprendizaje</div>
+      <div class="cd list"><a class="li tap" href="#/memoria"><span class="aib ai-g" style="width:30px;height:30px;border-radius:9px">${I('spark', 15)}</span><div class="t"><b style="font-weight:500">Memoria de los agentes</b><span>${Learn.rules(s).length} cosas aprendidas · puedes verlas y borrarlas</span></div><span class="mu">${I('chev', 15)}</span></a></div>
       <div class="kick" style="margin:22px 6px 8px">Privacidad</div>
       <div class="cd list"><div class="li"><div class="t"><b style="font-weight:500">Pedir permiso antes de enviar</b><span>Correos, mensajes y tareas</span></div><span class="pill p-g">${I('lock', 11)}Siempre</span></div>
         <div class="li"><div class="t"><b style="font-weight:500">Dónde están tus datos</b><span>Guardados en este iPhone</span></div></div></div>
@@ -187,6 +189,35 @@
   };
   A.wipe = async () => {
     if (!(await UI.confirmSheet({ icon: 'trash', color: 'var(--red)', title: '¿Borrar todo?', sub: 'No se puede deshacer. Exporta antes una copia si la quieres.', ok: 'Borrar todo', danger: true }))) return;
-    Store.startReal(); Store.update(s => { s.money.owed = []; s.money.future = []; s.money.subs = []; }); UI.toast('Datos borrados', 'trash', 'var(--g)'); location.hash = '#/hoy';
+    Store.startReal(); Store.update(s => { s.money.owed = []; s.money.future = []; s.money.subs = []; s.memory = null; Learn.init(s); }); UI.toast('Datos borrados', 'trash', 'var(--g)'); location.hash = '#/hoy';
+  };
+
+  /* ---------------- MEMORIA DE LOS AGENTES ---------------- */
+  const AGC = { mail: ['mail', 'var(--mail)'], uni: ['cap', 'var(--uni)'], money: ['wallet', 'var(--fin)'], cal: ['cal', 'var(--cal)'] };
+  let ruleAgent = 'mail';
+  V.memoria = () => {
+    const s = S(), R = Learn.rules(s), on = R.filter(r => r.on).length;
+    const group = k => { const rs = R.filter(r => r.agent === k); return `<div class="kick" style="margin:22px 6px 8px;display:flex;align-items:center;gap:7px"><span style="color:${AGC[k][1]}">${I(AGC[k][0], 14)}</span>${Learn.AGENTS[k]}<span class="mu" style="margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500">${rs.length || ''}</span></div>
+      <div class="cd list">${rs.length ? rs.map(r => `<div class="li"><div class="t"><b style="font-weight:500;white-space:normal">${esc(r.text)}</b><span>${r.manual ? 'Se lo enseñaste tú' : r.on ? `Aplicando · visto ${r.n} ${r.n === 1 ? 'vez' : 'veces'}` : `Aprendiendo · ${r.n} de ${Learn.MIN}`}</span></div><span class="pill ${r.on ? 'p-g' : 'p-a'}" style="flex:none">${r.on ? 'Activo' : 'Pendiente'}</span><button class="mu" style="padding:6px;flex:none" data-act="forgetRule" data-k="${esc(r.key)}" aria-label="Olvidar">${I('x', 17)}</button></div>`).join('')
+        : `<div class="li"><div class="t"><span style="white-space:normal">${{ mail: 'Cambia un borrador antes de enviarlo o marca un correo como no importante.', uni: 'Cuando te den la nota de una entrega, apúntala: así afino la nota estimada.', money: 'Toca un movimiento para cambiar su categoría y lo recordará.', cal: 'Descarta los avisos detectados que no te interesen.' }[k]}</span></div></div>`}</div>`; };
+    return `<div class="view sub">${V.nav('Ajustes', '#/ajustes', '')}
+      <div class="lt" style="padding:0 4px">Memoria</div>
+      <div class="hero" style="margin-top:14px"><div class="row" style="gap:8px;font:600 13.5px var(--f);color:#cfc8ff;position:relative"><span class="aib ai-g">${I('spark', 14)}</span>Aprenden contigo</div>
+        <p style="font-size:15px">Los agentes se fijan en lo que <b>haces</b>: cómo cambias sus borradores, qué descartas, cómo clasificas tus gastos y qué nota sacas de verdad. Lo que ven ${Learn.MIN} veces lo aplican solos.</p>
+        <div class="row sm" style="gap:14px;position:relative;color:#d1d1d6"><span><b style="font:700 20px var(--fd);color:#fff">${on}</b> activas</span><span><b style="font:700 20px var(--fd);color:#fff">${R.length - on}</b> aprendiendo</span></div></div>
+      <div class="kick" style="margin:22px 6px 8px">Enséñale algo</div>
+      <form class="cd" style="padding:14px" data-act="addRuleForm">
+        <div class="chips" style="margin:0 0 10px;padding:0">${Object.keys(Learn.AGENTS).map(k => `<button type="button" class="chip ${ruleAgent === k ? 'on' : ''}" data-act="ruleAgent" data-k="${k}"><span style="color:${AGC[k][1]}">${I(AGC[k][0], 13)}</span>${Learn.AGENTS[k]}</button>`).join('')}</div>
+        <div class="row" style="gap:8px"><input name="t" maxlength="160" autocomplete="off" placeholder="${{ mail: 'Ej.: Trata de usted a los profesores', uni: 'Ej.: Cita siempre en APA 7', money: 'Ej.: Avísame si gasto más de 30 € en ocio en un día', cal: 'Ej.: No me pongas bloques de estudio los domingos' }[ruleAgent]}" style="flex:1;height:44px;border-radius:14px;background:var(--s2);border:.5px solid var(--hl);padding:0 14px;font-size:16px;outline:none;min-width:0"><button class="ai-g" style="width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none" aria-label="Añadir">${I('plus', 20, 2.2)}</button></div></form>
+      ${['mail', 'uni', 'money', 'cal'].map(group).join('')}
+      <div class="mu xs" style="text-align:center;margin:18px 10px 0;line-height:1.5">${I('lock', 11)} Se guarda en este iPhone. Cada vez que enciendes un agente, se le manda esta lista para que la siga.</div>
+    </div>`;
+  };
+  A.ruleAgent = el => { ruleAgent = el.dataset.k; App.render(); };
+  A.addRuleForm = f => { const t = f.querySelector('input').value.trim(); if (!t) return; Store.update(s => Learn.addRule(s, ruleAgent, t)); UI.toast(`${Learn.AGENTS[ruleAgent]} lo tendrá en cuenta`, 'spark', 'var(--uni)'); App.render(); };
+  A.forgetRule = async el => {
+    const k = el.dataset.k, r = Learn.rules(S()).find(x => x.key === k); if (!r) return;
+    if (!(await UI.confirmSheet({ icon: 'trash', color: 'var(--uni)', title: '¿Olvidar esto?', sub: r.text, ok: 'Olvidar', danger: true }))) return;
+    Store.update(s => Learn.forget(s, k)); UI.toast('Olvidado', 'trash', 'var(--g)'); App.render();
   };
 })(window);

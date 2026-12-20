@@ -133,6 +133,7 @@
   let state;
   try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) { state = null; }
   if (!state || state.version !== 1) state = demo();
+  if (G.Learn) G.Learn.init(state);
 
   const subs = new Set();
   const Store = {
@@ -140,8 +141,8 @@
     save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} subs.forEach(f => f(state)); },
     update(fn) { fn(state); Store.save(); },
     on(f) { subs.add(f); },
-    resetDemo() { state = demo(); Store.save(); },
-    startReal() { const keep = state.money; state = empty(); state.money.subs = keep.subs; state.money.owed = keep.owed; state.money.future = keep.future; Store.save(); },
+    resetDemo() { const mem = state.memory; state = demo(); state.memory = mem; Store.save(); },
+    startReal() { const keep = state.money, mem = state.memory; state = empty(); state.memory = mem; state.money.subs = keep.subs; state.money.owed = keep.owed; state.money.future = keep.future; Store.save(); },
     /* Los agentes en la nube devuelven un objeto parcial con la misma forma */
     merge(patch) { const deep = (a, b) => { for (const k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k]) deep(a[k], b[k]); else a[k] = b[k]; } }; deep(state, patch); Store.save(); },
     export() { return JSON.stringify(state, null, 2); },

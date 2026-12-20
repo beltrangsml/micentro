@@ -8,6 +8,8 @@
   const nav = (back, href, title, right = '', color = 'var(--uni)') =>
     `<div class="nav" style="--c:${color}"><a class="bk" href="${href}">${back !== null ? I('back', 22) + esc(back) : ''}</a><span class="ttl">${esc(title)}</span><span class="r">${right}</span></div>`;
   V.nav = nav; V.subj = subj;
+  /* aviso de que un agente ha aprendido algo (sale después del aviso principal) */
+  V.learned = list => { if (list && list.length) setTimeout(() => UI.toast('Aprendido: ' + list[0], 'spark', 'var(--uni)'), 1900); };
 
   /* ---------------- HOY ---------------- */
   function greeting() { const h = new Date().getHours(); return h < 6 ? 'Buenas noches' : h < 13 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches'; }
@@ -53,7 +55,7 @@
       <div class="hero" style="margin-top:12px"><div class="row" style="gap:8px;font:600 13.5px var(--f);color:#cfc8ff;position:relative"><span class="aib ai-g">${I('spark', 14)}</span>Briefing de hoy<span class="mu" style="font-weight:400">· ${esc(s.settings.briefingHour)}</span></div>
         <p>${briefing()}</p>
         <div class="row" style="gap:8px;position:relative"><button class="btn w" data-act="speakBrief">${I('play', 14)}Escuchar</button><a class="btn" style="background:rgba(255,255,255,.1)" href="#/agenda">Ver agenda</a></div></div>
-      <div class="sec">Agentes<span>Toca el interruptor</span></div>
+      <div class="sec">Agentes<a href="#/memoria" class="row" style="gap:5px;color:#b2a8ff;font:500 14px var(--f)">${I('spark', 13)}Han aprendido ${Learn.rules(s).length}</a></div>
       <div class="grid2">
         ${tile('mail', 'var(--mail)', 'mail', 'Correo', s.mail.unread ? `${s.mail.unread} sin leer · ${s.mail.urgent.length} urgentes` : 'Sin conectar', s.agents.mail.on, '#/correo')}
         ${tile('uni', 'var(--uni)', 'cap', 'Universidad', s.agents.uni.on ? '● Canvas revisado' : `${s.tasks.filter(t => t.status !== 'sent').length} entregas pendientes`, s.agents.uni.on, '#/uni')}
@@ -87,7 +89,9 @@
     if (s.agents[k].on) { Store.update(x => (x.agents[k].on = false)); UI.toast(`Agente de ${ag.name.toLowerCase()} apagado`, 'power', 'var(--g)'); return App.render(); }
     if (!s.demo && !s.connections[ag.conn]) return V.connectSheet(ag.conn);
     await G.Cloud.run(k, ag);
-    Store.update(x => { x.agents[k].on = true; x.agents[k].last = new Date().toISOString(); });
+    let hid = 0;
+    Store.update(x => { x.agents[k].on = true; x.agents[k].last = new Date().toISOString(); hid = Learn.triage(x) + Learn.cleanDetected(x); });
+    if (hid) setTimeout(() => UI.toast(`He apartado ${hid} aviso${hid > 1 ? 's' : ''} que sueles ignorar`, 'spark', 'var(--uni)'), 900);
     location.hash = ag.go;
     App.render();
   };
@@ -104,6 +108,7 @@
         ${on ? `<div class="row sm" style="gap:16px;margin-top:12px;color:#d1d1d6;flex-wrap:wrap"><span class="row" style="gap:5px;color:#d1d1d6"><span style="color:var(--fin)">${I('check', 15)}</span>${m.unread} leídos</span><span class="row" style="gap:5px"><span style="color:var(--fin)">${I('check', 15)}</span>Ordenados</span><span class="row" style="gap:5px"><span style="color:var(--fin)">${I('check', 15)}</span>${m.urgent.length} borradores</span></div>`
               : `<button class="btn sm" style="margin-top:12px;background:var(--mail);color:#fff" data-act="agent" data-k="mail">${I('power', 14)}Encender y revisar</button>`}
       </div>
+      ${(() => { const r = Learn.rules(s).filter(x => x.agent === 'mail'); return `<a class="cd tap row" style="margin-top:10px;padding:11px 14px;gap:11px" href="#/memoria"><span class="aib ai-g" style="width:30px;height:30px;border-radius:10px">${I('spark', 15)}</span><div class="grow sm"><b style="font-weight:600">${r.length ? `Ha aprendido ${r.length} cosa${r.length > 1 ? 's' : ''} de ti` : 'Aprende de cómo respondes'}</b><div class="mu xs">${r.length ? esc(r[0].text) : 'Cambia un borrador y lo tendrá en cuenta la próxima vez'}</div></div>${I('chev', 15)}</a>`; })()}
       <div class="sec">Te esperan<span class="pill p-m">${m.urgent.length}</span></div>
       ${m.urgent.length ? `<div class="cd list">${m.urgent.map(x => `<div class="li tap" style="align-items:flex-start" data-act="openDraft" data-id="${x.id}">
         <span style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,${x.hue[0]},${x.hue[1]});display:grid;place-items:center;font:700 14px var(--f);flex:none">${esc(x.ini)}</span>
@@ -124,8 +129,10 @@
       <label class="field"><span>Asunto</span><input name="sub" value="Re: ${esc(x.subject)}"></label>
       <label class="field"><span>Mensaje</span><textarea name="body">${esc(x.draft)}</textarea></label>
       <button class="btn full" style="background:var(--mail);color:#fff" data-k="send">${I('send', 18)}Revisar y enviar</button>
-      <button class="btn full" style="margin-top:10px;height:48px;font-size:15.5px" data-k="later">Dejar para luego</button>`);
+      <div class="row" style="gap:10px;margin-top:10px"><button class="btn full" style="flex:1;height:48px;font-size:15px" data-k="later">Dejar para luego</button><button class="btn full" style="flex:1;height:48px;font-size:15px;color:#ff9a8a" data-k="meh">No es importante</button></div>
+      <div class="mu xs" style="text-align:center;margin-top:10px">${I('spark', 11)} Lo que cambies aquí le enseña a escribir como tú</div>`);
     sh.querySelector('[data-k=later]').onclick = () => UI.close();
+    sh.querySelector('[data-k=meh]').onclick = () => { let l; Store.update(s => { l = Learn.notImportant(s, x); Learn.triage(s); }); UI.close(); UI.toast('Apartado de urgentes', 'tray', 'var(--g)'); V.learned(l); App.render(); };
     sh.querySelector('[data-k=send]').onclick = async () => {
       const body = sh.querySelector('[name=body]').value, to = sh.querySelector('[name=to]').value, sub = sh.querySelector('[name=sub]').value;
       UI.close();
@@ -133,8 +140,8 @@
       const ok = await UI.confirmSheet({ title: '¿Envío este correo?', sub: `A ${x.from} · desde tu Gmail`, quote: body, note: 'Nada sale sin que pulses Enviar', ok: 'Enviar ahora' });
       if (!ok) return UI.toast('No se ha enviado', 'x', 'var(--g)');
       const sent = await G.Cloud.action('mail.send', { to, subject: sub, body, replyTo: x.id });
-      Store.update(s => { s.mail.urgent = s.mail.urgent.filter(m => m.id !== x.id); });
-      UI.toast(sent ? 'Correo enviado' : 'Enviado (demostración)'); App.render();
+      let l; Store.update(s => { l = Learn.draftSent(s, x, x.draft, body); s.mail.urgent = s.mail.urgent.filter(m => m.id !== x.id); Learn.triage(s); });
+      UI.toast(sent ? 'Correo enviado' : 'Enviado (demostración)'); V.learned(l); App.render();
     };
   };
   A.archive = async () => { Store.update(s => (s.mail.ignorable = 0)); UI.toast('Archivados'); App.render(); };
@@ -165,6 +172,8 @@
         </div>
         ${rest.length ? `<div class="cd list" style="margin-top:12px">${rest.map(t => `<div class="li tap" data-act="${t.status === 'review' ? '' : 'doTask'}" data-go="${t.status === 'review' ? '#/tarea/' + t.id : ''}" data-id="${t.id}"><span class="ico" style="--c:${subj(t.subject).color}">${I(t.icon || 'doc', 18)}</span><div class="t"><b>${esc(t.title)}</b><span>${esc(subj(t.subject).name)} · ${esc(t.format.split('·')[0])}</span></div><span class="pill ${C.urgency(t.due) === 'a' ? 'p-a' : C.urgency(t.due) === 'r' ? 'p-r' : ''}">${esc(C.relDay(t.due))}</span></div>`).join('')}</div>` : ''}`
         : `<div class="cd empty" style="margin-top:16px">${I('check', 28)}<b>Sin tareas pendientes</b>Cuando aparezca una en Canvas, la verás aquí.</div>`;
+      const sent = s.tasks.filter(t => t.status === 'sent' && f(t) && t.result);
+      if (sent.length) body += `<div class="sec">Entregadas<span>Pon la nota real y afino la estimación</span></div><div class="cd list">${sent.map(t => `<div class="li"><span class="ico s" style="--c:${subj(t.subject).color}">${I('check', 16)}</span><div class="t"><b>${esc(t.title)}</b><span>Estimada ${String(t.result.grade).replace('.', ',')}${t.real != null ? ' · real ' + String(t.real).replace('.', ',') : ''}</span></div>${t.real != null ? `<span class="pill ${t.real >= t.result.grade ? 'p-g' : 'p-a'}">${t.real >= t.result.grade ? '+' : ''}${String(Math.round((t.real - t.result.grade) * 10) / 10).replace('.', ',')}</span>` : `<button class="pill p-v" data-act="realGrade" data-id="${t.id}">Nota real</button>`}</div>`).join('')}</div>`;
       body += `<a class="cd tap row" style="margin-top:12px;padding:13px 14px" href="#/estudio"><span class="ico" style="--c:#5ac8fa">${I('cards', 18)}</span><div class="grow"><b style="font:600 15px var(--f)">Plan de estudio</b><div class="mu sm">Tarjetas, test y bloques según tus exámenes</div></div>${I('chev', 16)}</a>`;
     } else if (uniTab === 'material') {
       const mats = s.materials.filter(f);
@@ -210,13 +219,13 @@
   /* ---------------- TAREA (revisión) ---------------- */
   V.tarea = id => {
     const t = S().tasks.find(x => x.id === id); if (!t || !t.result) return V.notFound();
-    const r = t.result, pct = r.grade / 10, circ = 2 * Math.PI * 42;
+    const r = Object.assign({}, t.result, { grade: Learn.adjustGrade(S(), t.result.grade) }), bias = Learn.gradeBias(S()), pct = r.grade / 10, circ = 2 * Math.PI * 42;
     const okN = r.reqs.filter(q => q[2]).length;
     return `<div class="view sub" style="padding-bottom:calc(var(--sbm) + 110px)">${nav('Uni', '#/uni', 'Revisión')}
       <div class="mu sm" style="margin:6px 4px 10px">${esc(subj(t.subject).name)} · ${esc(t.title)} · ${esc(C.dueLabel(t.due))}</div>
       <div class="cd" style="padding:18px">
         <div class="row" style="gap:18px"><svg width="100" height="100" viewBox="0 0 100 100" class="svg"><defs><linearGradient id="gr" x1="0" x2="1"><stop offset="0" stop-color="#30d158"/><stop offset="1" stop-color="#7ff0c0"/></linearGradient></defs><circle cx="50" cy="50" r="42" fill="none" stroke="#2a2a31" stroke-width="9"/><circle cx="50" cy="50" r="42" fill="none" stroke="url(#gr)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(circ * pct).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="55" text-anchor="middle" font-size="27" font-weight="700" fill="#fff" font-family="-apple-system,Segoe UI">${String(r.grade).replace('.', ',')}</text><text x="50" y="72" text-anchor="middle" font-size="11" fill="#8e8e93" font-family="-apple-system,Segoe UI">de 10</text></svg>
-        <div><div class="kick" style="font-size:11.5px">Nota estimada</div><b style="font:700 20px var(--fd)">${esc(r.label)}</b><p class="mu" style="font-size:12.5px;line-height:1.4;margin:4px 0 8px">Un segundo revisor la corrige con la rúbrica de Canvas.</p><span class="pill p-a">No es la nota oficial</span></div></div>
+        <div><div class="kick" style="font-size:11.5px">Nota estimada</div><b style="font:700 20px var(--fd)">${esc(r.label)}</b><p class="mu" style="font-size:12.5px;line-height:1.4;margin:4px 0 8px">${bias ? `Ajustada con tus notas reales (${bias > 0 ? '+' : ''}${String(bias).replace('.', ',')}).` : 'Un segundo revisor la corrige con la rúbrica de Canvas.'}</p><span class="pill p-a">No es la nota oficial</span></div></div>
         <div style="margin-top:16px;display:grid;gap:9px;font-size:13.5px">${r.rubric.map(x => `<div style="display:grid;grid-template-columns:128px 1fr 52px;gap:10px;align-items:center"><span style="color:#d1d1d6">${esc(x[0])}</span><div class="bar"><i style="width:${x[1] / x[2] * 100}%;background:#30d158"></i></div><b style="text-align:right;font-weight:600">${String(x[1]).replace('.', ',')}<span class="mu">/${x[2]}</span></b></div>`).join('')}</div></div>
       <div class="sec">Lo que pedían<span>${okN} de ${r.reqs.length}</span></div>
       <div class="cd list">${r.reqs.map(q => `<div class="li" style="min-height:46px"><span style="width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;background:${q[2] ? 'rgba(48,209,88,.18)' : 'rgba(255,179,64,.18)'};color:${q[2] ? '#5fe07f' : '#ffc266'}">${q[2] ? I('check', 13, 2.6) : '<b style="font-size:13px">!</b>'}</span><div class="t"><b style="font:500 14.5px var(--f)">${esc(q[0])}</b></div><span class="xs" style="color:${q[2] ? 'var(--g)' : '#ffc266'}">${esc(q[1])}</span></div>`).join('')}</div>
@@ -244,6 +253,19 @@
     const sent = await G.Cloud.action('canvas.submit', { task: t.id });
     Store.update(s => (s.tasks.find(x => x.id === t.id).status = 'sent'));
     UI.toast(sent ? 'Tarea entregada en Canvas' : 'Entregada (demostración)'); location.hash = '#/uni';
+  };
+
+  A.realGrade = el => {
+    const t = S().tasks.find(x => x.id === el.dataset.id);
+    const { el: sh } = UI.sheet(`<div class="sh-h"><span class="ico" style="--c:var(--uni);width:46px;height:46px;border-radius:14px">${I('cap', 21)}</span><div><b>Nota real · ${esc(t.title)}</b><span class="mu sm">La estimada fue ${String(t.result.grade).replace('.', ',')}. Con esto afino las próximas.</span></div></div>
+      <label class="field"><span>Nota oficial (0 a 10)</span><input name="g" inputmode="decimal" placeholder="Ej.: 7,5"></label>
+      <button class="btn full" style="background:var(--uni);color:#fff" data-k="ok">${I('check', 18)}Guardar</button>`);
+    sh.querySelector('[data-k=ok]').onclick = () => {
+      const g = parseFloat(sh.querySelector('[name=g]').value.replace(',', '.'));
+      if (!(g >= 0 && g <= 10)) return UI.toast('Pon una nota entre 0 y 10', 'x', 'var(--red)');
+      let l; Store.update(s => { s.tasks.find(x => x.id === t.id).real = g; l = Learn.realGrade(s, t.result.grade, g); });
+      UI.close(); UI.toast('Nota guardada'); V.learned(l); App.render();
+    };
   };
 
   /* ---------------- APUNTES ---------------- */

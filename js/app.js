@@ -17,7 +17,7 @@
       const real = !!Store.s.cloud.endpoint && !Store.s.demo;
       const anim = UI.runSteps(ag.name === 'Tarea' ? 'Haciendo la tarea' : `Agente de ${ag.name.toLowerCase()}`, ag.color, ag.steps, sub || (real ? 'Trabajando en la nube' : 'Demostración'));
       if (!real) return anim;
-      try { const [res] = await Promise.all([Cloud.call('/run', { agent, payload }), anim]); if (res && res.patch) Store.merge(res.patch); }
+      try { const [res] = await Promise.all([Cloud.call('/run', { agent, payload: Object.assign({ memory: Learn.forAgent(Store.s, agent) }, payload) }), anim]); if (res && res.patch) Store.merge(res.patch); }
       catch (e) { UI.toast('La nube no responde. Prueba en un rato', 'x', 'var(--red)'); throw e; }
     },
     async action(name, payload) {
@@ -36,7 +36,7 @@
     [/^\/tarea\/(\w+)$/, m => V.tarea(m[1]), 2, true], [/^\/apuntes\/(\w+)$/, m => V.apuntes(m[1]), 2, true],
     [/^\/estudio$/, () => V.estudio(), 2], [/^\/tarjetas$/, () => V.tarjetas(), 2, true],
     [/^\/dinero$/, () => V.dinero(), 3], [/^\/deben$/, () => V.deben(), 3], [/^\/futuros$/, () => V.futuros(), 3], [/^\/limites$/, () => V.limites(), 3],
-    [/^\/agenda$/, () => V.agenda(), 4], [/^\/ajustes$/, () => V.ajustes(), -1],
+    [/^\/agenda$/, () => V.agenda(), 4], [/^\/ajustes$/, () => V.ajustes(), -1], [/^\/memoria$/, () => V.memoria(), -1],
   ];
   const TABS = [['#/hoy', 'home', 'Hoy'], ['#/correo', 'mail', 'Correo'], ['#/uni', 'cap', 'Uni'], ['#/dinero', 'wallet', 'Dinero'], ['#/agenda', 'cal', 'Agenda']];
   let lastPath = '';

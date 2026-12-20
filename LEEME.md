@@ -15,6 +15,18 @@ App para iPhone (se instala desde Safari, sin App Store) con correo, universidad
 - **Agenda:** añadir a mano o **por voz/texto** («el examen de Derecho es el 26 de enero a las 10»), con bloques de estudio automáticos antes de cada examen.
 - Funciona sin conexión, y todos los datos se guardan en el iPhone.
 
+## Los agentes aprenden con el uso (`js/learn.js`)
+
+Se fijan en lo que haces y, cuando ven algo **2 veces**, lo aplican solos:
+
+- **Correo:** cómo saludas y te despides (comparando su borrador con lo que envías), si recortas sus respuestas, a quién respondes siempre (va primero) y qué remitentes marcas como «No es importante» (salen de urgentes).
+- **Dinero:** toca un movimiento y cámbiale la categoría: corrige el presupuesto y clasifica igual ese comercio en adelante. Al apuntar un gasto, propone la categoría aprendida.
+- **Agenda:** los avisos detectados que descartas dos veces («Tutoría…») dejan de salir.
+- **Universidad:** al poner la nota real de una entrega, la nota estimada se corrige con tu desviación media.
+- **Reglas a mano:** en Ajustes → Memoria le enseñas cosas («Trata de usted a los profesores») y ves o borras todo lo aprendido.
+
+Cada vez que enciendes un agente en la nube, se le manda esa lista en `payload.memory` para que la siga.
+
 Arranca en **modo demostración**. En Ajustes → «Modo demostración» pasas a tus datos; se conservan alumnos, suscripciones y gastos futuros.
 
 ## Lo que falta: agentes en la nube
