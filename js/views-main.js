@@ -68,12 +68,31 @@
       <a class="cd tap row" style="margin-top:12px;padding:13px 14px" href="#/estudio"><span class="ico" style="--c:#5ac8fa">${I('cards', 18)}</span><div class="grow"><b style="font:600 15px var(--f)">Plan de estudio de hoy</b><div class="mu sm">${s.study.today.length ? s.study.today.length + ' sesiones · tarjetas y test' : 'Se crea al tener exámenes'}</div></div>${I('chev', 16)}</a>
     </div>`;
   };
-  A.speakBrief = () => {
-    const txt = document.createElement('div'); txt.innerHTML = briefing();
+  /* el briefing contado como lo diría una persona */
+  function spokenBrief() {
+    const s = S(), now = new Date(), out = [`${greeting()}.`];
+    const evToday = s.events.filter(e => new Date(e.start) >= now && C.daysBetween(now, e.start) === 0).sort((a, b) => new Date(a.start) - new Date(b.start));
+    out.push(evToday.length ? `Hoy te queda${evToday.length > 1 ? 'n' : ''} ${evToday.length === 1 ? 'una cosa' : evToday.length + ' cosas'} en la agenda. Lo siguiente es ${evToday[0].title.replace(' · ', ' con ')}, a las ${C.hhmm(evToday[0].start)}.` : 'Hoy no tienes nada más en la agenda.');
+    const next = s.tasks.filter(t => t.status !== 'sent').sort((a, b) => new Date(a.due) - new Date(b.due))[0];
+    if (next) { const n = C.daysBetween(now, next.due); out.push(`${n <= 0 ? 'Hoy' : n === 1 ? 'Mañana' : 'Dentro de ' + n + ' días'} tienes la entrega de ${subj(next.subject).name}: ${next.title.charAt(0).toLowerCase() + next.title.slice(1)}.${next.status === 'review' ? ' Ya está hecha, solo falta que la revises.' : ''}`); }
+    const u = s.mail.urgent;
+    if (u.length) out.push(`Tienes ${u.length === 1 ? 'un correo' : u.length + ' correos'} esperando respuesta: ${u.map(x => x.from).join(' y ')}. Te he dejado ${u.length === 1 ? 'el borrador listo' : 'los borradores listos'}.`);
+    const owed = s.money.owed.reduce((a, x) => a + C.owedTotal(x), 0);
+    if (owed > 0) out.push(`Y te deben ${C.money(owed, { cents: owed % 1 !== 0 })} de las clases.`);
+    const exam = s.events.filter(e => e.type === 'exam' && new Date(e.start) > now).sort((a, b) => new Date(a.start) - new Date(b.start))[0];
+    if (exam) out.push(`Para el ${exam.title.charAt(0).toLowerCase() + exam.title.slice(1)} quedan ${C.daysBetween(now, exam.start)} días.`);
+    out.push(u.length || next ? 'Eso es todo. ¡A por ello!' : 'Todo en orden. Disfruta del día.');
+    return out.join(' ');
+  }
+  V.spokenBrief = spokenBrief;
+  A.speakBrief = async el => {
     if (!('speechSynthesis' in window)) return UI.toast('Tu navegador no puede leer en voz alta', 'x', 'var(--red)');
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(greeting() + '. ' + txt.textContent); u.lang = 'es-ES'; u.rate = 1.02;
-    speechSynthesis.speak(u);
+    if (Voice.speaking) { Voice.stop(); return App.render(); }
+    const v = Voice.current();
+    if (el) el.innerHTML = `${I('x', 14)}Parar`;
+    if (v) UI.toast(`Te lo cuenta ${Voice.label(v)}${Voice.quality(v) !== 'Estándar' ? ' · ' + Voice.quality(v) : ''}`, 'head', 'var(--uni)');
+    await Voice.say(spokenBrief());
+    if (el && el.isConnected) el.innerHTML = `${I('play', 14)}Escuchar`;
   };
 
   /* agentes: en modo demostración se simula; con la nube configurada se llama de verdad */
@@ -300,7 +319,7 @@
   };
   A.quiz = el => { el.parentElement.querySelectorAll('.qz').forEach(b => { b.style.background = ''; b.style.borderColor = '#ddd'; }); const ok = el.dataset.ok === '1'; el.style.background = ok ? '#dcf5e6' : '#ffe3dd'; el.style.borderColor = ok ? '#2ea878' : '#e0574a'; el.textContent = el.textContent.replace(/ [✓✗]$/, '') + (ok ? ' ✓' : ' ✗'); };
   A.apIndex = () => { const { el } = UI.sheet(`<div class="sh-h"><b>Índice</b></div><div class="cd list">${NOTES.map((n, i) => `<div class="li tap" data-n="${i}"><span class="pill p-v">${i + 1}</span><div class="t"><b>${n[0]}</b></div></div>`).join('')}</div>`); el.querySelectorAll('[data-n]').forEach(r => r.onclick = () => { UI.close(); document.getElementById('ap' + r.dataset.n).scrollIntoView({ behavior: 'smooth' }); }); };
-  A.apRead = () => { if (!('speechSynthesis' in window)) return; if (speechSynthesis.speaking) { speechSynthesis.cancel(); return UI.toast('Lectura parada', 'x', 'var(--g)'); } const t = [...document.querySelectorAll('.paper h1,.paper p,.paper .callout')].map(e => e.textContent).join('. '); const u = new SpeechSynthesisUtterance(t); u.lang = 'es-ES'; speechSynthesis.speak(u); UI.toast('Leyendo en voz alta · toca otra vez para parar', 'head', 'var(--uni)'); };
+  A.apRead = () => { if (!('speechSynthesis' in window)) return; if (Voice.speaking) { Voice.stop(); return UI.toast('Lectura parada', 'x', 'var(--g)'); } const t = [...document.querySelectorAll('.paper h1,.paper p,.paper .callout')].map(e => e.textContent.trim().replace(/([^.!?])$/, '$1.')).join(' '); Voice.say(t); UI.toast('Leyendo en voz alta · toca otra vez para parar', 'head', 'var(--uni)'); };
   A.print = () => window.print();
 
   /* ---------------- PLAN DE ESTUDIO ---------------- */

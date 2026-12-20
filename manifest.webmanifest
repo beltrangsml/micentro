@@ -3,7 +3,7 @@
   "short_name": "MiCentro",
   "description": "Correo, universidad, dinero y agenda con agentes de IA",
   "lang": "es",
-  "start_url": "./#/hoy",
+  "start_url": "./#/panel",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

@@ -151,9 +151,8 @@
       <div class="cd list">${Object.entries(CONN).map(([k, c]) => `<div class="li tap" data-act="connect" data-k="${k}"><span class="ico s" style="--c:${c[2]}">${I(c[0], 17)}</span><div class="t"><b style="font-weight:500">${esc(c[1])}</b></div><span class="row sm" style="gap:5px;color:${s.connections[k] ? '#5fe07f' : 'var(--g)'}"><i class="dot" style="background:${s.connections[k] ? '#30d158' : '#55555c'}"></i>${s.connections[k] ? 'Conectado' : s.demo ? 'Demo' : 'Conectar'}</span><span class="mu">${I('chev', 15)}</span></div>`).join('')}</div>
       <div class="kick" style="margin:22px 6px 8px">Agentes automáticos</div>
       <div class="cd list">${sw('briefing', 'Briefing cada mañana', 'A las ' + esc(st.briefingHour) + ', con aviso')}${sw('avisos', 'Avisos', 'Entregas 24 h antes, cobros el día antes')}${sw('bloques', 'Bloques de estudio', 'Se crean solos antes de cada examen')}</div>
-      <div class="kick" style="margin:22px 6px 8px">Widget del iPhone</div>
-      <div class="cd list"><div class="li tap" data-act="widgetUpdate"><span class="ico s" style="--c:var(--uni)">${I('refresh', 16)}</span><div class="t"><b style="font-weight:500">Actualizar widget</b><span>${s.widgetAt ? 'Última vez ' + esc(C.relDay(s.widgetAt).toLowerCase()) + ' ' + C.hhmm(s.widgetAt) : 'Pasa tu resumen a Scriptable'}</span></div><span class="mu">${I('chev', 15)}</span></div>
-        <div class="li tap" data-act="widgetHelp"><span class="ico s" style="--c:var(--cal)">${I('list', 16)}</span><div class="t"><b style="font-weight:500">Cómo poner el widget</b><span>3 minutos, una sola vez</span></div><span class="mu">${I('chev', 15)}</span></div></div>
+      <div class="kick" style="margin:22px 6px 8px">Voz</div>
+      <div class="cd list">${(() => { const v = G.Voice && Voice.current(); return `<div class="li tap" data-act="voicePick"><span class="ico s" style="--c:var(--uni)">${I('head', 16)}</span><div class="t"><b style="font-weight:500">${v ? esc(Voice.label(v)) : 'Voz del sistema'}</b><span>${v ? Voice.quality(v) + ' · ' + esc(v.lang) : 'Elige la que más te guste'}</span></div><span class="pill ${v && Voice.quality(v) !== 'Estándar' ? 'p-g' : 'p-a'}">${v && Voice.quality(v) !== 'Estándar' ? 'Natural' : 'Mejorable'}</span><span class="mu">${I('chev', 15)}</span></div>`; })()}</div>
       <div class="kick" style="margin:22px 6px 8px">Aprendizaje</div>
       <div class="cd list"><a class="li tap" href="#/memoria"><span class="aib ai-g" style="width:30px;height:30px;border-radius:9px">${I('spark', 15)}</span><div class="t"><b style="font-weight:500">Memoria de los agentes</b><span>${Learn.rules(s).length} cosas aprendidas · puedes verlas y borrarlas</span></div><span class="mu">${I('chev', 15)}</span></a></div>
       <div class="kick" style="margin:22px 6px 8px">Privacidad</div>
@@ -224,31 +223,21 @@
     Store.update(s => Learn.forget(s, k)); UI.toast('Olvidado', 'trash', 'var(--g)'); App.render();
   };
 
-  /* ---------------- WIDGET (Scriptable) ---------------- */
-  A.widgetUpdate = () => {
-    Store.update(s => (s.widgetAt = new Date().toISOString()));
-    location.href = WidgetData.link(S());
-  };
-  A.widgetCopy = async () => {
-    const get = () => fetch('widget/MiCentro.js').then(r => r.text());
-    try {
-      if (window.ClipboardItem && navigator.clipboard.write) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': get().then(t => new Blob([t], { type: 'text/plain' })) })]);
-      else await navigator.clipboard.writeText(await get());
-      UI.toast('Código copiado');
-    } catch (e) { UI.toast('No se pudo copiar. Ábrelo y cópialo a mano', 'x', 'var(--red)'); window.open('widget/MiCentro.js', '_blank'); }
-  };
-  A.widgetHelp = () => {
-    const step = (n, title, sub) => `<div class="li" style="align-items:flex-start"><span class="pill p-v" style="flex:none;margin-top:2px">${n}</span><div class="t"><b style="white-space:normal">${title}</b><div style="font-size:13px;line-height:1.45;color:var(--g);margin-top:2px">${sub.replace(/<b>/g, '<strong style="color:#e5e5ea">').replace(/<\/b>/g, '</strong>')}</div></div></div>`;
-    UI.sheet(`<div class="sh-h"><span class="ico" style="--c:var(--uni);width:46px;height:46px;border-radius:14px">${I('spark', 21)}</span><div><b>Widget en la pantalla de inicio</b><span class="mu sm">Se hace una sola vez</span></div></div>
-      <div class="cd list">
-        ${step(1, 'Instala Scriptable', 'Gratis en la App Store. Es la app que dibuja el widget.')}
-        ${step(2, 'Copia el código del widget', '<button class="btn sm" style="margin-top:8px;background:var(--uni);color:#fff" data-act="widgetCopy">Copiar código</button>')}
-        ${step(3, 'Pégalo en Scriptable', 'Abre Scriptable, pulsa <b>+</b>, pega el código y cambia el nombre arriba a <b>MiCentro</b> (exacto). Pulsa OK.')}
-        ${step(4, 'Pásale tus datos', 'Vuelve aquí y pulsa <b>Actualizar widget</b>. Se abre Scriptable un segundo y ya está.')}
-        ${step(5, 'Monta la página', 'En una página vacía, mantén pulsado el fondo → <b>+</b> → Scriptable. Pon, de arriba abajo:<br><b>1.</b> Mediano · <b>hoy</b><br><b>2.</b> Pequeño · <b>agenda</b> + Pequeño · <b>dinero</b><br><b>3.</b> Mediano · <b>uni</b>')}
-        ${step(6, 'Elige qué muestra cada uno', 'Mantén pulsado cada widget → Editar widget → Script: <b>MiCentro</b> · Parameter: la palabra en negrita de arriba.')}
-        ${step(7, 'La app, en el Dock', 'Arrastra el icono de MiCentro al Dock de abajo: así la tienes en todas las páginas.')}
-      </div>
-      <div class="mu xs" style="text-align:center;margin-top:12px;line-height:1.5">${I('lock', 11)} El resumen va de MiCentro a Scriptable dentro de tu iPhone. No pasa por internet.<br>Pulsa «Actualizar widget» cuando quieras refrescarlo.</div>`);
+
+  /* ---------------- VOZ ---------------- */
+  const SAMPLE = 'Hola. Mañana entregas el plan de segmentación de Marketing, y te deben 105,50 € de las clases. ¡A por ello!';
+  A.voicePick = () => {
+    const L = Voice.list().slice(0, 12), cur = Voice.current(), rate = S().settings.voiceRate || 1;
+    const { el } = UI.sheet(`<div class="sh-h"><span class="ico" style="--c:var(--uni);width:46px;height:46px;border-radius:14px">${I('head', 21)}</span><div><b>Voz de MiCentro</b><span class="mu sm">Toca una para oírla y elegirla</span></div></div>
+      <div class="cd list">${L.length ? L.map(v => `<div class="li tap" data-uri="${esc(v.voiceURI)}"><div class="t"><b style="font-weight:500">${esc(Voice.label(v))}</b><span>${Voice.quality(v)} · ${esc(v.lang)}</span></div>${cur && cur.voiceURI === v.voiceURI ? `<span style="color:var(--fin)">${I('check', 18)}</span>` : `<span class="mu">${I('play', 15)}</span>`}</div>`).join('') : '<div class="empty">Este navegador no tiene voces en español</div>'}</div>
+      <div class="kick" style="margin:16px 4px 8px">Velocidad</div>
+      <div class="seg">${[[0.9, 'Pausada'], [1, 'Normal'], [1.1, 'Ágil']].map(([r, n]) => `<button class="${rate === r ? 'on' : ''}" data-rate="${r}">${n}</button>`).join('')}</div>
+      <div class="cd" style="margin-top:14px;padding:13px 14px;font-size:13.5px;line-height:1.5"><b>Para que suene como una persona</b><br><span class="mu">Descarga gratis una voz mejor en el iPhone: <b style="color:#e5e5ea">Ajustes → Accesibilidad → Contenido leído → Voces → Español (España)</b> y elige <b style="color:#e5e5ea">Mónica</b> o <b style="color:#e5e5ea">Marisol</b> en versión <b style="color:#e5e5ea">Mejorada</b> o <b style="color:#e5e5ea">Premium</b>. Después vuelve aquí: MiCentro la usará sola.</span></div>`);
+    el.querySelectorAll('[data-uri]').forEach(r => r.onclick = () => {
+      const v = L.find(x => x.voiceURI === r.dataset.uri); Store.update(s => (s.settings.voice = v.voiceURI));
+      el.querySelectorAll('[data-uri]').forEach(x => { const on = x === r; x.lastElementChild.outerHTML = on ? `<span style="color:var(--fin)">${I('check', 18)}</span>` : `<span class="mu">${I('play', 15)}</span>`; });
+      Voice.say(SAMPLE, { voice: v });
+    });
+    el.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => { Store.update(s => (s.settings.voiceRate = +b.dataset.rate)); el.querySelectorAll('[data-rate]').forEach(x => x.classList.toggle('on', x === b)); Voice.say(SAMPLE); });
   };
 })(window);

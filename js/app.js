@@ -32,20 +32,21 @@
   G.Cloud = Cloud;
 
   const routes = [
-    [/^\/hoy$/, () => V.hoy(), 0], [/^\/correo$/, () => V.correo(), 1, true], [/^\/uni$/, () => V.uni(), 2],
-    [/^\/tarea\/(\w+)$/, m => V.tarea(m[1]), 2, true], [/^\/apuntes\/(\w+)$/, m => V.apuntes(m[1]), 2, true],
-    [/^\/estudio$/, () => V.estudio(), 2], [/^\/tarjetas$/, () => V.tarjetas(), 2, true],
-    [/^\/dinero$/, () => V.dinero(), 3], [/^\/deben$/, () => V.deben(), 3], [/^\/futuros$/, () => V.futuros(), 3], [/^\/limites$/, () => V.limites(), 3],
-    [/^\/agenda$/, () => V.agenda(), 4], [/^\/ajustes$/, () => V.ajustes(), -1], [/^\/memoria$/, () => V.memoria(), -1],
+    [/^\/panel$/, () => V.panel(), 0],
+    [/^\/hoy$/, () => V.hoy(), 1], [/^\/correo$/, () => V.correo(), 2, true], [/^\/uni$/, () => V.uni(), 3],
+    [/^\/tarea\/(\w+)$/, m => V.tarea(m[1]), 3, true], [/^\/apuntes\/(\w+)$/, m => V.apuntes(m[1]), 3, true],
+    [/^\/estudio$/, () => V.estudio(), 3], [/^\/tarjetas$/, () => V.tarjetas(), 3, true],
+    [/^\/dinero$/, () => V.dinero(), 4], [/^\/deben$/, () => V.deben(), 4], [/^\/futuros$/, () => V.futuros(), 4], [/^\/limites$/, () => V.limites(), 4],
+    [/^\/agenda$/, () => V.agenda(), 5], [/^\/ajustes$/, () => V.ajustes(), -1], [/^\/memoria$/, () => V.memoria(), -1],
   ];
-  const TABS = [['#/hoy', 'home', 'Hoy'], ['#/correo', 'mail', 'Correo'], ['#/uni', 'cap', 'Uni'], ['#/dinero', 'wallet', 'Dinero'], ['#/agenda', 'cal', 'Agenda']];
+  const TABS = [['#/panel', 'grid', 'Panel'], ['#/hoy', 'home', 'Hoy'], ['#/correo', 'mail', 'Correo'], ['#/uni', 'cap', 'Uni'], ['#/dinero', 'wallet', 'Dinero'], ['#/agenda', 'cal', 'Agenda']];
   let lastPath = '';
 
   function render() {
-    const path = (location.hash || '#/hoy').slice(1);
+    const path = (location.hash || '#/panel').slice(1);
     let html = '', tab = 0, hideTab = false;
     for (const [re, fn, t, h] of routes) { const m = path.match(re); if (m) { html = fn(m); tab = t; hideTab = !!h; break; } }
-    if (!html) { location.replace('#/hoy'); return; }
+    if (!html) { location.replace('#/panel'); return; }
     if (path === '/tarjetas' && lastPath !== '/tarjetas') { V.resetCards(); html = V.tarjetas(); }
     const app = document.getElementById('app');
     const keep = path === lastPath ? window.scrollY : 0;
@@ -53,13 +54,13 @@
     const urgent = Store.s.mail.urgent.length;
     let tb = document.querySelector('.tab');
     if (!tb) { tb = document.createElement('nav'); tb.className = 'tab'; tb.setAttribute('aria-label', 'Secciones'); document.body.append(tb); }
-    tb.innerHTML = TABS.map(([h, ic, l], i) => `<a href="${h}" class="${i === tab ? 'on' : ''}" ${i === tab ? 'aria-current="page"' : ''}>${I(ic, 24, i === tab ? 2.1 : 1.7)}${l}${i === 1 && urgent ? `<b>${urgent}</b>` : ''}</a>`).join('');
+    tb.innerHTML = TABS.map(([h, ic, l], i) => `<a href="${h}" class="${i === tab ? 'on' : ''}" ${i === tab ? 'aria-current="page"' : ''}>${I(ic, 24, i === tab ? 2.1 : 1.7)}${l}${i === 2 && urgent ? `<b>${urgent}</b>` : ''}</a>`).join('');
     tb.classList.toggle('hide', hideTab);
     tb.style.display = hideTab ? 'none' : '';
-    if (path !== lastPath) { window.scrollTo(0, 0); if ('speechSynthesis' in window) speechSynthesis.cancel(); } else window.scrollTo(0, keep);
+    if (path !== lastPath) { window.scrollTo(0, 0); if (G.Voice) Voice.stop(); } else window.scrollTo(0, keep);
     const changed = path !== lastPath;
     lastPath = path;
-    document.body.dataset.sec = ['hoy', 'correo', 'uni', 'dinero', 'agenda'][tab] || 'ajustes';
+    document.body.dataset.sec = ['panel', 'hoy', 'correo', 'uni', 'dinero', 'agenda'][tab] || 'ajustes';
     // cabecera compacta con el título grande
     let mini = document.querySelector('.mini'); const lt = app.querySelector('.lt');
     if (!mini) { mini = document.createElement('div'); mini.className = 'mini'; document.body.append(mini); }
