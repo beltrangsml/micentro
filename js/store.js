@@ -11,7 +11,7 @@
       version: 1, demo: true, createdAt: new Date().toISOString(),
       settings: { briefing: true, avisos: true, bloques: true, faceId: true, briefingHour: '08:00' },
       connections: { gmail: false, canvas: false, bank: false, calendar: false },
-      cloud: { endpoint: '', token: '' },
+      cloud: { repo: 'beltrangsml/micentro-datos', token: '' },
       agents: { mail: { on: false, last: null }, uni: { on: false, last: at(0, 9, 58) }, money: { on: false }, cal: { on: true } },
 
       mail: {
@@ -134,6 +134,7 @@
   try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) { state = null; }
   if (!state || state.version !== 1) state = demo();
   if (G.Learn) G.Learn.init(state);
+  if (!state.cloud || !('repo' in state.cloud)) state.cloud = { repo: 'beltrangsml/micentro-datos', token: '' };
 
   const subs = new Set();
   const Store = {
@@ -142,7 +143,7 @@
     update(fn) { fn(state); Store.save(); },
     on(f) { subs.add(f); },
     resetDemo() { const mem = state.memory; state = demo(); state.memory = mem; Store.save(); },
-    startReal() { const keep = state.money, mem = state.memory; state = empty(); state.memory = mem; state.money.subs = keep.subs; state.money.owed = keep.owed; state.money.future = keep.future; Store.save(); },
+    startReal() { const keep = Object.assign({ cloud: state.cloud }, state.money), mem = state.memory; state = empty(); state.memory = mem; state.cloud = keep.cloud || state.cloud; state.money.subs = keep.subs; state.money.owed = keep.owed; state.money.future = keep.future; Store.save(); },
     /* Los agentes en la nube devuelven un objeto parcial con la misma forma */
     merge(patch) { const deep = (a, b) => { for (const k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k]) deep(a[k], b[k]); else a[k] = b[k]; } }; deep(state, patch); Store.save(); },
     export() { return JSON.stringify(state, null, 2); },

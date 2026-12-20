@@ -147,6 +147,8 @@
     const sw = (k, label, sub, c = 'var(--uni)') => `<div class="li"><div class="t"><b style="font-weight:500">${label}</b>${sub ? `<span>${sub}</span>` : ''}</div><button class="sw ${st[k] ? 'on' : ''}" style="--c:${c}" data-act="setting" data-k="${k}" aria-label="${label}"></button></div>`;
     return `<div class="view sub">${V.nav('Hoy', '#/hoy', '')}
       <div class="lt" style="padding:0 4px">Ajustes</div>
+      <div class="kick" style="margin:22px 6px 8px">Nube</div>
+      <div class="cd list"><a class="li tap" href="#/nube"><span class="ico s" style="--c:${G.Cloud.ready() ? 'var(--fin)' : 'var(--uni)'}">${I('cloud', 16)}</span><div class="t"><b style="font-weight:500">Agentes en la nube</b><span>${G.Cloud.ready() ? 'Conectados · Gmail, Calendar y Canvas' : s.cloud.token ? 'Desactivado en modo demostración' : 'Sin conectar · toca para configurarlo'}</span></div><span class="row sm" style="gap:5px;color:${G.Cloud.ready() ? '#5fe07f' : 'var(--g)'}"><i class="dot" style="background:${G.Cloud.ready() ? '#30d158' : '#55555c'}"></i>${G.Cloud.ready() ? 'Activa' : 'Configurar'}</span><span class="mu">${I('chev', 15)}</span></a></div>
       <div class="kick" style="margin:22px 6px 8px">Conexiones</div>
       <div class="cd list">${Object.entries(CONN).map(([k, c]) => `<div class="li tap" data-act="connect" data-k="${k}"><span class="ico s" style="--c:${c[2]}">${I(c[0], 17)}</span><div class="t"><b style="font-weight:500">${esc(c[1])}</b></div><span class="row sm" style="gap:5px;color:${s.connections[k] ? '#5fe07f' : 'var(--g)'}"><i class="dot" style="background:${s.connections[k] ? '#30d158' : '#55555c'}"></i>${s.connections[k] ? 'Conectado' : s.demo ? 'Demo' : 'Conectar'}</span><span class="mu">${I('chev', 15)}</span></div>`).join('')}</div>
       <div class="kick" style="margin:22px 6px 8px">Agentes automáticos</div>
@@ -239,5 +241,35 @@
       Voice.say(SAMPLE, { voice: v });
     });
     el.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => { Store.update(s => (s.settings.voiceRate = +b.dataset.rate)); el.querySelectorAll('[data-rate]').forEach(x => x.classList.toggle('on', x === b)); Voice.say(SAMPLE); });
+  };
+
+  /* ---------------- NUBE ---------------- */
+  V.nube = () => {
+    const s = S(), c = s.cloud, ok = G.Cloud.ready(), P = s.pending || [], LOG = s.cloudLog || [];
+    const NM = { correo: 'Correo', uni: 'Universidad', agenda: 'Agenda', dinero: 'Dinero', tarea: 'Tarea', apuntes: 'Apuntes', accion: 'Envío', manana: 'Briefing' };
+    return `<div class="view sub">${V.nav('Ajustes', '#/ajustes', '')}
+      <div class="lt" style="padding:0 4px">Nube</div>
+      <div class="hero" style="margin-top:14px"><div class="row" style="gap:8px;font:600 13.5px var(--f);color:#cfc8ff;position:relative"><span class="aib ai-g">${I('cloud', 14)}</span>${ok ? 'Conectada' : 'Cómo funciona'}</div>
+        <p style="font-size:14.5px">Cuando enciendes un agente, la app deja un encargo en tu buzón privado de GitHub (<b>${esc(c.repo)}</b>). Eso despierta a tu agente de Claude, que lee Gmail, Calendar y Canvas y deja aquí el resultado. Nada se envía sin que lo confirmes.</p></div>
+      <div class="kick" style="margin:22px 6px 8px">Conexión</div>
+      <form class="cd" style="padding:14px" data-act="cloudSave">
+        <label class="field"><span>Buzón (repositorio privado)</span><input name="repo" value="${esc(c.repo)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <label class="field"><span>Token de GitHub · solo de ese repositorio</span><input name="token" type="password" placeholder="${c.token ? 'Guardado en este iPhone · pega otro para cambiarlo' : 'github_pat_…'}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <button class="btn full" style="background:var(--uni);color:#fff">${I('check', 18)}Probar y guardar</button>
+        <div class="mu xs" style="margin-top:10px;line-height:1.5">${I('lock', 11)} El token se guarda solo en este iPhone. Créalo en GitHub → Settings → Developer settings → Fine-grained tokens, con acceso únicamente a <b>${esc(c.repo)}</b> y permisos <b>Contents</b> e <b>Issues</b> en lectura y escritura.</div>
+      </form>
+      ${s.demo && c.token ? `<button class="btn full" style="margin-top:12px" data-act="toggleDemo">Salir del modo demostración para usar la nube</button>` : ''}
+      ${P.length ? `<div class="kick" style="margin:22px 6px 8px">Trabajando ahora</div><div class="cd list">${P.map(p => `<div class="li"><span class="pulse" style="--c:#8b7bff"></span><div class="t"><b style="font-weight:500">${esc(NM[p.agent] || p.agent)}${p.label ? ' · ' + esc(p.label) : ''}</b><span>Enviado ${esc(C.hhmm(p.at))}${p.issue ? ' · encargo #' + p.issue : ''}</span></div></div>`).join('')}</div>` : ''}
+      <div class="kick" style="margin:22px 6px 8px">Actividad</div>
+      <div class="cd list">${LOG.length ? LOG.slice(0, 12).map(l => `<div class="li" style="align-items:flex-start"><span style="color:${l.ok ? 'var(--fin)' : 'var(--red)'};margin-top:2px">${I(l.ok ? 'check' : 'x', 16)}</span><div class="t"><b style="font-weight:500">${esc(NM[l.agent] || l.agent)} · ${esc(C.relDay(l.at))} ${C.hhmm(l.at)}</b><span style="white-space:normal">${esc(l.summary || (l.log || [])[0] || '')}</span></div></div>`).join('') : '<div class="empty">Aún no hay encargos</div>'}</div>
+    </div>`;
+  };
+  A.cloudSave = async f => {
+    const repo = f.querySelector('[name=repo]').value.trim().replace(/^https:\/\/github\.com\//, ''), tok = f.querySelector('[name=token]').value.trim();
+    const prev = Object.assign({}, S().cloud);
+    Store.update(s => { s.cloud.repo = repo; if (tok) s.cloud.token = tok; });
+    try { await G.Cloud.test(); Store.update(s => Object.assign(s.connections, { gmail: true, canvas: true, calendar: true })); UI.toast('Conectado con tu buzón'); }
+    catch (e) { Store.update(s => (s.cloud = prev)); UI.toast(e.status === 401 ? 'Ese token no es válido' : e.message, 'x', 'var(--red)'); }
+    App.render();
   };
 })(window);

@@ -3,33 +3,6 @@
   'use strict';
   const { I } = UI, V = G.Views, A = G.Act;
 
-  /* Nube: si hay un endpoint configurado se llama de verdad; si no, se simula (modo demostración).
-     Contrato: POST {endpoint}/run  {agent, payload}  -> {patch}  (se fusiona en los datos)
-               POST {endpoint}/action {name, payload} -> {ok}     (solo tras tu confirmación)  */
-  const Cloud = {
-    async call(path, body) {
-      const c = Store.s.cloud;
-      const r = await fetch(c.endpoint.replace(/\/$/, '') + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + c.token }, body: JSON.stringify(body) });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.json();
-    },
-    async run(agent, ag, payload = {}, sub = '') {
-      const real = !!Store.s.cloud.endpoint && !Store.s.demo;
-      const anim = UI.runSteps(ag.name === 'Tarea' ? 'Haciendo la tarea' : `Agente de ${ag.name.toLowerCase()}`, ag.color, ag.steps, sub || (real ? 'Trabajando en la nube' : 'Demostración'));
-      if (!real) return anim;
-      try { const [res] = await Promise.all([Cloud.call('/run', { agent, payload: Object.assign({ memory: Learn.forAgent(Store.s, agent) }, payload) }), anim]); if (res && res.patch) Store.merge(res.patch); }
-      catch (e) { UI.toast('La nube no responde. Prueba en un rato', 'x', 'var(--red)'); throw e; }
-    },
-    async action(name, payload) {
-      if (!Store.s.cloud.endpoint || Store.s.demo) return false;
-      const r = await Cloud.call('/action', { name, payload }); return !!(r && r.ok);
-    },
-    ask(agent, q) {
-      Store.update(s => { (s.requests = s.requests || []).push({ agent, q, at: new Date().toISOString() }); });
-      UI.toast(Store.s.cloud.endpoint && !Store.s.demo ? 'Pedido al agente' : 'Apuntado para el agente', 'spark', 'var(--uni)');
-    },
-  };
-  G.Cloud = Cloud;
 
   const routes = [
     [/^\/panel$/, () => V.panel(), 0],
@@ -37,7 +10,7 @@
     [/^\/tarea\/(\w+)$/, m => V.tarea(m[1]), 3, true], [/^\/apuntes\/(\w+)$/, m => V.apuntes(m[1]), 3, true],
     [/^\/estudio$/, () => V.estudio(), 3], [/^\/tarjetas$/, () => V.tarjetas(), 3, true],
     [/^\/dinero$/, () => V.dinero(), 4], [/^\/deben$/, () => V.deben(), 4], [/^\/futuros$/, () => V.futuros(), 4], [/^\/limites$/, () => V.limites(), 4],
-    [/^\/agenda$/, () => V.agenda(), 5], [/^\/ajustes$/, () => V.ajustes(), -1], [/^\/memoria$/, () => V.memoria(), -1],
+    [/^\/agenda$/, () => V.agenda(), 5], [/^\/ajustes$/, () => V.ajustes(), -1], [/^\/memoria$/, () => V.memoria(), -1], [/^\/nube$/, () => V.nube(), -1],
   ];
   const TABS = [['#/panel', 'grid', 'Panel'], ['#/hoy', 'home', 'Hoy'], ['#/correo', 'mail', 'Correo'], ['#/uni', 'cap', 'Uni'], ['#/dinero', 'wallet', 'Dinero'], ['#/agenda', 'cal', 'Agenda']];
   let lastPath = '';
@@ -101,6 +74,15 @@
   window.addEventListener('hashchange', render);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
+  /* resultados de la nube: se fusionan solos y te avisa */
+  const NAMES = { correo: 'Correo', uni: 'Universidad', agenda: 'Agenda', dinero: 'Dinero', tarea: 'Tarea', apuntes: 'Apuntes', accion: 'Envío', manana: 'Briefing' };
+  Cloud.on((p, res) => {
+    const ok = res && res.ok !== false, n = NAMES[p.agent] || 'Agente';
+    UI.toast(ok ? `${n}: ${res.summary || 'listo'}` : `${n}: ${(res && res.log && res.log[0]) || 'no ha podido terminar'}`, ok ? 'spark' : 'x', ok ? 'var(--uni)' : 'var(--red)');
+    render();
+  });
   render();
+  Cloud.sync();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) Cloud.sync(); });
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })(window);

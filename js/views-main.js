@@ -53,7 +53,7 @@
       ${s.demo ? `<a href="#/ajustes" class="pill p-v" style="margin:12px 4px 0">${I('spark', 11)}Modo demostración · datos de ejemplo</a>` : ''}
       ${rings()}
       <div class="hero" style="margin-top:12px"><div class="row" style="gap:8px;font:600 13.5px var(--f);color:#cfc8ff;position:relative"><span class="aib ai-g">${I('spark', 14)}</span>Briefing de hoy<span class="mu" style="font-weight:400">· ${esc(s.settings.briefingHour)}</span></div>
-        <p>${briefing()}</p>
+        <p>${s.brief && C.daysBetween(s.brief.at, now) === 0 ? esc(s.brief.text) : briefing()}</p>
         <div class="row" style="gap:8px;position:relative"><button class="btn w" data-act="speakBrief">${I('play', 14)}Escuchar</button><a class="btn" style="background:rgba(255,255,255,.1)" href="#/agenda">Ver agenda</a></div></div>
       <div class="sec">Agentes<a href="#/memoria" class="row" style="gap:5px;color:#b2a8ff;font:500 14px var(--f)">${I('spark', 13)}Han aprendido ${Learn.rules(s).length}</a></div>
       <div class="grid2">
@@ -103,11 +103,12 @@
   };
   A.agent = async el => {
     const k = el.dataset.k, s = S();
-    if (k === 'cal') { Store.update(x => (x.agents.cal.on = !x.agents.cal.on)); return App.render(); }
-    const ag = AG[k];
+    if (k === 'cal' && !G.Cloud.ready()) { Store.update(x => (x.agents.cal.on = !x.agents.cal.on)); return App.render(); }
+    const ag = AG[k] || { name: 'Agenda', color: 'var(--cal)', conn: 'calendar', go: '#/agenda', steps: ['Leyendo tu Google Calendar', 'Buscando fechas en el correo'] };
     if (s.agents[k].on) { Store.update(x => (x.agents[k].on = false)); UI.toast(`Agente de ${ag.name.toLowerCase()} apagado`, 'power', 'var(--g)'); return App.render(); }
     if (!s.demo && !s.connections[ag.conn]) return V.connectSheet(ag.conn);
-    await G.Cloud.run(k, ag);
+    const mode = await G.Cloud.run(k, ag);
+    if (mode === 'queued') { Store.update(x => { x.agents[k].on = true; }); return App.render(); }
     let hid = 0;
     Store.update(x => { x.agents[k].on = true; x.agents[k].last = new Date().toISOString(); hid = Learn.triage(x) + Learn.cleanDetected(x); });
     if (hid) setTimeout(() => UI.toast(`He apartado ${hid} aviso${hid > 1 ? 's' : ''} que sueles ignorar`, 'spark', 'var(--uni)'), 900);
@@ -158,9 +159,9 @@
       await new Promise(r => setTimeout(r, 380));
       const ok = await UI.confirmSheet({ title: '¿Envío este correo?', sub: `A ${x.from} · desde tu Gmail`, quote: body, note: 'Nada sale sin que pulses Enviar', ok: 'Enviar ahora' });
       if (!ok) return UI.toast('No se ha enviado', 'x', 'var(--g)');
-      const sent = await G.Cloud.action('mail.send', { to, subject: sub, body, replyTo: x.id });
+      const sent = await G.Cloud.action('mail.send', { to, subject: sub, body, threadId: x.threadId || x.id });
       let l; Store.update(s => { l = Learn.draftSent(s, x, x.draft, body); s.mail.urgent = s.mail.urgent.filter(m => m.id !== x.id); Learn.triage(s); });
-      UI.toast(sent ? 'Correo enviado' : 'Enviado (demostración)'); V.learned(l); App.render();
+      UI.toast(sent ? 'Enviando desde tu Gmail…' : 'Enviado (demostración)'); V.learned(l); App.render();
     };
   };
   A.archive = async () => { Store.update(s => (s.mail.ignorable = 0)); UI.toast('Archivados'); App.render(); };
@@ -186,7 +187,7 @@
           <b style="display:block;font:700 21px/1.25 var(--fd);letter-spacing:-.4px;margin:14px 0 6px">${esc(ft.title)}</b>
           <div class="mu" style="font-size:13.5px">${esc(ft.format)}</div>
           ${ft.tags.length ? `<div class="row" style="gap:6px;margin-top:14px;flex-wrap:wrap">${ft.tags.map(t => `<span class="pill">${esc(t)}</span>`).join('')}</div>` : ''}
-          ${ft.status === 'review' ? `<a class="btn full" style="margin-top:14px;background:var(--fin);color:#05210f" href="#/tarea/${ft.id}">${I('check', 18)}Hecha · ver revisión y nota</a>`
+          ${ft.status === 'working' ? `<div class="btn full" style="margin-top:14px;background:rgba(139,123,255,.18);color:#c9c0ff"><span class="pulse" style="--c:#8b7bff"></span>La IA está haciendo la tarea · te aviso</div>` : ft.status === 'review' ? `<a class="btn full" style="margin-top:14px;background:var(--fin);color:#05210f" href="#/tarea/${ft.id}">${I('check', 18)}Hecha · ver revisión y nota</a>`
             : `<button class="btn full ai-g" style="margin-top:14px" data-act="doTask" data-id="${ft.id}">${I('spark', 17)}Hacer la tarea con IA</button><div class="mu xs" style="text-align:center;margin-top:9px">Te la enseño con nota estimada antes de entregarla</div>`}
         </div>
         ${rest.length ? `<div class="cd list" style="margin-top:12px">${rest.map(t => `<div class="li tap" data-act="${t.status === 'review' ? '' : 'doTask'}" data-go="${t.status === 'review' ? '#/tarea/' + t.id : ''}" data-id="${t.id}"><span class="ico" style="--c:${subj(t.subject).color}">${I(t.icon || 'doc', 18)}</span><div class="t"><b>${esc(t.title)}</b><span>${esc(subj(t.subject).name)} · ${esc(t.format.split('·')[0])}</span></div><span class="pill ${C.urgency(t.due) === 'a' ? 'p-a' : C.urgency(t.due) === 'r' ? 'p-r' : ''}">${esc(C.relDay(t.due))}</span></div>`).join('')}</div>` : ''}`
@@ -196,7 +197,7 @@
       body += `<a class="cd tap row" style="margin-top:12px;padding:13px 14px" href="#/estudio"><span class="ico" style="--c:#5ac8fa">${I('cards', 18)}</span><div class="grow"><b style="font:600 15px var(--f)">Plan de estudio</b><div class="mu sm">Tarjetas, test y bloques según tus exámenes</div></div>${I('chev', 16)}</a>`;
     } else if (uniTab === 'material') {
       const mats = s.materials.filter(f);
-      body = `<div class="cd list" style="margin-top:16px">${mats.map(m => `<div class="li"><span class="ico" style="--c:${subj(m.subject).color}">${I('doc', 18)}</span><div class="t"><b>${esc(m.title)}</b><span>${esc(subj(m.subject).name)} · ${esc(m.kind)} · ${m.pages} págs${m.isNew ? ' · nuevo' : ''}</span></div>${m.notes ? `<a class="pill p-g" href="#/apuntes/${m.id}">Ver apuntes</a>` : `<button class="pill p-v" data-act="makeNotes" data-id="${m.id}">${I('spark', 11)}Crear apuntes</button>`}</div>`).join('') || '<div class="empty">Sin material</div>'}</div>`;
+      body = `<div class="cd list" style="margin-top:16px">${mats.map(m => `<div class="li"><span class="ico" style="--c:${subj(m.subject).color}">${I('doc', 18)}</span><div class="t"><b>${esc(m.title)}</b><span>${esc(subj(m.subject).name)} · ${esc(m.kind)} · ${m.pages} págs${m.isNew ? ' · nuevo' : ''}</span></div>${m.notes ? `<a class="pill p-g" href="#/apuntes/${m.id}">Ver apuntes</a>` : m.working ? '<span class="pill p-v">Creando…</span>' : `<button class="pill p-v" data-act="makeNotes" data-id="${m.id}">${I('spark', 11)}Crear apuntes</button>`}</div>`).join('') || '<div class="empty">Sin material</div>'}</div>`;
     } else {
       const msgs = s.messages.filter(f);
       body = `<div class="cd list" style="margin-top:16px">${msgs.map(m => `<div class="li tap" style="align-items:flex-start" data-act="replyMsg" data-id="${m.id}"><span class="ico" style="--c:${subj(m.subject).color}">${I('user', 18)}</span><div class="t"><div class="row" style="justify-content:space-between"><b>${esc(m.from)}</b><span class="mu xs">${esc(m.time)}</span></div><span style="white-space:normal;color:#d1d1d6;font-size:14px">${esc(m.text)}</span>${m.unread ? '<span class="pill p-v" style="margin-top:6px">Sin responder</span>' : ''}</div></div>`).join('') || '<div class="empty">Sin mensajes</div>'}</div>`;
@@ -209,7 +210,9 @@
   };
   A.doTask = async el => {
     const id = el.dataset.id, t = S().tasks.find(x => x.id === id); if (!t) return;
-    await G.Cloud.run('task', { name: 'Tarea', color: 'var(--uni)', steps: ['Leyendo el enunciado y la rúbrica', 'Buscando en tus apuntes y el temario', 'Redactando el trabajo', 'Un segundo revisor lo corrige', 'Preparando el PDF'] }, { task: id }, t.title);
+    if (t.status === 'working') return UI.toast('Ya la está haciendo. Te aviso al terminar', 'spark', 'var(--uni)');
+    const mode = await G.Cloud.run('task', { name: 'Tarea', color: 'var(--uni)', steps: ['Leyendo el enunciado y la rúbrica', 'Buscando en tus apuntes y el temario', 'Redactando el trabajo', 'Un segundo revisor lo corrige', 'Preparando el PDF'] }, { task: id, courseId: t.courseId, assignmentId: t.assignmentId }, t.title);
+    if (mode === 'queued') { Store.update(s => (s.tasks.find(k => k.id === id).status = 'working')); return App.render(); }
     Store.update(s => { const x = s.tasks.find(k => k.id === id); x.status = 'review';
       if (!x.result) x.result = { grade: 8.1, label: 'Notable', rubric: [['Contenido', 3.3, 4], ['Estructura', 2.4, 3], ['Presentación', 1.6, 2], ['Fuentes', .8, 1]],
         reqs: [['Responde a todo el enunciado', 'Completo', true], ['Formato pedido', x.format.split('·')[0].trim(), true], ['Fuentes citadas', 'APA', true]], done: 'Trabajo completo siguiendo el enunciado y la rúbrica de Canvas.', file: { name: 'entrega.pdf', pages: 3, words: 980 } }; });
@@ -217,7 +220,8 @@
   };
   A.makeNotes = async el => {
     const id = el.dataset.id, m = S().materials.find(x => x.id === id);
-    await G.Cloud.run('notes', { name: 'Apuntes', color: 'var(--uni)', steps: ['Leyendo el documento entero', 'Sacando las ideas clave', 'Creando esquemas y ejemplos', 'Generando tarjetas y test'] }, { material: id }, m.title);
+    const mode = await G.Cloud.run('notes', { name: 'Apuntes', color: 'var(--uni)', steps: ['Leyendo el documento entero', 'Sacando las ideas clave', 'Creando esquemas y ejemplos', 'Generando tarjetas y test'] }, { material: id, fileId: m.fileId, courseId: m.subject }, m.title);
+    if (mode === 'queued') { Store.update(s => (s.materials.find(x => x.id === id).working = true)); return App.render(); }
     Store.update(s => { s.materials.find(x => x.id === id).notes = true; });
     UI.toast('Apuntes creados'); App.render();
   };
@@ -230,8 +234,8 @@
     sh.querySelector('[data-k=send]').onclick = async () => {
       const body = sh.querySelector('textarea').value; UI.close(); await new Promise(r => setTimeout(r, 380));
       if (!(await UI.confirmSheet({ title: '¿Envío este mensaje?', sub: `A ${m.from} · por Canvas`, quote: body, color: 'var(--uni)', note: 'Nada sale sin que pulses Enviar', ok: 'Enviar ahora' }))) return;
-      const sent = await G.Cloud.action('canvas.message', { to: m.id, body });
-      Store.update(s => (s.messages.find(x => x.id === m.id).unread = false)); UI.toast(sent ? 'Mensaje enviado' : 'Enviado (demostración)'); App.render();
+      const sent = await G.Cloud.action('canvas.message', { conversationId: m.conversationId, body });
+      Store.update(s => (s.messages.find(x => x.id === m.id).unread = false)); UI.toast(sent ? 'Enviando por Canvas…' : 'Enviado (demostración)'); App.render();
     };
   };
 
@@ -254,13 +258,20 @@
       <div style="position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;padding:14px 16px calc(var(--sbm) + 16px);background:rgba(14,14,18,.86);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:.5px solid var(--hl);display:flex;gap:10px;z-index:30">
         <button class="btn full" style="flex:1;font-size:15.5px" data-act="improveTask" data-id="${t.id}">Mejorar</button><button class="btn full ai-g" style="flex:1.6;font-size:15.5px" data-act="submitTask" data-id="${t.id}">${I('send', 17)}Revisar y entregar</button></div></div>`;
   };
-  A.previewDoc = el => {
+  A.previewDoc = async el => {
     const t = S().tasks.find(x => x.id === el.dataset.id);
+    if (G.Cloud.ready() && t.result.file && t.result.file.path) {
+      const { el: sh } = UI.sheet(`<div class="sh-h"><b>${esc(t.result.file.name)}</b></div><iframe title="Documento" style="width:100%;height:68vh;border:0;border-radius:14px;background:#fff"></iframe>`);
+      try { sh.querySelector('iframe').srcdoc = await G.Cloud.file(t.result.file.path) || '<p>No encuentro el documento.</p>'; } catch (e) { UI.toast('No pude abrir el documento', 'x', 'var(--red)'); }
+      return;
+    }
     UI.sheet(`<div style="background:#fff;color:#1c1c1e;border-radius:14px;padding:26px 22px;font:15px/1.6 Georgia,serif;min-height:420px"><h2 style="font:700 20px Georgia,serif;margin-bottom:12px">${esc(t.title)}</h2><b>1. Análisis del mercado</b><p style="margin:8px 0 14px">${esc(t.result.done)}</p>${'<p style="height:8px;background:#e5e5ea;margin:10px 0;border-radius:4px"></p>'.repeat(9)}<p class="mu xs" style="font-family:var(--f);margin-top:16px">Vista previa · el documento completo se abrirá aquí cuando la nube esté conectada</p></div>`);
   };
   A.improveTask = async el => {
     const id = el.dataset.id;
-    await G.Cloud.run('task', { name: 'Mejorando', color: 'var(--uni)', steps: ['Revisando lo que falta', 'Completando la referencia APA', 'Volviendo a corregir'] }, { task: id, improve: true });
+    const t0 = S().tasks.find(x => x.id === id);
+    const mode = await G.Cloud.run('task', { name: 'Mejorando', color: 'var(--uni)', steps: ['Revisando lo que falta', 'Completando la referencia APA', 'Volviendo a corregir'] }, { task: id, improve: true, courseId: t0.courseId, assignmentId: t0.assignmentId });
+    if (mode === 'queued') { Store.update(s => (s.tasks.find(x => x.id === id).status = 'working')); location.hash = '#/uni'; return; }
     Store.update(s => { const r = s.tasks.find(x => x.id === id).result; r.reqs.forEach(q => { q[2] = true; if (q[1] === '1 por completar') q[1] = 'Completo'; }); r.rubric[r.rubric.length - 1][1] = r.rubric[r.rubric.length - 1][2]; r.grade = Math.min(10, Math.round(r.rubric.reduce((a, x) => a + x[1], 0) * 10) / 10); r.label = r.grade >= 9 ? 'Sobresaliente' : r.grade >= 7 ? 'Notable alto' : 'Aprobado'; });
     UI.toast('Tarea mejorada'); App.render();
   };
@@ -269,9 +280,9 @@
     if (!(await UI.confirmSheet({ icon: 'send', color: 'var(--uni)', title: '¿Entrego esta tarea?', sub: `${subj(t.subject).name} · se subirá a Canvas`, quote: `${t.result.file.name} · ${t.result.file.pages} páginas\nNota estimada: ${String(t.result.grade).replace('.', ',')}`, note: 'Después no se puede deshacer desde aquí', ok: 'Sí, entregar' }))) return;
     await new Promise(r => setTimeout(r, 380));
     if (!(await UI.confirmSheet({ icon: 'lock', color: 'var(--uni)', title: 'Confirmación final', sub: 'Segunda comprobación antes de subirla', ok: 'Entregar ahora' }))) return;
-    const sent = await G.Cloud.action('canvas.submit', { task: t.id });
+    const sent = await G.Cloud.action('canvas.submit', { task: t.id, courseId: t.courseId, assignmentId: t.assignmentId, path: t.result.file.path });
     Store.update(s => (s.tasks.find(x => x.id === t.id).status = 'sent'));
-    UI.toast(sent ? 'Tarea entregada en Canvas' : 'Entregada (demostración)'); location.hash = '#/uni';
+    UI.toast(sent ? 'Entregando en Canvas… te aviso' : 'Entregada (demostración)'); location.hash = '#/uni';
   };
 
   A.realGrade = el => {
@@ -296,6 +307,10 @@
   ];
   V.apuntes = id => {
     const m = S().materials.find(x => x.id === id); if (!m) return V.notFound();
+    if (m.notesPath && G.Cloud.ready()) {
+      setTimeout(() => G.Cloud.file(m.notesPath).then(h => { const f = document.getElementById('ap-frame'); if (f) f.srcdoc = h || '<p style="font-family:system-ui;padding:20px">No encuentro los apuntes.</p>'; }).catch(() => UI.toast('No pude abrir los apuntes', 'x', 'var(--red)')), 0);
+      return `<div class="view sub" style="padding:0 16px">${nav(subj(m.subject).name, '#/uni', m.title.split('·')[0])}<iframe id="ap-frame" title="Apuntes" style="width:100%;height:calc(100vh - 130px);border:0;border-radius:18px;background:#faf8f2"></iframe></div>`;
+    }
     const sec = n => `<div id="ap${n}" style="font:700 12px var(--f);letter-spacing:1px;color:#6c5ce7;margin-top:28px">APARTADO ${n + 1} DE ${NOTES.length}</div><h1>${NOTES[n][0]}</h1>`;
     return `<div class="view sub" style="padding:0 16px"><div class="paper">
       <div class="nav"><a class="bk" href="#/uni">${I('back', 22)}${esc(subj(m.subject).name)}</a><span class="ttl" style="font-size:16px">${esc(m.title.split('·')[0])}</span><span class="r" style="font:600 16px Georgia,serif">Aa</span></div>
