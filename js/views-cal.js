@@ -1,0 +1,192 @@
+/* MiCentro · Agenda (con voz), Ajustes, conexiones */
+(function (G) {
+  'use strict';
+  const { I, esc } = UI, C = Core, V = G.Views, A = G.Act;
+  const S = () => Store.s;
+  const TYPE = { exam: ['Examen', '#ff453a'], deadline: ['Entrega', '#ff453a'], talk: ['Presentación', '#ffd60a'], class: ['Clase', '#5ac8fa'], study: ['Estudio', '#8b7bff'], personal: ['Personal', '#ffb340'] };
+  V.typeName = t => (TYPE[t] || TYPE.personal)[0];
+  V.evColor = e => (TYPE[e.type] || TYPE.personal)[1];
+  V.notFound = () => `<div class="view sub">${V.nav('Hoy', '#/hoy', '')}<div class="cd empty" style="margin-top:12px"><b>No encontrado</b>Puede que ya no exista.</div></div>`;
+
+  /* ---------------- AGENDA ---------------- */
+  let sel = null;
+  A.selDay = el => { sel = el.dataset.d; App.render(); };
+  V.agenda = () => {
+    const s = S(), today = C.startOfDay(new Date());
+    const day = sel ? new Date(sel) : today;
+    const off = C.daysBetween(today, day), start = off < 7 ? today : new Date(+C.startOfDay(day) - 3 * C.DAY);
+    const days = Array.from({ length: 7 }, (_, i) => new Date(+start + i * C.DAY));
+    const on = d => s.events.filter(e => C.daysBetween(d, e.start) === 0).sort((a, b) => new Date(a.start) - new Date(b.start));
+    const evs = on(day);
+    const exams = s.events.filter(e => e.type === 'exam' && new Date(e.start) >= today).sort((a, b) => new Date(a.start) - new Date(b.start));
+    const det = s.detected[0];
+    return `<div class="view">
+      <div class="top"><div><div class="kick">${esc(C.MESES[day.getMonth()])} ${day.getFullYear()}</div><div class="lt">Agenda</div></div><div class="row" style="gap:8px">${off !== 0 ? `<button class="pill p-w" style="padding:7px 12px;font-size:13px" data-act="selDay" data-d="${today.toISOString()}">Hoy</button>` : ''}<button class="circ" data-act="voice" aria-label="Dictar">${I('mic', 18)}</button><button class="circ" style="background:var(--cal);color:#1a1205" data-act="newEvent" aria-label="Añadir">${I('plus', 20)}</button></div></div>
+      <div class="week">${days.map((d, i) => { const dots = on(d).slice(0, 3).map(e => `<i style="width:5px;height:5px;border-radius:50%;background:${V.evColor(e)}"></i>`).join(''); return `<button class="${C.daysBetween(d, day) === 0 ? 'on' : ''} ${i === 0 ? 'today' : ''}" data-act="selDay" data-d="${d.toISOString()}"><div class="xs mu" style="font-weight:600">${'DLMXJVS'[d.getDay()]}</div><div class="n">${d.getDate()}</div><div class="row" style="gap:3px;justify-content:center;height:5px">${dots}</div></button>`; }).join('')}</div>
+      ${det ? `<div class="row" style="margin-top:14px;border-radius:18px;padding:13px 14px;background:linear-gradient(130deg,#2b2350,#1c1a2a);border:.5px solid rgba(160,140,255,.35);gap:12px"><span class="aib ai-g" style="width:34px;height:34px;border-radius:11px">${I('spark', 17)}</span><div class="grow"><div class="xs" style="color:#b2a8ff;font-weight:600">Detectado en ${esc(det.from)}</div><b style="font:600 14.5px var(--f)">${esc(det.title)} · ${esc(C.dayMonth(det.start))}, ${C.hhmm(det.start)}</b></div><button class="btn w sm" data-act="acceptDet">Añadir</button><button class="mu" data-act="rejectDet" aria-label="Ignorar">${I('x', 18)}</button></div>` : ''}
+      <div class="sec"><span style="font:700 20px var(--fd);color:var(--tx);letter-spacing:-.4px;text-transform:capitalize">${esc(C.daysBetween(today, day) === 0 ? 'Hoy' : C.daysBetween(today, day) === 1 ? 'Mañana' : C.DIAS[day.getDay()] + ' ' + day.getDate())}</span><span>${evs.length} evento${evs.length === 1 ? '' : 's'}</span></div>
+      ${evs.length ? `<div style="display:grid;gap:9px">${evs.map(e => `<div class="row tap" style="gap:12px;align-items:stretch" data-act="evDetail" data-id="${e.id}"><span class="mu" style="width:44px;font:600 13px var(--f);padding-top:11px">${C.hhmm(e.start)}</span><div class="ev ${e.type === 'study' ? 'ai' : ''}" style="--c:${V.evColor(e)}"><b class="row" style="gap:6px;font:600 14.5px var(--f)">${e.source === 'ai' ? `<span style="color:#b2a8ff">${I('spark', 14)}</span>` : ''}${esc(e.title)}</b><span class="xs" style="color:#a1a1a8;font-size:12.5px">${esc([e.end ? 'hasta ' + C.hhmm(e.end) : '', e.place, e.source === 'ai' ? 'Sugerido por la IA' : ''].filter(Boolean).join(' · ') || V.typeName(e.type))}</span></div></div>`).join('')}</div>`
+        : `<div class="cd empty">${I('cal', 26)}<b>Día libre</b>Toca el micrófono y dime qué apuntar.</div>`}
+      ${exams.length ? `<div class="sec">Exámenes<span>Cuenta atrás</span></div><div class="chips">${exams.map(x => `<div class="cd" style="flex:none;width:118px;padding:12px 14px;border-top:3px solid ${V.subjColorFor(x)}"><b style="font:700 28px/1 var(--fd);letter-spacing:-1px">${C.daysBetween(today, x.start)}<span style="font-size:13px;color:var(--g);letter-spacing:0"> días</span></b><div style="font:600 13px var(--f);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.title.replace(/^Examen (de )?/, ''))}</div><div class="mu xs">${esc(C.dayMonth(x.start))}</div></div>`).join('')}</div>` : ''}
+    </div>`;
+  };
+  V.subjColorFor = e => { const sj = S().subjects.find(x => e.title.toLowerCase().includes(x.name.toLowerCase())); return sj ? sj.color : '#ff453a'; };
+  A.acceptDet = () => { Store.update(s => { const d = s.detected.shift(); s.events.push({ id: Store.id(), title: d.title, type: 'class', start: d.start, source: 'gmail' }); }); UI.toast('Añadido a tu agenda'); App.render(); };
+  A.rejectDet = () => { Store.update(s => s.detected.shift()); App.render(); };
+  A.evDetail = el => {
+    const e = S().events.find(x => x.id === el.dataset.id); if (!e) return;
+    const src = { canvas: 'Canvas', gmail: 'Gmail', manual: 'Tú', voice: 'Por voz', ai: 'Sugerido por la IA' }[e.source] || 'Tú';
+    const { el: sh } = UI.sheet(`<div class="sh-h"><span class="ico" style="--c:${V.evColor(e)};width:46px;height:46px;border-radius:14px">${I(e.type === 'exam' ? 'doc' : e.type === 'study' ? 'cards' : 'cal', 21)}</span><div><b>${esc(e.title)}</b><span class="mu sm">${esc(V.typeName(e.type))} · añadido desde ${esc(src)}</span></div></div>
+      <div class="cd list">${[['cal', C.longDate(e.start)], ['clock', C.hhmm(e.start) + (e.end ? ' – ' + C.hhmm(e.end) : '')], ...(e.place ? [['map', e.place]] : [])].map(r => `<div class="li"><span class="mu">${I(r[0], 18)}</span><div class="t"><b style="font-weight:500;text-transform:capitalize">${esc(r[1])}</b></div></div>`).join('')}</div>
+      <button class="btn full" style="margin-top:14px" data-k="edit">${I('edit', 17)}Editar</button>
+      <button class="btn full danger" style="margin-top:10px;height:48px;font-size:15.5px" data-k="del">${I('trash', 17)}Borrar</button>`);
+    sh.querySelector('[data-k=del]').onclick = () => { Store.update(s => (s.events = s.events.filter(x => x.id !== e.id))); UI.close(); UI.toast('Borrado', 'trash', 'var(--g)'); App.render(); };
+    sh.querySelector('[data-k=edit]').onclick = () => { UI.close(); setTimeout(() => eventForm(e), 380); };
+  };
+  A.newEvent = () => eventForm(null);
+
+  function eventForm(e, fromVoice) {
+    const d = e && e.start ? new Date(e.start) : new Date(Date.now() + C.DAY);
+    const iso = `${d.getFullYear()}-${C.pad(d.getMonth() + 1)}-${C.pad(d.getDate())}`;
+    const { el } = UI.sheet(`<div class="sh-h"><span class="ico" style="--c:var(--cal);width:46px;height:46px;border-radius:14px">${I('calplus', 21)}</span><div><b>${e && e.id ? 'Editar evento' : 'Nuevo evento'}</b><span class="mu sm">Exámenes, entregas, planes…</span></div></div>
+      <label class="field"><span>Título</span><input name="t" value="${esc(e ? e.title : '')}" placeholder="Ej.: Examen de Marketing"></label>
+      <label class="field"><span>Tipo</span><select name="y">${Object.entries(TYPE).map(([k, v]) => `<option value="${k}" ${e && e.type === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
+      <div class="two"><label class="field"><span>Día</span><input type="date" name="d" value="${iso}"></label><label class="field"><span>Hora</span><input type="time" name="h" value="${e && e.start ? C.hhmm(e.start) : '09:00'}"></label></div>
+      <label class="field"><span>Lugar (opcional)</span><input name="p" value="${esc(e && e.place || '')}" placeholder="Ej.: Aula 1.05"></label>
+      <button class="btn full" style="background:var(--cal);color:#1a1205" data-k="ok">${I('check', 18)}Guardar</button>`);
+    el.querySelector('[data-k=ok]').onclick = () => {
+      const t = el.querySelector('[name=t]').value.trim(), dv = el.querySelector('[name=d]').value, hv = el.querySelector('[name=h]').value || '09:00';
+      if (!t || !dv) return UI.toast('Pon título y día', 'x', 'var(--red)');
+      const start = new Date(dv + 'T' + hv + ':00').toISOString(), type = el.querySelector('[name=y]').value, place = el.querySelector('[name=p]').value.trim() || null;
+      saveEvent(e && e.id ? e.id : null, { title: t, type, start, place, source: fromVoice ? 'voice' : (e && e.source) || 'manual' });
+      UI.close();
+    };
+  }
+  function saveEvent(id, data) {
+    let blocks = 0;
+    Store.update(s => {
+      if (id) Object.assign(s.events.find(x => x.id === id), data);
+      else {
+        s.events.push({ id: Store.id(), ...data });
+        // bloques de estudio automáticos antes de un examen
+        if (data.type === 'exam' && s.settings.bloques) {
+          const ex = new Date(data.start), n = Math.max(0, C.daysBetween(new Date(), ex));
+          const offs = [1, 2, 4, 6, 9, 13, 18].filter(o => o < n);
+          offs.forEach(o => { const st = new Date(+C.startOfDay(ex) - o * C.DAY); st.setHours(17, 0, 0, 0); const en = new Date(+st + 90 * 60000);
+            s.events.push({ id: Store.id(), title: 'Estudiar · ' + data.title.replace(/^Examen (de )?/, ''), type: 'study', start: st.toISOString(), end: en.toISOString(), source: 'ai' }); });
+          blocks = offs.length;
+        }
+      }
+    });
+    sel = C.startOfDay(data.start).toISOString();
+    UI.toast(id ? 'Evento actualizado' : blocks ? `Guardado · +${blocks} bloques de estudio` : 'Guardado en tu agenda');
+    if (location.hash !== '#/agenda') location.hash = '#/agenda'; else App.render();
+  }
+
+  /* ---------------- VOZ ---------------- */
+  A.voice = () => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const { el } = UI.sheet(`<div class="kick" style="justify-content:center">${SR ? 'Te escucho' : 'Escríbelo o díctalo con el teclado'}</div>
+      <p data-k="txt" style="font:600 21px/1.35 var(--fd);text-align:center;margin:10px 8px 6px;letter-spacing:-.3px;min-height:56px;color:#e5e5ea">${SR ? '…' : ''}</p>
+      ${SR ? `<div class="wave" data-k="wave">${[10, 18, 28, 14, 34, 22, 38, 26, 16, 30, 20, 36, 24, 12, 28, 18, 10].map((h, i) => `<i style="height:${h}px;animation-delay:${i * 60}ms"></i>`).join('')}</div>` : ''}
+      <form data-k="form" class="row" style="gap:8px;margin-bottom:14px"><input name="q" autocomplete="off" placeholder="“El examen de Marketing es el 18 a las 9”" style="flex:1;height:46px;border-radius:23px;background:#26262e;border:0;padding:0 16px;font-size:16px;outline:none"><button class="ai-g" style="width:46px;height:46px;border-radius:50%;display:grid;place-items:center" aria-label="Entender">${I('up', 20, 2.2)}</button></form>
+      <div data-k="res"></div>`, { onClose: () => rec && rec.abort() });
+    let rec = null;
+    const txt = el.querySelector('[data-k=txt]'), res = el.querySelector('[data-k=res]');
+    const show = text => {
+      txt.textContent = '“' + text + '”';
+      const ev = C.parseEvent(text);
+      if (!ev.ok) { res.innerHTML = `<div class="cd" style="font-size:14px;line-height:1.5"><b>No he pillado la fecha.</b> Prueba con “el 18”, “el viernes”, “mañana”…<div style="margin-top:12px"><button class="btn sm" data-k="manual">Rellenarlo a mano</button></div></div>`;
+        res.querySelector('[data-k=manual]').onclick = () => { UI.close(); setTimeout(() => eventForm({ title: ev.title, type: ev.type, place: ev.place }, true), 380); }; return; }
+      const d = new Date(ev.date), col = (TYPE[ev.type] || TYPE.personal)[1];
+      const blocks = ev.type === 'exam' && S().settings.bloques ? [1, 2, 4, 6, 9, 13, 18].filter(o => o < C.daysBetween(new Date(), d)).length : 0;
+      res.innerHTML = `<div style="border-radius:18px;background:#26262e;padding:14px 16px;border-left:3.5px solid ${col}">
+        <div class="row" style="justify-content:space-between"><span class="pill" style="background:color-mix(in srgb,${col} 18%,transparent);color:${col}">${esc(V.typeName(ev.type))}</span><span class="mu xs">Entendido así</span></div>
+        <b style="display:block;font:700 18px var(--fd);margin:10px 0 8px">${esc(ev.title)}</b>
+        <div style="display:grid;gap:6px;font-size:14px;color:#d1d1d6">
+          <span class="row" style="gap:8px;text-transform:capitalize"><span class="mu">${I('cal', 15)}</span>${esc(C.longDate(d))} de ${d.getFullYear()}</span>
+          <span class="row" style="gap:8px"><span class="mu">${I('clock', 15)}</span>${ev.time ? C.hhmm(d) : '09:00 (no dijiste hora)'}</span>
+          ${ev.place ? `<span class="row" style="gap:8px"><span class="mu">${I('map', 15)}</span>${esc(ev.place)}</span>` : ''}
+          ${blocks ? `<span class="row" style="gap:8px;color:#b2a8ff">${I('spark', 15)}+ ${blocks} bloques de estudio antes</span>` : ''}</div></div>
+        <div class="row" style="gap:10px;margin-top:16px"><button class="btn full" style="flex:1;font-size:15.5px" data-k="edit">Cambiar</button><button class="btn full" style="flex:1.6;font-size:15.5px;background:var(--cal);color:#1a1205" data-k="save">${I('check', 18)}Guardar</button></div>`;
+      res.querySelector('[data-k=save]').onclick = () => { UI.close(); saveEvent(null, { title: ev.title, type: ev.type, start: ev.date, place: ev.place, source: 'voice' }); };
+      res.querySelector('[data-k=edit]').onclick = () => { UI.close(); setTimeout(() => eventForm({ title: ev.title, type: ev.type, start: ev.date, place: ev.place }, true), 380); };
+    };
+    el.querySelector('[data-k=form]').onsubmit = e => { e.preventDefault(); const q = e.target.q.value.trim(); if (q) { rec && rec.abort(); const w = el.querySelector('[data-k=wave]'); w && w.remove(); show(q); } };
+    if (SR) {
+      try {
+        rec = new SR(); rec.lang = 'es-ES'; rec.interimResults = true; rec.maxAlternatives = 1;
+        rec.onresult = e => { const r = [...e.results].map(x => x[0].transcript).join(' '); txt.textContent = '“' + r + '”'; if (e.results[e.results.length - 1].isFinal) show(r); };
+        rec.onend = () => { const w = el.querySelector('[data-k=wave]'); w && w.remove(); if (txt.textContent === '…') txt.textContent = 'Escríbelo abajo si prefieres'; };
+        rec.onerror = () => { txt.textContent = 'No te he oído. Puedes escribirlo abajo.'; };
+        rec.start();
+      } catch (e) { txt.textContent = 'Escríbelo abajo'; }
+    }
+  };
+
+  /* ---------------- CONEXIONES ---------------- */
+  const CONN = {
+    gmail: ['mail', 'Gmail', 'var(--mail)', 'Leer tus correos, preparar respuestas y enviarlas solo cuando tú lo confirmes.'],
+    canvas: ['cap', 'Canvas · tu universidad', 'var(--uni)', 'Ver asignaturas, tareas, material y mensajes. Se usa un token que creas tú en Canvas → Cuenta → Configuración.'],
+    bank: ['wallet', 'imagin · solo lectura', 'var(--fin)', 'Ver saldo y movimientos mediante Open Banking. Nunca puede mover dinero ni ve tu contraseña.'],
+    calendar: ['cal', 'Calendario del iPhone', 'var(--cal)', 'Pasar tus exámenes y entregas al calendario del iPhone con una suscripción de calendario.'],
+  };
+  V.connectEmpty = k => `<div class="cd empty" style="margin-top:14px"><span class="ico" style="--c:${CONN[k][2]};width:56px;height:56px;border-radius:17px;margin:0 auto">${I(CONN[k][0], 26)}</span><b>Conecta ${esc(CONN[k][1])}</b>${esc(CONN[k][3])}<div style="margin-top:16px"><button class="btn w" data-act="connect" data-k="${k}">Cómo conectarlo</button></div></div>`;
+  V.connectSheet = k => {
+    const c = CONN[k], s = S();
+    UI.sheet(`<div class="sh-h"><span class="ico" style="--c:${c[2]};width:52px;height:52px;border-radius:16px">${I(c[0], 24)}</span><div><b>${esc(c[1])}</b><span class="mu sm">${s.connections[k] ? 'Conectado' : 'Sin conectar'}</span></div></div>
+      <p style="font-size:15px;line-height:1.55;color:#d1d1d6;margin-bottom:16px">${esc(c[3])}</p>
+      <div class="cd" style="font-size:14px;line-height:1.55;color:#d1d1d6"><b style="display:block;margin-bottom:4px">Cómo se activa</b>Esta conexión la hacen los agentes en la nube. ${s.cloud.endpoint ? 'Tu nube ya está configurada: ábrela desde tu panel de agentes.' : 'Cuando configuremos tu nube, aquí aparecerá el botón para conectarla en un toque.'}</div>
+      <button class="btn full" style="margin-top:14px" onclick="UI.close()">Entendido</button>`);
+  };
+  A.connect = el => V.connectSheet(el.dataset.k);
+
+  /* ---------------- AJUSTES ---------------- */
+  V.ajustes = () => {
+    const s = S(), st = s.settings;
+    const sw = (k, label, sub, c = 'var(--uni)') => `<div class="li"><div class="t"><b style="font-weight:500">${label}</b>${sub ? `<span>${sub}</span>` : ''}</div><button class="sw ${st[k] ? 'on' : ''}" style="--c:${c}" data-act="setting" data-k="${k}" aria-label="${label}"></button></div>`;
+    return `<div class="view sub">${V.nav('Hoy', '#/hoy', '')}
+      <div class="lt" style="padding:0 4px">Ajustes</div>
+      <div class="kick" style="margin:22px 6px 8px">Conexiones</div>
+      <div class="cd list">${Object.entries(CONN).map(([k, c]) => `<div class="li tap" data-act="connect" data-k="${k}"><span class="ico s" style="--c:${c[2]}">${I(c[0], 17)}</span><div class="t"><b style="font-weight:500">${esc(c[1])}</b></div><span class="row sm" style="gap:5px;color:${s.connections[k] ? '#5fe07f' : 'var(--g)'}"><i class="dot" style="background:${s.connections[k] ? '#30d158' : '#55555c'}"></i>${s.connections[k] ? 'Conectado' : s.demo ? 'Demo' : 'Conectar'}</span><span class="mu">${I('chev', 15)}</span></div>`).join('')}</div>
+      <div class="kick" style="margin:22px 6px 8px">Agentes automáticos</div>
+      <div class="cd list">${sw('briefing', 'Briefing cada mañana', 'A las ' + esc(st.briefingHour) + ', con aviso')}${sw('avisos', 'Avisos', 'Entregas 24 h antes, cobros el día antes')}${sw('bloques', 'Bloques de estudio', 'Se crean solos antes de cada examen')}</div>
+      <div class="kick" style="margin:22px 6px 8px">Privacidad</div>
+      <div class="cd list"><div class="li"><div class="t"><b style="font-weight:500">Pedir permiso antes de enviar</b><span>Correos, mensajes y tareas</span></div><span class="pill p-g">${I('lock', 11)}Siempre</span></div>
+        <div class="li"><div class="t"><b style="font-weight:500">Dónde están tus datos</b><span>Guardados en este iPhone</span></div></div></div>
+      <div class="kick" style="margin:22px 6px 8px">Datos</div>
+      <div class="cd list">
+        <div class="li"><div class="t"><b style="font-weight:500">Modo demostración</b><span>${s.demo ? 'Viendo datos de ejemplo' : 'Usando tus datos reales'}</span></div><button class="sw ${s.demo ? 'on' : ''}" style="--c:var(--uni)" data-act="toggleDemo" aria-label="Modo demostración"></button></div>
+        <div class="li tap" data-act="exportData"><div class="t"><b style="font-weight:500">Exportar copia de seguridad</b></div><span class="mu">${I('share', 17)}</span></div>
+        <div class="li tap" data-act="wipe"><div class="t"><b style="font-weight:500;color:#ff7a70">Borrar todos los datos</b></div></div></div>
+      <div class="row mu xs" style="justify-content:center;margin-top:22px;gap:6px">${I('spark', 13)}MiCentro 1.0 · funciona con Claude</div>
+    </div>`;
+  };
+  A.setting = async el => {
+    const k = el.dataset.k;
+    Store.update(s => (s.settings[k] = !s.settings[k]));
+    if (k === 'avisos' && S().settings.avisos && 'Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch (e) {} }
+    App.render();
+  };
+  A.toggleDemo = async () => {
+    const s = S();
+    if (s.demo) {
+      if (!(await UI.confirmSheet({ icon: 'user', color: 'var(--uni)', title: '¿Empezar con tus datos?', sub: 'Se quitan los ejemplos. Tus alumnos, suscripciones y gastos futuros se conservan.', ok: 'Empezar' }))) return;
+      Store.startReal(); UI.toast('Listo: ya usas tus datos');
+    } else {
+      if (!(await UI.confirmSheet({ icon: 'spark', color: 'var(--uni)', title: '¿Volver a la demostración?', sub: 'Se sustituyen tus datos por los de ejemplo', ok: 'Ver demostración', danger: true }))) return;
+      Store.resetDemo();
+    }
+    App.render();
+  };
+  A.exportData = async () => {
+    const blob = new Blob([Store.export()], { type: 'application/json' }), name = `micentro-${new Date().toISOString().slice(0, 10)}.json`;
+    const file = new File([blob], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (e) {} return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  };
+  A.wipe = async () => {
+    if (!(await UI.confirmSheet({ icon: 'trash', color: 'var(--red)', title: '¿Borrar todo?', sub: 'No se puede deshacer. Exporta antes una copia si la quieres.', ok: 'Borrar todo', danger: true }))) return;
+    Store.startReal(); Store.update(s => { s.money.owed = []; s.money.future = []; s.money.subs = []; }); UI.toast('Datos borrados', 'trash', 'var(--g)'); location.hash = '#/hoy';
+  };
+})(window);
