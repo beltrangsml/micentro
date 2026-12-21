@@ -147,14 +147,14 @@
     /* Los agentes en la nube devuelven un objeto parcial con la misma forma */
     merge(patch) { const deep = (a, b) => { for (const k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k]) deep(a[k], b[k]); else a[k] = b[k]; } }; deep(state, patch); Store.save(); },
     /* copia de seguridad: todo menos el token de GitHub (ese no sale del iPhone) */
-    export() { const c = JSON.parse(JSON.stringify(state)); if (c.cloud) c.cloud.token = ''; c.pending = []; return JSON.stringify(c, null, 2); },
+    export() { const c = JSON.parse(JSON.stringify(state)); if (c.cloud) c.cloud.token = ''; c.pending = []; c.savedAt = new Date().toISOString(); return JSON.stringify(c, null, 2); },
     import(text) {
-      const d = JSON.parse(text);
+      const d = JSON.parse(String(text).replace(/^\uFEFF/, '').trim());
       if (!d || d.version !== 1 || !d.money || !d.mail) throw new Error('No es una copia de MiCentro');
       const tok = state.cloud && state.cloud.token;
       if (!d.cloud || !('repo' in d.cloud)) d.cloud = { repo: 'beltrangsml/micentro-datos', token: '' };
       if (!d.cloud.token && tok) d.cloud.token = tok;
-      d.pending = [];
+      d.pending = []; d.demo = false; delete d.savedAt;
       state = d; if (G.Learn) G.Learn.init(state); Store.save();
     },
     id,

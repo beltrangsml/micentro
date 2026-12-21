@@ -161,7 +161,7 @@
     const s = S(), m = s.mail, on = s.agents.mail.on;
     const last = s.agents.mail.last ? C.daysBetween(s.agents.mail.last, new Date()) === 0 ? 'hoy ' + C.hhmm(s.agents.mail.last) : C.relDay(s.agents.mail.last) : 'nunca';
     if (!s.demo && !s.connections.gmail) return `<div class="view sub">${nav('Hoy', '#/hoy', 'Correo', '', 'var(--mail)')}${V.connectEmpty('gmail')}</div>`;
-    return `<div class="view sub" style="padding-bottom:calc(var(--sbm) + 150px)">
+    return `<div class="view sub" style="padding-bottom:calc(var(--sbm) + 250px)">
       ${nav('Hoy', '#/hoy', 'Correo', `<button class="circ" style="width:32px;height:32px;color:var(--mail)" data-act="agent" data-k="mail" aria-label="Encender o apagar">${I('power', 16)}</button>`, 'var(--mail)')}
       <div class="cd" style="--c:var(--mail);margin-top:8px;padding:14px 16px;background:linear-gradient(150deg,#2a1714,#17151a 60%);border-color:rgba(255,107,87,.3)">
         <div class="row" style="gap:9px;font:600 15px var(--fd)">${on ? '<span class="pulse"></span>Agente activo' : `<span style="width:10px;height:10px;border-radius:50%;background:#55555c"></span>Agente apagado`}<span class="mu" style="margin-left:auto;font:400 13px var(--f)">Última revisión: ${esc(last)}</span></div>
@@ -177,9 +177,8 @@
         : `<div class="cd empty">${I('check', 28)}<b>Bandeja al día</b>No hay correos esperando respuesta.</div>`}
       ${m.fyi.length ? `<div class="sec">Para que lo sepas</div><div class="cd list">${m.fyi.map(f => `<div class="li" style="align-items:flex-start"><span class="ico s" style="--c:${f.color}">${I(f.icon, 16)}</span><div class="t"><b>${esc(f.title)}</b><span>${esc(f.sub)}</span>${V.orig('mail', Object.assign({}, f, { id: f.id || f.title }))}</div></div>`).join('')}
         ${m.ignorable ? `<div class="li"><span class="ico s" style="--c:var(--g)">${I('tray', 16)}</span><div class="t"><b>${m.ignorable} sin importancia</b><span>Publicidad y boletines</span></div><button class="pill" data-act="archive">Archivar</button></div>` : ''}</div>` : ''}
-      <div style="position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;padding:10px 14px calc(var(--sbm) + 14px);background:linear-gradient(transparent,var(--bg) 30%);z-index:30">
-        <div class="chips" style="margin:0 0 10px;padding:0"><button class="chip" data-act="askMail" data-q="Resume lo de secretaría">Resume lo de secretaría</button><button class="chip" data-act="askMail" data-q="Escribe a mi tutor para pedir tutoría">Escribe a mi tutor</button><button class="chip" data-act="askMail" data-q="Busca el correo del cambio de aula">Busca el cambio de aula</button></div>
-        <form class="row" style="gap:8px" data-act="askMailForm"><input name="q" placeholder="Pídele algo al agente…" autocomplete="off" style="flex:1;height:46px;border-radius:23px;background:var(--s2);border:.5px solid var(--hl);padding:0 18px;font-size:16px;outline:none"><button class="ai-g" style="width:46px;height:46px;border-radius:50%;display:grid;place-items:center" aria-label="Enviar">${I('up', 20, 2.2)}</button></form></div>
+      ${V.chatThread('mail')}
+      ${V.chatBar('mail', ['Resume lo de secretaría', 'Escribe a mi tutor para pedir tutoría', 'Busca el correo del cambio de aula'])}
     </div>`;
   };
   A.openDraft = el => {
@@ -242,11 +241,13 @@
       const msgs = s.messages.filter(f);
       body = `<div class="cd list" style="margin-top:16px">${msgs.map(m => `<div class="li tap" style="align-items:flex-start" data-act="replyMsg" data-id="${m.id}"><span class="ico" style="--c:${subj(m.subject).color}">${I('user', 18)}</span><div class="t"><div class="row" style="justify-content:space-between"><b>${esc(m.from)}</b><span class="mu xs">${esc(m.time)}</span></div><span style="white-space:normal;color:#d1d1d6;font-size:14px">${esc(m.text)}</span>${m.unread ? '<span class="pill p-v" style="margin-top:6px">Sin responder</span>' : ''}${V.orig('msg', m)}</div></div>`).join('') || '<div class="empty">Sin mensajes</div>'}</div>`;
     }
-    return `<div class="view">
+    return `<div class="view" style="padding-bottom:calc(var(--sbm) + 250px)">
       <div class="top"><div><div class="kick"><span class="dot" style="background:${s.agents.uni.on ? 'var(--fin)' : '#55555c'}"></span>${esc(last)}</div><div class="lt">Universidad</div></div><button class="circ" style="color:var(--uni)${s.agents.uni.on ? ';background:rgba(139,123,255,.2)' : ''}" data-act="agent" data-k="uni" aria-label="Agente">${I('power', 18)}</button></div>
       <div class="seg" style="margin-top:16px">${[['tareas', 'Tareas'], ['material', 'Material'], ['mensajes', 'Mensajes' + (unread ? ` <b style="color:var(--uni)">${unread}</b>` : '')]].map(([v, t]) => `<button class="${uniTab === v ? 'on' : ''}" data-act="uniTab" data-v="${v}">${t}</button>`).join('')}</div>
       <div class="chips" style="margin-top:14px"><button class="chip ${uniSubj === 'all' ? 'on' : ''}" data-act="uniSubj" data-v="all">Todas</button>${s.subjects.map(x => `<button class="chip ${uniSubj === x.id ? 'on' : ''}" data-act="uniSubj" data-v="${x.id}"><span class="dot" style="background:${x.color}"></span>${esc(x.name)}</button>`).join('')}</div>
-      ${body}</div>`;
+      ${body}
+      ${V.chatThread('uni')}
+      ${V.chatBar('uni', ['¿Qué tengo que entregar esta semana?', 'Explícame el último tema de Ética', 'Hazme un esquema en Word del tema 3'])}</div>`;
   };
   A.doTask = async el => {
     const id = el.dataset.id, t = S().tasks.find(x => x.id === id); if (!t) return;
@@ -296,17 +297,14 @@
       <div class="cd" style="padding:12px 14px">${V.orig('task', t)}</div>
       <div class="sec">Lo que ha hecho</div>
       <div class="cd" style="font-size:14.5px;line-height:1.5;color:#d1d1d6">${esc(r.done)}</div>
-      <div class="cd row tap" style="margin-top:12px;padding:12px 14px;gap:13px" data-act="previewDoc" data-id="${t.id}"><div style="width:42px;height:54px;border-radius:6px;background:#fff;padding:7px 6px;display:grid;gap:3px;align-content:start;flex:none"><i style="height:4px;background:#333;width:70%"></i><i style="height:2px;background:#ccc"></i><i style="height:2px;background:#ccc"></i><i style="height:2px;background:#ccc;width:80%"></i><i style="height:2px;background:#ccc"></i></div><div class="grow"><b style="font:600 15px var(--f)">${esc(r.file.name)}</b><div class="mu sm">${r.file.pages} páginas · ${r.file.words.toLocaleString('es-ES')} palabras</div></div><span class="pill">Ver</span></div>
+      <div class="cd" style="margin-top:12px;padding:12px 14px"><div class="row tap" style="gap:13px" data-act="previewDoc" data-id="${t.id}">${V.kindBadge(r.file)}<div class="grow" style="min-width:0"><b style="font:600 15px var(--f);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.file.name)}</b><div class="mu sm">${esc(V.kindName(r.file))}${r.file.slides ? ` · ${r.file.slides} diapositivas` : r.file.pages ? ` · ${r.file.pages} páginas` : ''}${r.file.words ? ` · ${Number(r.file.words).toLocaleString('es-ES')} palabras` : ''}</div></div></div>
+        <div class="row" style="gap:8px;margin-top:12px"><button class="btn full" style="flex:1;height:44px;font-size:14.5px" data-act="previewDoc" data-id="${t.id}">${I('doc', 16)}Vista previa</button><button class="btn full" style="flex:1;height:44px;font-size:14.5px" data-act="openDoc" data-id="${t.id}">${I('share', 16)}Abrir en ${esc(V.kindName(r.file))}</button></div></div>
       <div style="position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;padding:14px 16px calc(var(--sbm) + 16px);background:rgba(14,14,18,.86);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:.5px solid var(--hl);display:flex;gap:10px;z-index:30">
         <button class="btn full" style="flex:1;font-size:15.5px" data-act="improveTask" data-id="${t.id}">Mejorar</button><button class="btn full ai-g" style="flex:1.6;font-size:15.5px" data-act="submitTask" data-id="${t.id}">${I('send', 17)}Revisar y entregar</button></div></div>`;
   };
   A.previewDoc = async el => {
     const t = S().tasks.find(x => x.id === el.dataset.id);
-    if (G.Cloud.ready() && t.result.file && t.result.file.path) {
-      const { el: sh } = UI.sheet(`<div class="sh-h"><b>${esc(t.result.file.name)}</b></div><iframe title="Documento" style="width:100%;height:68vh;border:0;border-radius:14px;background:#fff"></iframe>`);
-      try { sh.querySelector('iframe').srcdoc = await G.Cloud.file(t.result.file.path) || '<p>No encuentro el documento.</p>'; } catch (e) { UI.toast('No pude abrir el documento', 'x', 'var(--red)'); }
-      return;
-    }
+    if (G.Cloud.ready() && t.result.file && t.result.file.path) return V.docSheet(t.result.file);
     UI.sheet(`<div style="background:#fff;color:#1c1c1e;border-radius:14px;padding:26px 22px;font:15px/1.6 Georgia,serif;min-height:420px"><h2 style="font:700 20px Georgia,serif;margin-bottom:12px">${esc(t.title)}</h2><b>1. Análisis del mercado</b><p style="margin:8px 0 14px">${esc(t.result.done)}</p>${'<p style="height:8px;background:#e5e5ea;margin:10px 0;border-radius:4px"></p>'.repeat(9)}<p class="mu xs" style="font-family:var(--f);margin-top:16px">Vista previa · el documento completo se abrirá aquí cuando la nube esté conectada</p></div>`);
   };
   A.improveTask = async el => {
@@ -317,9 +315,10 @@
     Store.update(s => { const r = s.tasks.find(x => x.id === id).result; r.reqs.forEach(q => { q[2] = true; if (q[1] === '1 por completar') q[1] = 'Completo'; }); r.rubric[r.rubric.length - 1][1] = r.rubric[r.rubric.length - 1][2]; r.grade = Math.min(10, Math.round(r.rubric.reduce((a, x) => a + x[1], 0) * 10) / 10); r.label = r.grade >= 9 ? 'Sobresaliente' : r.grade >= 7 ? 'Notable alto' : 'Aprobado'; });
     UI.toast('Tarea mejorada'); App.render();
   };
+  A.openDoc = el => { const t = S().tasks.find(x => x.id === el.dataset.id); if (t && t.result && t.result.file) V.openFile(t.result.file); };
   A.submitTask = async el => {
     const t = S().tasks.find(x => x.id === el.dataset.id);
-    if (!(await UI.confirmSheet({ icon: 'send', color: 'var(--uni)', title: '¿Entrego esta tarea?', sub: `${subj(t.subject).name} · se subirá a Canvas`, quote: `${t.result.file.name} · ${t.result.file.pages} páginas\nNota estimada: ${String(t.result.grade).replace('.', ',')}`, note: 'Después no se puede deshacer desde aquí', ok: 'Sí, entregar' }))) return;
+    if (!(await UI.confirmSheet({ icon: 'send', color: 'var(--uni)', title: '¿Entrego esta tarea?', sub: `${subj(t.subject).name} · se subirá a Canvas`, quote: `${t.result.file.name} · ${V.kindName(t.result.file)}\nNota estimada: ${String(t.result.grade).replace('.', ',')}`, note: 'Después no se puede deshacer desde aquí', ok: 'Sí, entregar' }))) return;
     await new Promise(r => setTimeout(r, 380));
     if (!(await UI.confirmSheet({ icon: 'lock', color: 'var(--uni)', title: 'Confirmación final', sub: 'Segunda comprobación antes de subirla', ok: 'Entregar ahora' }))) return;
     const sent = await G.Cloud.action('canvas.submit', { task: t.id, courseId: t.courseId, assignmentId: t.assignmentId, path: t.result.file.path });

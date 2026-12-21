@@ -37,7 +37,7 @@
     const evs = on(day);
     const exams = s.events.filter(e => e.type === 'exam' && new Date(e.start) >= today).sort((a, b) => new Date(a.start) - new Date(b.start));
     const det = s.detected[0];
-    return `<div class="view">
+    return `<div class="view" style="padding-bottom:calc(var(--sbm) + 250px)">
       <div class="top"><div><div class="kick">${esc(C.MESES[day.getMonth()])} ${day.getFullYear()}</div><div class="lt">Agenda</div></div><div class="row" style="gap:8px">${off !== 0 ? `<button class="pill p-w" style="padding:7px 12px;font-size:13px" data-act="selDay" data-d="${today.toISOString()}">Hoy</button>` : ''}<button class="circ" data-act="voice" aria-label="Dictar">${I('mic', 18)}</button><button class="circ" style="background:var(--cal);color:#1a1205" data-act="newEvent" aria-label="Añadir">${I('plus', 20)}</button></div></div>
       <div class="seg" style="margin-top:14px">${[['semana', 'Semana'], ['mes', 'Mes']].map(([v, t]) => `<button class="${agView === v ? 'on' : ''}" data-act="agView" data-v="${v}">${t}</button>`).join('')}</div>
       ${agView === 'mes' ? V.month(s, day, today) : `<div class="week">${days.map((d, i) => { const dots = on(d).slice(0, 3).map(e => `<i style="width:5px;height:5px;border-radius:50%;background:${V.evColor(e)}"></i>`).join(''); return `<button class="${C.daysBetween(d, day) === 0 ? 'on' : ''} ${i === 0 ? 'today' : ''}" data-act="selDay" data-d="${d.toISOString()}"><div class="xs mu" style="font-weight:600">${'DLMXJVS'[d.getDay()]}</div><div class="n">${d.getDate()}</div><div class="row" style="gap:3px;justify-content:center;height:5px">${dots}</div></button>`; }).join('')}</div>`}
@@ -46,6 +46,8 @@
       ${evs.length ? `<div style="display:grid;gap:9px">${evs.map(e => `<div class="row tap" style="gap:12px;align-items:stretch" data-act="evDetail" data-id="${e.id}"><span class="mu" style="width:44px;font:600 13px var(--f);padding-top:11px">${C.hhmm(e.start)}</span><div class="ev ${e.type === 'study' ? 'ai' : ''}" style="--c:${V.evColor(e)}"><b class="row" style="gap:6px;font:600 14.5px var(--f)">${e.source === 'ai' ? `<span style="color:#b2a8ff">${I('spark', 14)}</span>` : ''}${esc(e.title)}</b><span class="xs" style="color:#a1a1a8;font-size:12.5px">${esc([e.end ? 'hasta ' + C.hhmm(e.end) : '', e.place, e.source === 'ai' ? 'Sugerido por la IA' : ''].filter(Boolean).join(' · ') || V.typeName(e.type))}</span></div></div>`).join('')}</div>`
         : `<div class="cd empty">${I('cal', 26)}<b>Día libre</b>Toca el micrófono y dime qué apuntar.</div>`}
       ${exams.length ? `<div class="sec">Exámenes<span>Cuenta atrás</span></div><div class="chips">${exams.map(x => `<div class="cd" style="flex:none;width:118px;padding:12px 14px;border-top:3px solid ${V.subjColorFor(x)}"><b style="font:700 28px/1 var(--fd);letter-spacing:-1px">${C.daysBetween(today, x.start)}<span style="font-size:13px;color:var(--g);letter-spacing:0"> días</span></b><div style="font:600 13px var(--f);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.title.replace(/^Examen (de )?/, ''))}</div><div class="mu xs">${esc(C.dayMonth(x.start))}</div></div>`).join('')}</div>` : ''}
+      ${V.chatThread('cal')}
+      ${V.chatBar('cal', ['Pásame este horario a la agenda (adjunta la foto)', '¿Qué tengo esta semana?', 'Búscame huecos para estudiar'])}
     </div>`;
   };
   V.subjColorFor = e => { const sj = S().subjects.find(x => e.title.toLowerCase().includes(x.name.toLowerCase())); return sj ? sj.color : '#ff453a'; };
@@ -180,10 +182,12 @@
       <div class="kick" style="margin:22px 6px 8px">Datos</div>
       <div class="cd list">
         <div class="li"><div class="t"><b style="font-weight:500">Modo demostración</b><span>${s.demo ? 'Viendo datos de ejemplo' : 'Usando tus datos reales'}</span></div><button class="sw ${s.demo ? 'on' : ''}" style="--c:var(--uni)" data-act="toggleDemo" aria-label="Modo demostración"></button></div>
-        <div class="li tap" data-act="importData"><div class="t"><b style="font-weight:500">Restaurar una copia</b><span>Recupera tus datos tras reinstalar la app</span></div><span class="mu">${I('down', 17)}</span></div>
+        <div class="li"><div class="t"><b style="font-weight:500">Copia en tu nube</b><span>${G.Cloud.ready() ? (s.backupAt ? 'Última: ' + esc(C.relDay(s.backupAt).toLowerCase()) + ' ' + C.hhmm(s.backupAt) + ' · se hace sola' : 'Se hace sola cuando uses la app') : 'Necesita el token de GitHub'}</span></div><button class="pill" data-act="backupNow">Hacer ahora</button></div>
+        <div class="li tap" data-act="restoreCloud"><div class="t"><b style="font-weight:500">Recuperar de la nube</b><span>Tras reinstalar: pega el token y recupera todo</span></div><span class="mu">${I('cloud', 17)}</span></div>
+        <div class="li tap" data-act="importData"><div class="t"><b style="font-weight:500">Restaurar desde un archivo</b><span>Una copia que exportaste</span></div><span class="mu">${I('down', 17)}</span></div>
         <div class="li tap" data-act="exportData"><div class="t"><b style="font-weight:500">Exportar copia de seguridad</b><span>Todo menos el token de GitHub</span></div><span class="mu">${I('share', 17)}</span></div>
         <div class="li tap" data-act="wipe"><div class="t"><b style="font-weight:500;color:#ff7a70">Borrar todos los datos</b></div></div></div>
-      <div class="row mu xs" style="justify-content:center;margin-top:22px;gap:6px">${I('spark', 13)}MiCentro · versión 12 · ${G.Cloud.ready() ? 'nube lista' : s.demo ? 'modo demostración' : s.cloud.token ? 'nube sin repositorio' : 'falta el token de GitHub'}</div>
+      <div class="row mu xs" style="justify-content:center;margin-top:22px;gap:6px">${I('spark', 13)}MiCentro · versión 13 · ${G.Cloud.ready() ? 'nube lista' : s.demo ? 'modo demostración' : s.cloud.token ? 'nube sin repositorio' : 'falta el token de GitHub'}</div>
     </div>`;
   };
   A.setting = async el => {
@@ -203,11 +207,27 @@
     }
     App.render();
   };
+  const askRestore = async b => {
+    if (!(await UI.confirmSheet({ icon: 'cloud', color: 'var(--fin)', title: 'Tienes una copia en tu nube', sub: `Del ${b.at ? C.dayMonth(b.at) + ' a las ' + C.hhmm(b.at) : 'último uso'} · saldo ${C.money(b.balance || 0)} · ${b.moves} movimientos. ¿La recupero en este iPhone?`, ok: 'Recuperar mis datos' }))) return;
+    try { Store.import(b.text); UI.toast('Datos recuperados'); } catch (e) { UI.toast(e.message || 'No pude recuperarla', 'x', 'var(--red)'); }
+    App.render();
+  };
+  A.restoreCloud = async () => {
+    if (!G.Cloud.ready()) return UI.toast('Primero pega tu token en Ajustes → Nube', 'x', 'var(--red)');
+    let b; try { b = await G.Cloud.backupInfo(); } catch (e) {}
+    if (!b) return UI.toast('Aún no hay copia en tu nube', 'x', 'var(--g)');
+    askRestore(b);
+  };
+  A.backupNow = async () => {
+    if (!G.Cloud.ready()) return UI.toast('Primero pega tu token en Ajustes → Nube', 'x', 'var(--red)');
+    try { await G.Cloud.backup(); UI.toast('Copia guardada en tu nube'); } catch (e) { UI.toast('No pude guardar la copia', 'x', 'var(--red)'); }
+    App.render();
+  };
   A.importData = () => {
-    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+    const inp = document.createElement('input'); inp.type = 'file';
     inp.onchange = async () => {
       const f = inp.files && inp.files[0]; if (!f) return;
-      let text; try { text = await f.text(); JSON.parse(text); } catch (e) { return UI.toast('Ese archivo no es una copia de MiCentro', 'x', 'var(--red)'); }
+      let text; try { text = await f.text(); JSON.parse(text.replace(/^\uFEFF/, '').trim()); } catch (e) { return UI.toast(`«${f.name}» no es una copia de MiCentro. Elige el archivo micentro-….json`, 'x', 'var(--red)'); }
       if (!(await UI.confirmSheet({ icon: 'down', color: 'var(--fin)', title: '¿Restaurar esta copia?', sub: 'Se sustituyen los datos de este iPhone por los de la copia. El token de GitHub que tengas puesto se mantiene.', ok: 'Restaurar' }))) return;
       try { Store.import(text); } catch (e) { return UI.toast(e.message || 'No pude restaurarla', 'x', 'var(--red)'); }
       UI.toast(Store.s.cloud.token ? 'Copia restaurada' : 'Copia restaurada · pega tu token en Ajustes → Nube');
@@ -299,7 +319,10 @@
     const prev = Object.assign({}, S().cloud);
     Store.update(s => { s.cloud.repo = repo; if (tok) s.cloud.token = tok; });
     try { await G.Cloud.test(); Store.update(s => Object.assign(s.connections, { gmail: true, canvas: true, calendar: true })); UI.toast('Conectado con tu buzón'); }
-    catch (e) { Store.update(s => (s.cloud = prev)); UI.toast(e.status === 401 ? 'Ese token no es válido' : e.message, 'x', 'var(--red)'); }
+    catch (e) { Store.update(s => (s.cloud = prev)); UI.toast(e.status === 401 ? 'Ese token no es válido' : e.message, 'x', 'var(--red)'); return App.render(); }
     App.render();
+    /* ¿iPhone recién instalado? si hay copia en la nube, ofrece recuperarla */
+    const m = S().money, fresh = S().demo || (!m.updated && !m.movements.length && !m.owed.length);
+    if (fresh) { try { const b = await G.Cloud.backupInfo(); if (b) { await new Promise(r => setTimeout(r, 500)); askRestore(b); } } catch (e) {} }
   };
 })(window);

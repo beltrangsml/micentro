@@ -310,3 +310,27 @@ body[data-sec=panel]{--acc:#7aa2ff}
 .mon-g .on .n{background:#fff;color:#111}
 .mon-g .ds{display:flex;gap:2px;height:5px;margin-top:2px}
 .mon-g .ds i{width:5px;height:5px;border-radius:50%}
+
+/* chat de IA */
+.chatbar{position:fixed;left:0;right:0;bottom:calc(var(--sbm) + 76px);max-width:480px;margin:0 auto;padding:16px 14px 8px;background:linear-gradient(transparent,var(--bg) 30%);z-index:30}
+.chatbar .cha{margin:0 0 10px;padding:0}
+.chatbar .cha .chip{gap:6px;padding-right:6px}
+.chatbar .cha img{width:22px;height:22px;border-radius:6px;object-fit:cover}
+.chatbar .cha button{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.14)}
+.chat{display:grid;gap:12px;padding:14px}
+.msg{display:flex;gap:9px;align-items:flex-start}
+.msg>div{max-width:84%;display:grid;gap:6px}
+.msg p{margin:0;padding:10px 13px;border-radius:18px;font-size:14.5px;line-height:1.45;overflow-wrap:anywhere}
+.msg.me{justify-content:flex-end}
+.msg.me>div{justify-items:end}
+.msg.me p{background:color-mix(in srgb,var(--c) 30%,#1c1c22);border-bottom-right-radius:6px}
+.msg.ai p{background:var(--s2);border-bottom-left-radius:6px}
+.msg.err p{color:#ffb3a8}
+.msg .aib{width:26px;height:26px;border-radius:9px;flex:none}
+.msg .pill{justify-self:start}
+.chf{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.chf img{width:84px;height:84px;border-radius:12px;object-fit:cover}
+/* insignia del tipo de documento */
+.kb{flex:none;width:42px;height:42px;border-radius:11px;display:grid;place-items:center;background:var(--k);color:#fff;font:800 15px var(--fd);letter-spacing:-.3px;box-shadow:inset 0 0 0 .6px rgba(255,255,255,.25)}
+.notab .chatbar{bottom:0;padding-bottom:calc(var(--sbm) + 14px)}
+.chatbar{background:linear-gradient(rgba(10,10,13,0),rgba(10,10,13,.94) 26%,var(--bg) 60%)}

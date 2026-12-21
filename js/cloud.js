@@ -52,6 +52,36 @@
   }
   const b64 = s => decodeURIComponent(escape(atob(s.replace(/\n/g, ''))));
   async function file(path) { const f = await gh(`/repos/${cfg().repo}/contents/${path}?t=${Date.now()}`); return f && f.content != null ? b64(f.content) : null; }
+  /* archivo binario tal cual (Word, PowerPoint, Excel, PDF…) */
+  async function blob(path) {
+    const r = await fetch(`${API}/repos/${cfg().repo}/contents/${path}?t=${Date.now()}`, { headers: { Authorization: 'Bearer ' + cfg().token, Accept: 'application/vnd.github.raw', 'X-GitHub-Api-Version': '2022-11-28' } });
+    if (r.status === 404) return null;
+    if (!r.ok) { const e = new Error('GitHub ' + r.status); e.status = r.status; throw e; }
+    return r.blob();
+  }
+  /* sube un adjunto del chat al buzón privado; devuelve su ruta */
+  const toB64 = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+  async function upload(f) {
+    const safe = (f.name || 'archivo').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.\-]+/g, '_').slice(-60);
+    const path = `adjuntos/${new Date().toISOString().slice(0, 7)}/${rid()}-${safe}`;
+    await gh(`/repos/${cfg().repo}/contents/${path}`, { method: 'PUT', body: JSON.stringify({ message: 'micentro: adjunto', content: toB64(await f.arrayBuffer()) }) });
+    return path;
+  }
+  /* copia de seguridad en tu buzón privado (sin el token): se hace sola y se recupera al reinstalar */
+  const BK = 'copias/micentro.json';
+  async function backup() {
+    if (!ready()) return false;
+    const cur = await gh(`/repos/${cfg().repo}/contents/${BK}?t=${Date.now()}`);
+    const text = G.Store.export(), content = toB64(new TextEncoder().encode(text));
+    await gh(`/repos/${cfg().repo}/contents/${BK}`, { method: 'PUT', body: JSON.stringify(Object.assign({ message: 'micentro: copia de seguridad', content }, cur && cur.sha ? { sha: cur.sha } : {})) });
+    G.Store.update(s => (s.backupAt = new Date().toISOString()));
+    return true;
+  }
+  async function backupInfo() {
+    const t = await file(BK); if (!t) return null;
+    let d; try { d = JSON.parse(t); } catch (e) { return null; }
+    return { text: t, at: d.savedAt || null, balance: d.money && d.money.balance, moves: d.money && d.money.movements ? d.money.movements.length : 0 };
+  }
   async function test() {
     const r = await gh(`/repos/${cfg().repo}`);
     if (!r) throw new Error('No encuentro el repositorio (o el token no tiene acceso)');
@@ -76,7 +106,7 @@
   async function send(agent, payload, key) {
     const id = rid(), body = { id, agent, payload, memory: G.Learn ? G.Learn.forAgent(S(), Object.keys(AGENT).find(k => AGENT[k] === agent) || agent) : [], now: new Date().toISOString() };
     const issue = await gh(`/repos/${cfg().repo}/issues`, { method: 'POST', body: JSON.stringify({ title: `micentro: ${agent}`, body: 'Encargo de la app MiCentro.\n\n```json\n' + JSON.stringify(body, null, 2) + '\n```' }) });
-    G.Store.update(s => { (s.pending = s.pending || []).push({ id, agent, key, issue: issue && issue.number, at: body.now, label: payload.label || '' }); });
+    G.Store.update(s => { (s.pending = s.pending || []).push({ id, agent, key, issue: issue && issue.number, at: body.now, label: payload.label || '', chat: payload.chat || '' }); });
     poll();
     return id;
   }
@@ -91,7 +121,13 @@
       if (!res && !old) continue;
       G.Store.update(s => {
         s.pending = (s.pending || []).filter(x => x.id !== p.id);
-        if (res && res.ok !== false) { merge(s, res.patch, G.Learn); if (p.agent === 'correo' || p.agent === 'uni' || p.agent === 'agenda') { const k = Object.keys(AGENT).find(k => AGENT[k] === p.agent); if (s.agents[k]) s.agents[k].last = res.at || new Date().toISOString(); } }
+        if (p.chat) {  /* respuesta del chat: solo texto, borrador, archivo y fechas detectadas */
+          if (res && res.ok !== false && res.patch && res.patch.detected) merge(s, { detected: res.patch.detected }, G.Learn);
+          const c = (s.chats = s.chats || {})[p.chat] = (s.chats[p.chat] || []);
+          c.push(res ? { ai: true, id: p.id, text: res.reply || res.summary || 'Hecho.', draft: res.draft || null, file: res.file || null, det: (res.patch && res.patch.detected || []).length, ok: res.ok !== false, at: res.at || new Date().toISOString() }
+                     : { ai: true, id: p.id, text: 'No me ha llegado respuesta de la nube. Prueba otra vez en un rato.', ok: false, at: new Date().toISOString() });
+          s.chats[p.chat] = c.slice(-40);
+        } else if (res && res.ok !== false) { merge(s, res.patch, G.Learn); if (p.agent === 'correo' || p.agent === 'uni' || p.agent === 'agenda') { const k = Object.keys(AGENT).find(k => AGENT[k] === p.agent); if (s.agents[k]) s.agents[k].last = res.at || new Date().toISOString(); } }
         (s.cloudLog = s.cloudLog || []).unshift({ id: p.id, agent: p.agent, ok: !!(res && res.ok !== false), at: new Date().toISOString(), summary: res ? res.summary || '' : 'No ha respondido en 30 min', log: res ? res.log || [] : [] });
         s.cloudLog = s.cloudLog.slice(0, 30);
       });
@@ -114,7 +150,7 @@
 
   /* ---------- interfaz que usan las vistas ---------- */
   const Cloud = {
-    AGENT, merge, ready, test, file, sync, request, on: f => listeners.push(f),
+    AGENT, merge, ready, test, file, blob, upload, backup, backupInfo, sync, request, on: f => listeners.push(f),
     /* Devuelve 'demo' (se simula) o 'queued' (encargo enviado a la nube) */
     async run(agent, ag, payload = {}, sub = '') {
       if (!ready()) { await G.UI.runSteps(ag.name === 'Tarea' ? 'Haciendo la tarea' : `Agente de ${ag.name.toLowerCase()}`, ag.color, ag.steps, sub || 'Demostración'); return 'demo'; }

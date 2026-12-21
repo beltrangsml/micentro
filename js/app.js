@@ -30,6 +30,7 @@
     tb.innerHTML = TABS.map(([h, ic, l], i) => `<a href="${h}" class="${i === tab ? 'on' : ''}" ${i === tab ? 'aria-current="page"' : ''}>${I(ic, 24, i === tab ? 2.1 : 1.7)}${l}${i === 2 && urgent ? `<b>${urgent}</b>` : ''}</a>`).join('');
     tb.classList.toggle('hide', hideTab);
     tb.style.display = hideTab ? 'none' : '';
+    document.body.classList.toggle('notab', !!hideTab);
     if (path !== lastPath) { window.scrollTo(0, 0); if (G.Voice) Voice.stop(); } else window.scrollTo(0, keep);
     const changed = path !== lastPath;
     lastPath = path;
@@ -83,7 +84,10 @@
   });
   render();
   Cloud.sync();
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) Cloud.sync(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) Cloud.sync(); else autoBackup(30); });
+  /* copia automática en tu buzón privado: al salir de la app (cada 30 min como mucho) y al abrirla si hace más de 6 h */
+  function autoBackup(min) { const s = Store.s; if (!Cloud.ready() || s.demo) return; if (s.backupAt && Date.now() - new Date(s.backupAt) < min * 60e3) return; Cloud.backup().catch(() => {}); }
+  setTimeout(() => autoBackup(360), 4000);
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
       reg.update();
