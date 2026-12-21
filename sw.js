@@ -1,6 +1,6 @@
 /* MiCentro · funciona sin conexión. Con internet siempre trae la versión más reciente;
    sin internet sirve la copia guardada. */
-const V = 'micentro-v11';
+const V = 'micentro-v12';
 const FILES = ['./', 'index.html', 'css/app.css', 'js/core.js', 'js/learn.js', 'js/store.js', 'js/ui.js', 'js/voice.js', 'js/cloud.js', 'js/views-main.js', 'js/views-money.js', 'js/views-cal.js', 'js/views-panel.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-180.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))));
