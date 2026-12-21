@@ -9,8 +9,25 @@
   V.notFound = () => `<div class="view sub">${V.nav('Hoy', '#/hoy', '')}<div class="cd empty" style="margin-top:12px"><b>No encontrado</b>Puede que ya no exista.</div></div>`;
 
   /* ---------------- AGENDA ---------------- */
-  let sel = null;
+  let sel = null, agView = 'semana', agMonth = 0;
   A.selDay = el => { sel = el.dataset.d; App.render(); };
+  A.agView = el => { agView = el.dataset.v; if (agView === 'mes') agMonth = 0; App.render(); };
+  A.agMonth = el => { agMonth = Math.max(0, Math.min(2, agMonth + +el.dataset.d)); const t = new Date(); const f = new Date(t.getFullYear(), t.getMonth() + agMonth, 1); sel = (agMonth === 0 ? C.startOfDay(t) : f).toISOString(); App.render(); };
+  /* mes entero: el actual y los dos siguientes */
+  V.month = (s, day, today) => {
+    const f = new Date(today.getFullYear(), today.getMonth() + agMonth, 1), n = new Date(f.getFullYear(), f.getMonth() + 1, 0).getDate(), lead = (f.getDay() + 6) % 7;
+    const cnt = d => s.events.filter(e => C.daysBetween(d, e.start) === 0).sort((a, b) => new Date(a.start) - new Date(b.start));
+    const cells = Array.from({ length: lead }, () => '<span></span>').concat(Array.from({ length: n }, (_, i) => {
+      const d = new Date(f.getFullYear(), f.getMonth(), i + 1), evs = cnt(d), past = d < today, isT = C.daysBetween(today, d) === 0, isS = C.daysBetween(day, d) === 0;
+      return `<button class="${isS ? 'on' : ''} ${isT ? 'today' : ''} ${past ? 'past' : ''}" data-act="selDay" data-d="${d.toISOString()}" aria-label="${i + 1} ${esc(C.MESES[f.getMonth()])}, ${evs.length} eventos"><span class="n">${i + 1}</span><span class="ds">${evs.slice(0, 3).map(e => `<i style="background:${V.evColor(e)}"></i>`).join('')}</span></button>`;
+    }));
+    const total = s.events.filter(e => { const d = new Date(e.start); return d.getMonth() === f.getMonth() && d.getFullYear() === f.getFullYear(); }).length;
+    return `<div class="cd mon">
+      <div class="row mon-h"><button class="circ s" data-act="agMonth" data-d="-1" ${agMonth === 0 ? 'disabled' : ''} aria-label="Mes anterior">${I('chev', 16)}</button><div style="text-align:center"><b style="font:700 18px var(--fd);text-transform:capitalize">${esc(C.MESES[f.getMonth()])} ${f.getFullYear()}</b><div class="mu xs">${total} evento${total === 1 ? '' : 's'}</div></div><button class="circ s" data-act="agMonth" data-d="1" ${agMonth === 2 ? 'disabled' : ''} aria-label="Mes siguiente">${I('chev', 16)}</button></div>
+      <div class="mon-g mon-w">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(x => `<span>${x}</span>`).join('')}</div>
+      <div class="mon-g">${cells.join('')}</div>
+      <div class="row" style="justify-content:center;gap:6px;margin-top:10px">${[0, 1, 2].map(i => `<i style="width:${i === agMonth ? 18 : 6}px;height:6px;border-radius:3px;background:${i === agMonth ? 'var(--cal)' : '#3a3a40'};transition:width .2s"></i>`).join('')}</div></div>`;
+  };
   V.agenda = () => {
     const s = S(), today = C.startOfDay(new Date());
     const day = sel ? new Date(sel) : today;
@@ -22,9 +39,10 @@
     const det = s.detected[0];
     return `<div class="view">
       <div class="top"><div><div class="kick">${esc(C.MESES[day.getMonth()])} ${day.getFullYear()}</div><div class="lt">Agenda</div></div><div class="row" style="gap:8px">${off !== 0 ? `<button class="pill p-w" style="padding:7px 12px;font-size:13px" data-act="selDay" data-d="${today.toISOString()}">Hoy</button>` : ''}<button class="circ" data-act="voice" aria-label="Dictar">${I('mic', 18)}</button><button class="circ" style="background:var(--cal);color:#1a1205" data-act="newEvent" aria-label="Añadir">${I('plus', 20)}</button></div></div>
-      <div class="week">${days.map((d, i) => { const dots = on(d).slice(0, 3).map(e => `<i style="width:5px;height:5px;border-radius:50%;background:${V.evColor(e)}"></i>`).join(''); return `<button class="${C.daysBetween(d, day) === 0 ? 'on' : ''} ${i === 0 ? 'today' : ''}" data-act="selDay" data-d="${d.toISOString()}"><div class="xs mu" style="font-weight:600">${'DLMXJVS'[d.getDay()]}</div><div class="n">${d.getDate()}</div><div class="row" style="gap:3px;justify-content:center;height:5px">${dots}</div></button>`; }).join('')}</div>
+      <div class="seg" style="margin-top:14px">${[['semana', 'Semana'], ['mes', 'Mes']].map(([v, t]) => `<button class="${agView === v ? 'on' : ''}" data-act="agView" data-v="${v}">${t}</button>`).join('')}</div>
+      ${agView === 'mes' ? V.month(s, day, today) : `<div class="week">${days.map((d, i) => { const dots = on(d).slice(0, 3).map(e => `<i style="width:5px;height:5px;border-radius:50%;background:${V.evColor(e)}"></i>`).join(''); return `<button class="${C.daysBetween(d, day) === 0 ? 'on' : ''} ${i === 0 ? 'today' : ''}" data-act="selDay" data-d="${d.toISOString()}"><div class="xs mu" style="font-weight:600">${'DLMXJVS'[d.getDay()]}</div><div class="n">${d.getDate()}</div><div class="row" style="gap:3px;justify-content:center;height:5px">${dots}</div></button>`; }).join('')}</div>`}
       ${det ? `<div class="row" style="margin-top:14px;border-radius:18px;padding:13px 14px;background:linear-gradient(130deg,#2b2350,#1c1a2a);border:.5px solid rgba(160,140,255,.35);gap:12px"><span class="aib ai-g" style="width:34px;height:34px;border-radius:11px">${I('spark', 17)}</span><div class="grow"><div class="xs" style="color:#b2a8ff;font-weight:600">Detectado en ${esc(det.from)}</div><b style="font:600 14.5px var(--f)">${esc(det.title)} · ${esc(C.dayMonth(det.start))}, ${C.hhmm(det.start)}</b></div><button class="btn w sm" data-act="acceptDet">Añadir</button><button class="mu" data-act="rejectDet" aria-label="Ignorar">${I('x', 18)}</button></div>` : ''}
-      <div class="sec"><span style="font:700 20px var(--fd);color:var(--tx);letter-spacing:-.4px;text-transform:capitalize">${esc(C.daysBetween(today, day) === 0 ? 'Hoy' : C.daysBetween(today, day) === 1 ? 'Mañana' : C.DIAS[day.getDay()] + ' ' + day.getDate())}</span><span>${evs.length} evento${evs.length === 1 ? '' : 's'}</span></div>
+      <div class="sec"><span style="font:700 20px var(--fd);color:var(--tx);letter-spacing:-.4px;text-transform:capitalize">${esc(C.daysBetween(today, day) === 0 ? 'Hoy' : C.daysBetween(today, day) === 1 ? 'Mañana' : C.DIAS[day.getDay()] + ' ' + day.getDate() + (day.getMonth() !== today.getMonth() ? ' de ' + C.MESES[day.getMonth()].toLowerCase() : ''))}</span><span>${evs.length} evento${evs.length === 1 ? '' : 's'}</span></div>
       ${evs.length ? `<div style="display:grid;gap:9px">${evs.map(e => `<div class="row tap" style="gap:12px;align-items:stretch" data-act="evDetail" data-id="${e.id}"><span class="mu" style="width:44px;font:600 13px var(--f);padding-top:11px">${C.hhmm(e.start)}</span><div class="ev ${e.type === 'study' ? 'ai' : ''}" style="--c:${V.evColor(e)}"><b class="row" style="gap:6px;font:600 14.5px var(--f)">${e.source === 'ai' ? `<span style="color:#b2a8ff">${I('spark', 14)}</span>` : ''}${esc(e.title)}</b><span class="xs" style="color:#a1a1a8;font-size:12.5px">${esc([e.end ? 'hasta ' + C.hhmm(e.end) : '', e.place, e.source === 'ai' ? 'Sugerido por la IA' : ''].filter(Boolean).join(' · ') || V.typeName(e.type))}</span></div></div>`).join('')}</div>`
         : `<div class="cd empty">${I('cal', 26)}<b>Día libre</b>Toca el micrófono y dime qué apuntar.</div>`}
       ${exams.length ? `<div class="sec">Exámenes<span>Cuenta atrás</span></div><div class="chips">${exams.map(x => `<div class="cd" style="flex:none;width:118px;padding:12px 14px;border-top:3px solid ${V.subjColorFor(x)}"><b style="font:700 28px/1 var(--fd);letter-spacing:-1px">${C.daysBetween(today, x.start)}<span style="font-size:13px;color:var(--g);letter-spacing:0"> días</span></b><div style="font:600 13px var(--f);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.title.replace(/^Examen (de )?/, ''))}</div><div class="mu xs">${esc(C.dayMonth(x.start))}</div></div>`).join('')}</div>` : ''}
@@ -165,7 +183,7 @@
         <div class="li"><div class="t"><b style="font-weight:500">Modo demostración</b><span>${s.demo ? 'Viendo datos de ejemplo' : 'Usando tus datos reales'}</span></div><button class="sw ${s.demo ? 'on' : ''}" style="--c:var(--uni)" data-act="toggleDemo" aria-label="Modo demostración"></button></div>
         <div class="li tap" data-act="exportData"><div class="t"><b style="font-weight:500">Exportar copia de seguridad</b></div><span class="mu">${I('share', 17)}</span></div>
         <div class="li tap" data-act="wipe"><div class="t"><b style="font-weight:500;color:#ff7a70">Borrar todos los datos</b></div></div></div>
-      <div class="row mu xs" style="justify-content:center;margin-top:22px;gap:6px">${I('spark', 13)}MiCentro · versión 9 · ${G.Cloud.ready() ? 'nube lista' : s.demo ? 'modo demostración' : s.cloud.token ? 'nube sin repositorio' : 'falta el token de GitHub'}</div>
+      <div class="row mu xs" style="justify-content:center;margin-top:22px;gap:6px">${I('spark', 13)}MiCentro · versión 10 · ${G.Cloud.ready() ? 'nube lista' : s.demo ? 'modo demostración' : s.cloud.token ? 'nube sin repositorio' : 'falta el token de GitHub'}</div>
     </div>`;
   };
   A.setting = async el => {

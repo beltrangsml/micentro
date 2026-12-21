@@ -118,6 +118,44 @@
     App.render();
   };
 
+  /* ---------------- ORIGINAL desplegable (correo, mensaje, enunciado) ----------------
+     Se abre y se cierra al tocarlo. El contenido completo lo deja la nube en el buzón
+     (original/…html) y solo se descarga al abrirlo. Se pinta en un marco aislado: sin scripts. */
+  const ORIG = { mail: 'Ver correo completo', msg: 'Ver mensaje completo', task: 'Ver enunciado' };
+  V.orig = (kind, x) => `<div class="orig" data-act="noop"><button class="orig-t" data-act="toggleOrig" data-kind="${kind}" data-id="${esc(x.id)}">${I(kind === 'task' ? 'doc' : 'mail', 14)}<span>${ORIG[kind]}</span><i class="orig-c">${I('chev', 13)}</i></button></div>`;
+  const findOrig = (kind, id) => { const s = S(); return kind === 'mail' ? s.mail.urgent.concat(s.mail.fyi).find(m => (m.id || m.title) === id) : kind === 'msg' ? s.messages.find(m => m.id === id) : s.tasks.find(t => t.id === id); };
+  const origFallback = (kind, x) => {
+    const row = (k, v) => v ? `<tr><td style="color:#6e6e73;padding:2px 12px 2px 0;vertical-align:top">${k}</td><td>${esc(v)}</td></tr>` : '';
+    if (kind === 'mail') return `<table>${row('De', x.from)}${row('Asunto', x.subject || x.title)}${row('Cuándo', x.time)}</table><hr><p style="white-space:pre-wrap">${esc(x.body || x.preview || x.sub || '')}</p>`;
+    if (kind === 'msg') return `<table>${row('De', x.from)}${row('Cuándo', x.time)}</table><hr><p style="white-space:pre-wrap">${esc(x.text || '')}</p>`;
+    return `<h2 style="font-size:19px;margin:0 0 8px">${esc(x.title)}</h2><table>${row('Entrega', x.due ? C.dueLabel(x.due) : '')}${row('Formato', x.format)}</table>${(x.tags || []).length ? `<p>${x.tags.map(esc).join(' · ')}</p>` : ''}<p style="color:#6e6e73">El enunciado completo aparece cuando el agente de la Uni revise Canvas.</p>`;
+  };
+  const origDoc = body => `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data:; style-src 'unsafe-inline' https:; font-src https: data:">
+    <base target="_blank"><style>html{-webkit-text-size-adjust:100%}body{margin:14px;font:15px/1.5 -apple-system,system-ui,sans-serif;color:#1c1c1e;background:#fff;overflow-wrap:anywhere}img,video{max-width:100%!important;height:auto!important}table{max-width:100%!important}pre{white-space:pre-wrap}a{color:#0a64d6}hr{border:0;border-top:1px solid #e5e5ea;margin:12px 0}</style></head><body>${body}</body></html>`;
+  A.noop = () => {};
+  A.toggleOrig = async el => {
+    const box = el.parentElement, open = box.classList.toggle('on');
+    const old = box.querySelector('.orig-b'); if (old) old.remove();
+    el.querySelector('span').textContent = open ? 'Ocultar' : ORIG[el.dataset.kind];
+    if (!open) return;
+    const x = findOrig(el.dataset.kind, el.dataset.id); if (!x) return;
+    const b = document.createElement('div'); b.className = 'orig-b';
+    b.innerHTML = '<div class="mu xs" style="padding:12px">Abriendo…</div>';
+    box.appendChild(b);
+    let html = null;
+    if (x.orig && G.Cloud.ready()) { try { html = await G.Cloud.file(x.orig); } catch (e) {} }
+    if (!box.classList.contains('on') || !b.isConnected) return;
+    const fr = document.createElement('iframe');
+    fr.title = ORIG[el.dataset.kind]; fr.setAttribute('sandbox', 'allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+    fr.className = 'orig-f';
+    const fit = () => { try { fr.style.height = Math.min(Math.max(fr.contentDocument.documentElement.scrollHeight, 80), 2400) + 'px'; } catch (e) {} };
+    fr.onload = () => { fit(); setTimeout(fit, 400); setTimeout(fit, 1500); };
+    fr.srcdoc = origDoc(html || origFallback(el.dataset.kind, x));
+    b.innerHTML = ''; b.appendChild(fr);
+    if (!html && x.orig && G.Cloud.ready()) b.insertAdjacentHTML('afterbegin', '<div class="mu xs" style="padding:0 2px 8px">No encontré el original completo; te enseño lo que tengo.</div>');
+  };
+
   /* ---------------- CORREO ---------------- */
   V.correo = () => {
     const s = S(), m = s.mail, on = s.agents.mail.on;
@@ -135,9 +173,9 @@
       ${m.urgent.length ? `<div class="cd list">${m.urgent.map(x => `<div class="li tap" style="align-items:flex-start" data-act="openDraft" data-id="${x.id}">
         <span style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,${x.hue[0]},${x.hue[1]});display:grid;place-items:center;font:700 14px var(--f);flex:none">${esc(x.ini)}</span>
         <div class="t"><div class="row" style="justify-content:space-between"><b>${esc(x.from)}</b><span class="mu xs" style="flex:none">${esc(x.time)}</span></div><span style="color:#e5e5ea;font-size:14px">${esc(x.subject)}</span><span>${esc(x.preview)}</span>
-        <div style="margin-top:7px"><span class="pill p-m">${I('spark', 11)}Respuesta lista · revisar</span></div></div></div>`).join('')}</div>`
+        <div style="margin-top:7px"><span class="pill p-m">${I('spark', 11)}Respuesta lista · revisar</span></div>${V.orig('mail', x)}</div></div>`).join('')}</div>`
         : `<div class="cd empty">${I('check', 28)}<b>Bandeja al día</b>No hay correos esperando respuesta.</div>`}
-      ${m.fyi.length ? `<div class="sec">Para que lo sepas</div><div class="cd list">${m.fyi.map(f => `<div class="li"><span class="ico s" style="--c:${f.color}">${I(f.icon, 16)}</span><div class="t"><b>${esc(f.title)}</b><span>${esc(f.sub)}</span></div></div>`).join('')}
+      ${m.fyi.length ? `<div class="sec">Para que lo sepas</div><div class="cd list">${m.fyi.map(f => `<div class="li" style="align-items:flex-start"><span class="ico s" style="--c:${f.color}">${I(f.icon, 16)}</span><div class="t"><b>${esc(f.title)}</b><span>${esc(f.sub)}</span>${V.orig('mail', Object.assign({}, f, { id: f.id || f.title }))}</div></div>`).join('')}
         ${m.ignorable ? `<div class="li"><span class="ico s" style="--c:var(--g)">${I('tray', 16)}</span><div class="t"><b>${m.ignorable} sin importancia</b><span>Publicidad y boletines</span></div><button class="pill" data-act="archive">Archivar</button></div>` : ''}</div>` : ''}
       <div style="position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;padding:10px 14px calc(var(--sbm) + 14px);background:linear-gradient(transparent,var(--bg) 30%);z-index:30">
         <div class="chips" style="margin:0 0 10px;padding:0"><button class="chip" data-act="askMail" data-q="Resume lo de secretaría">Resume lo de secretaría</button><button class="chip" data-act="askMail" data-q="Escribe a mi tutor para pedir tutoría">Escribe a mi tutor</button><button class="chip" data-act="askMail" data-q="Busca el correo del cambio de aula">Busca el cambio de aula</button></div>
@@ -187,12 +225,12 @@
       body = ft ? `<div class="cd" style="margin-top:16px;padding:18px;background:linear-gradient(160deg,#211d38,#16161b 70%);border-color:rgba(139,123,255,.3)">
           <div class="row" style="justify-content:space-between"><span class="pill" style="background:color-mix(in srgb,${subj(ft.subject).color} 18%,transparent);color:${subj(ft.subject).color}">${esc(subj(ft.subject).name)}</span><span class="pill ${C.urgency(ft.due) ? 'p-' + (C.urgency(ft.due) === 'late' ? 'r' : C.urgency(ft.due)) : ''}">${I('clock', 12)}${esc(C.dueLabel(ft.due))}</span></div>
           <b style="display:block;font:700 21px/1.25 var(--fd);letter-spacing:-.4px;margin:14px 0 6px">${esc(ft.title)}</b>
-          <div class="mu" style="font-size:13.5px">${esc(ft.format)}</div>
+          <div class="mu" style="font-size:13.5px">${esc(ft.format)}</div>${V.orig('task', ft)}
           ${ft.tags.length ? `<div class="row" style="gap:6px;margin-top:14px;flex-wrap:wrap">${ft.tags.map(t => `<span class="pill">${esc(t)}</span>`).join('')}</div>` : ''}
           ${ft.status === 'working' ? `<div class="btn full" style="margin-top:14px;background:rgba(139,123,255,.18);color:#c9c0ff"><span class="pulse" style="--c:#8b7bff"></span>La IA está haciendo la tarea · te aviso</div>` : ft.status === 'review' ? `<a class="btn full" style="margin-top:14px;background:var(--fin);color:#05210f" href="#/tarea/${ft.id}">${I('check', 18)}Hecha · ver revisión y nota</a>`
             : `<button class="btn full ai-g" style="margin-top:14px" data-act="doTask" data-id="${ft.id}">${I('spark', 17)}Hacer la tarea con IA</button><div class="mu xs" style="text-align:center;margin-top:9px">Te la enseño con nota estimada antes de entregarla</div>`}
         </div>
-        ${rest.length ? `<div class="cd list" style="margin-top:12px">${rest.map(t => `<div class="li tap" data-act="${t.status === 'review' ? '' : 'doTask'}" data-go="${t.status === 'review' ? '#/tarea/' + t.id : ''}" data-id="${t.id}"><span class="ico" style="--c:${subj(t.subject).color}">${I(t.icon || 'doc', 18)}</span><div class="t"><b>${esc(t.title)}</b><span>${esc(subj(t.subject).name)} · ${esc(t.format.split('·')[0])}</span></div><span class="pill ${C.urgency(t.due) === 'a' ? 'p-a' : C.urgency(t.due) === 'r' ? 'p-r' : ''}">${esc(C.relDay(t.due))}</span></div>`).join('')}</div>` : ''}`
+        ${rest.length ? `<div class="cd list" style="margin-top:12px">${rest.map(t => `<div class="li tap" data-act="${t.status === 'review' ? '' : 'doTask'}" data-go="${t.status === 'review' ? '#/tarea/' + t.id : ''}" data-id="${t.id}"><span class="ico" style="--c:${subj(t.subject).color}">${I(t.icon || 'doc', 18)}</span><div class="t"><b>${esc(t.title)}</b><span>${esc(subj(t.subject).name)} · ${esc((t.format || '').split('·')[0])}</span>${V.orig('task', t)}</div><span class="pill ${C.urgency(t.due) === 'a' ? 'p-a' : C.urgency(t.due) === 'r' ? 'p-r' : ''}">${esc(C.relDay(t.due))}</span></div>`).join('')}</div>` : ''}`
         : `<div class="cd empty" style="margin-top:16px">${I('check', 28)}<b>Sin tareas pendientes</b>Cuando aparezca una en Canvas, la verás aquí.</div>`;
       const sent = s.tasks.filter(t => t.status === 'sent' && f(t) && t.result);
       if (sent.length) body += `<div class="sec">Entregadas<span>Pon la nota real y afino la estimación</span></div><div class="cd list">${sent.map(t => `<div class="li"><span class="ico s" style="--c:${subj(t.subject).color}">${I('check', 16)}</span><div class="t"><b>${esc(t.title)}</b><span>Estimada ${String(t.result.grade).replace('.', ',')}${t.real != null ? ' · real ' + String(t.real).replace('.', ',') : ''}</span></div>${t.real != null ? `<span class="pill ${t.real >= t.result.grade ? 'p-g' : 'p-a'}">${t.real >= t.result.grade ? '+' : ''}${String(Math.round((t.real - t.result.grade) * 10) / 10).replace('.', ',')}</span>` : `<button class="pill p-v" data-act="realGrade" data-id="${t.id}">Nota real</button>`}</div>`).join('')}</div>`;
@@ -202,7 +240,7 @@
       body = `<div class="cd list" style="margin-top:16px">${mats.map(m => `<div class="li"><span class="ico" style="--c:${subj(m.subject).color}">${I('doc', 18)}</span><div class="t"><b>${esc(m.title)}</b><span>${esc(subj(m.subject).name)} · ${esc(m.kind)} · ${m.pages} págs${m.isNew ? ' · nuevo' : ''}</span></div>${m.notes ? `<a class="pill p-g" href="#/apuntes/${m.id}">Ver apuntes</a>` : m.working ? '<span class="pill p-v">Creando…</span>' : `<button class="pill p-v" data-act="makeNotes" data-id="${m.id}">${I('spark', 11)}Crear apuntes</button>`}</div>`).join('') || '<div class="empty">Sin material</div>'}</div>`;
     } else {
       const msgs = s.messages.filter(f);
-      body = `<div class="cd list" style="margin-top:16px">${msgs.map(m => `<div class="li tap" style="align-items:flex-start" data-act="replyMsg" data-id="${m.id}"><span class="ico" style="--c:${subj(m.subject).color}">${I('user', 18)}</span><div class="t"><div class="row" style="justify-content:space-between"><b>${esc(m.from)}</b><span class="mu xs">${esc(m.time)}</span></div><span style="white-space:normal;color:#d1d1d6;font-size:14px">${esc(m.text)}</span>${m.unread ? '<span class="pill p-v" style="margin-top:6px">Sin responder</span>' : ''}</div></div>`).join('') || '<div class="empty">Sin mensajes</div>'}</div>`;
+      body = `<div class="cd list" style="margin-top:16px">${msgs.map(m => `<div class="li tap" style="align-items:flex-start" data-act="replyMsg" data-id="${m.id}"><span class="ico" style="--c:${subj(m.subject).color}">${I('user', 18)}</span><div class="t"><div class="row" style="justify-content:space-between"><b>${esc(m.from)}</b><span class="mu xs">${esc(m.time)}</span></div><span style="white-space:normal;color:#d1d1d6;font-size:14px">${esc(m.text)}</span>${m.unread ? '<span class="pill p-v" style="margin-top:6px">Sin responder</span>' : ''}${V.orig('msg', m)}</div></div>`).join('') || '<div class="empty">Sin mensajes</div>'}</div>`;
     }
     return `<div class="view">
       <div class="top"><div><div class="kick"><span class="dot" style="background:${s.agents.uni.on ? 'var(--fin)' : '#55555c'}"></span>${esc(last)}</div><div class="lt">Universidad</div></div><button class="circ" style="color:var(--uni)${s.agents.uni.on ? ';background:rgba(139,123,255,.2)' : ''}" data-act="agent" data-k="uni" aria-label="Agente">${I('power', 18)}</button></div>

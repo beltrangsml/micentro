@@ -68,7 +68,7 @@
 
       <a class="cd tap row" style="margin-top:12px;padding:12px 14px;gap:12px" href="#/limites"><span class="ico" style="--c:var(--cal)">${I('repeat', 18)}</span><div class="grow"><b style="font:600 14.5px var(--f)">${m.subs.length} suscripciones · ${C.money(subsTotal)}/mes</b><div class="mu" style="font-size:12.5px">${nextSub ? `${esc(nextSub.name)} se cobra ${C.relDay(C.nextCharge(nextSub.day)).toLowerCase()} · ${C.money(nextSub.amount)}` : 'Añade las tuyas'}</div></div>${I('chev', 16)}</a>
 
-      ${m.movements.length ? `<div class="sec">Movimientos<span>${bankOk ? 'imagin' : 'manuales'}</span></div><div class="cd list">${m.movements.slice(0, 8).map(x => `<div class="li tap" data-act="recat" data-id="${x.id}"><span class="ico s" style="--c:${cat(x.cat)[1]}">${I(cat(x.cat)[2], 16)}</span><div class="t"><b>${esc(x.name)}</b><span>${esc(cat(x.cat)[0])} · ${esc(C.relDay(x.date))}</span></div><b style="font-weight:600;color:${x.amount > 0 ? '#5fe07f' : 'inherit'}">${C.money(x.amount, { sign: true })}</b></div>`).join('')}</div>` : ''}
+      ${m.movements.length ? `<div class="sec">Movimientos<span>${bankOk ? 'imagin' : 'manuales'}</span></div><div class="cd list">${m.movements.slice(0, movAll ? 500 : 8).map(x => `<div class="li tap" data-act="recat" data-id="${x.id}"><span class="ico s" style="--c:${cat(x.cat)[1]}">${I(cat(x.cat)[2], 16)}</span><div class="t"><b>${esc(x.name)}</b><span>${esc(cat(x.cat)[0])} · ${esc(C.relDay(x.date))}</span></div><b style="font-weight:600;color:${x.amount > 0 ? '#5fe07f' : 'inherit'}">${C.money(x.amount, { sign: true })}</b></div>`).join('')}${m.movements.length > 8 ? `<button class="li tap" style="justify-content:center;width:100%;color:var(--fin);font:500 14.5px var(--f)" data-act="movAll">${movAll ? 'Ver menos' : `Ver todos (${m.movements.length})`}</button>` : ''}</div><div class="mu xs" style="text-align:center;margin-top:8px">Toca un movimiento para cambiarlo o borrarlo</div>` : ''}
       <button class="btn full" style="margin-top:14px" data-act="addMove">${I('plus', 18)}Apuntar un gasto o ingreso</button>
     </div>`;
   };
@@ -92,12 +92,31 @@
     };
   };
   /* cambiar la categoría de un movimiento: corrige el presupuesto y lo aprende para el resto */
+  let movAll = false;
+  A.movAll = () => { movAll = !movAll; App.render(); };
+  /* borrar un ingreso o gasto: deshace su efecto en el saldo, el presupuesto y los totales del mes */
+  const delMove = async x => {
+    UI.close(); await new Promise(r => setTimeout(r, 380));
+    const ok = await UI.confirmSheet({ icon: 'x', color: 'var(--red)', title: `¿Borrar «${x.name}»?`, sub: `${C.money(x.amount, { sign: true })} · ${C.relDay(x.date)}. El saldo y el presupuesto se corrigen solos.`, ok: 'Borrar', danger: true });
+    if (!ok) return;
+    Store.update(s => { const m = s.money, k = m.movements.find(v => v.id === x.id); if (!k) return;
+      m.movements = m.movements.filter(v => v.id !== x.id);
+      m.balance = Math.round((m.balance - k.amount) * 100) / 100;
+      const thisMonth = new Date(k.date).getMonth() === new Date().getMonth() && new Date(k.date).getFullYear() === new Date().getFullYear();
+      if (k.amount < 0) { const b = m.budgets.find(v => v.id === k.cat); if (b && thisMonth) b.spent = Math.max(0, Math.round((b.spent + k.amount) * 100) / 100); if (thisMonth) m.spent = Math.max(0, Math.round((m.spent + k.amount) * 100) / 100); }
+      else if (thisMonth) m.income = Math.max(0, Math.round((m.income - k.amount) * 100) / 100); });
+    UI.toast('Movimiento borrado', 'check', 'var(--g)'); App.render();
+  };
   A.recat = el => {
-    const x = M().movements.find(k => k.id === el.dataset.id); if (!x || x.amount > 0) return;
-    const { el: sh } = UI.sheet(`<div class="sh-h"><span class="ico" style="--c:${cat(x.cat)[1]};width:46px;height:46px;border-radius:14px">${I(cat(x.cat)[2], 21)}</span><div><b>${esc(x.name)}</b><span class="mu sm">${C.money(x.amount, { sign: true })} · ${esc(C.relDay(x.date))}</span></div></div>
+    const x = M().movements.find(k => k.id === el.dataset.id); if (!x) return;
+    const head = `<div class="sh-h"><span class="ico" style="--c:${cat(x.cat)[1]};width:46px;height:46px;border-radius:14px">${I(cat(x.cat)[2], 21)}</span><div><b>${esc(x.name)}</b><span class="mu sm">${C.money(x.amount, { sign: true })} · ${esc(C.relDay(x.date))}</span></div></div>`;
+    const delBtn = `<button class="btn full" style="margin-top:14px;color:#ff7a70" data-k="del">${I('x', 17)}Borrar ${x.amount > 0 ? 'ingreso' : 'gasto'}</button>`;
+    if (x.amount > 0) { const { el: sh } = UI.sheet(head + delBtn); sh.querySelector('[data-k=del]').onclick = () => delMove(x); return; }
+    const { el: sh } = UI.sheet(`${head}
       <div class="kick" style="margin:0 4px 8px">¿En qué categoría va?</div>
       <div class="cd list">${Object.entries(CATS).filter(([k]) => k !== 'ingreso').map(([k, v]) => `<div class="li tap" data-c="${k}"><span class="ico s" style="--c:${v[1]}">${I(v[2], 16)}</span><div class="t"><b>${v[0]}</b></div>${x.cat === k ? `<span style="color:var(--fin)">${I('check', 18)}</span>` : ''}</div>`).join('')}</div>
-      <div class="mu xs" style="text-align:center;margin-top:12px">${I('spark', 11)} La próxima vez lo clasificará solo</div>`);
+      <div class="mu xs" style="text-align:center;margin-top:12px">${I('spark', 11)} La próxima vez lo clasificará solo</div>${delBtn}`);
+    sh.querySelector('[data-k=del]').onclick = () => delMove(x);
     sh.querySelectorAll('[data-c]').forEach(r => r.onclick = () => {
       const to = r.dataset.c; let l = [], moved = 0;
       Store.update(s => { const m = s.money; l = Learn.teachCat(s, x.name, to);
