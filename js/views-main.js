@@ -44,7 +44,7 @@
   V.hoy = () => {
     const s = S(), now = new Date();
     const tile = (k, color, icon, name, sub, on, go) => `<div class="cd tap" style="--c:${color};padding:14px${on ? `;border-color:color-mix(in srgb,${color} 45%,transparent)` : ''}" data-go="${go}">
-      <div class="row" style="justify-content:space-between"><span class="ico s">${I(icon, 17)}</span><button class="sw${on ? ' on' : ''}" style="--c:${color}" data-act="agent" data-k="${k}" aria-label="Activar ${name}"></button></div>
+      <div class="row" style="justify-content:space-between"><span class="ico s">${I(icon, 17)}</span>${k === 'money' ? `<span class="mu">${I('chev', 15)}</span>` : `<button class="sw${on ? ' on' : ''}" style="--c:${color}" data-act="agent" data-k="${k}" aria-label="Activar ${name}"></button>`}</div>
       <b style="display:block;margin-top:9px;font:600 16px var(--fd)">${name}</b><span class="sm" style="color:${on ? `color-mix(in srgb,${color} 70%,#fff)` : 'var(--g)'}">${sub}</span></div>`;
     const upcoming = s.events.filter(e => new Date(e.start) >= now).sort((a, b) => new Date(a.start) - new Date(b.start)).slice(0, 3);
     const owed = s.money.owed.reduce((a, x) => a + C.owedTotal(x), 0);
@@ -59,7 +59,7 @@
       <div class="grid2">
         ${tile('mail', 'var(--mail)', 'mail', 'Correo', s.mail.unread ? `${s.mail.unread} sin leer · ${s.mail.urgent.length} urgentes` : 'Sin conectar', s.agents.mail.on, '#/correo')}
         ${tile('uni', 'var(--uni)', 'cap', 'Universidad', s.agents.uni.on ? '● Canvas revisado' : `${s.tasks.filter(t => t.status !== 'sent').length} entregas pendientes`, s.agents.uni.on, '#/uni')}
-        ${tile('money', 'var(--fin)', 'wallet', 'Dinero', s.money.updated ? C.money(s.money.balance) + ' disponibles' : 'Sin conectar', s.agents.money.on, '#/dinero')}
+        ${tile('money', 'var(--fin)', 'wallet', 'Dinero', s.money.updated || s.demo ? C.money(s.money.balance) + ' disponibles' : 'Pon tu saldo', false, '#/dinero')}
         ${tile('cal', 'var(--cal)', 'cal', 'Agenda', s.agents.cal.on ? 'Automática · activa' : 'Manual', s.agents.cal.on, '#/agenda')}
       </div>
       ${owed > 0 ? `<a class="cd tap row" style="margin-top:12px;padding:13px 14px" href="#/deben"><span class="ico" style="--c:var(--fin)">${I('user', 18)}</span><div class="grow"><b style="font:600 15px var(--f)">Te deben ${C.money(owed)}</b><div class="mu sm">Clases particulares sin cobrar</div></div>${I('chev', 16)}</a>` : ''}
@@ -99,7 +99,7 @@
   const AG = {
     mail: { name: 'Correo', color: 'var(--mail)', conn: 'gmail', go: '#/correo', steps: ['Leyendo correos nuevos', 'Ordenando por importancia', 'Redactando respuestas', 'Pasando fechas a la agenda'] },
     uni: { name: 'Universidad', color: 'var(--uni)', conn: 'canvas', go: '#/uni', steps: ['Entrando en Canvas', 'Revisando tareas y fechas', 'Buscando material nuevo', 'Leyendo mensajes'] },
-    money: { name: 'Dinero', color: 'var(--fin)', conn: 'bank', go: '#/dinero', steps: ['Conectando con imagin (solo lectura)', 'Descargando movimientos', 'Clasificando gastos', 'Revisando suscripciones'] },
+    money: { name: 'Dinero', color: 'var(--fin)', conn: 'bank', go: '#/dinero', steps: ['Revisando tus gastos', 'Comparando con tus límites', 'Revisando suscripciones'] },
   };
   A.agent = async el => {
     const k = el.dataset.k, s = S();

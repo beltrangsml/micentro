@@ -41,15 +41,16 @@
     const subsTotal = m.subs.reduce((a, x) => a + x.amount, 0);
     const nextSub = [...m.subs].sort((a, b) => C.nextCharge(a.day) - C.nextCharge(b.day))[0];
     const budget = m.budgets.reduce((a, b) => a + b.limit, 0), spent = m.budgets.reduce((a, b) => a + b.spent, 0);
-    const bankOk = s.demo || s.connections.bank;
+    const bankOk = true;  /* Dinero es manual: el saldo lo pones tú */
     const [e, c] = C.money(m.balance).split(',');
     return `<div class="view">
-      <div class="top"><div><div class="kick">${I('lock', 12)}${bankOk ? `imagin · solo lectura${m.updated ? ' · ' + C.hhmm(m.updated) : ''}` : 'Banco sin conectar'}</div><div class="lt">Dinero</div></div><button class="circ" data-act="agent" data-k="money" aria-label="Actualizar">${I('refresh', 18)}</button></div>
-      ${bankOk ? `<div style="margin-top:18px;padding:0 4px"><div class="mu" style="font-size:14px">Disponible</div>
-        <div data-count="${m.balance}" data-fmt="big" style="font:800 46px var(--fd);letter-spacing:-1.8px;line-height:1.15;font-variant-numeric:tabular-nums">${e}<span style="font-size:28px;color:#aeaeb2">,${c}</span></div>
+      <div class="top"><div><div class="kick">${I('lock', 12)}Solo en tu iPhone${m.updated ? ' · saldo puesto ' + esc(C.relDay(m.updated).toLowerCase()) + ' ' + C.hhmm(m.updated) : ''}</div><div class="lt">Dinero</div></div><button class="circ" data-act="editBalance" aria-label="Poner el saldo">${I('edit', 18)}</button></div>
+      ${bankOk ? `<div style="margin-top:18px;padding:0 4px"><div class="mu row" style="font-size:14px;gap:6px">Disponible en tu cuenta</div>
+        <div class="tap" data-act="editBalance" data-count="${m.balance}" data-fmt="big" style="font:800 46px var(--fd);letter-spacing:-1.8px;line-height:1.15;font-variant-numeric:tabular-nums">${e}<span style="font-size:28px;color:#aeaeb2">,${c}</span></div>
         ${m.history.length > 1 ? `<span class="pill ${m.balance >= m.history[0] ? 'p-g' : 'p-r'}" style="margin-top:4px">${I(m.balance >= m.history[0] ? 'up' : 'down', 11)}${C.money(Math.abs(m.balance - m.history[0]))} este mes</span>` : ''}</div>
-      <div class="cd" style="margin-top:16px;padding:14px 14px 12px">${chart(m.history)}<div class="row mu xs" style="justify-content:space-between;margin-top:8px"><span>Hace 30 días</span><span>Desliza el dedo para ver cada día</span><span>Hoy</span></div></div>`
-      : `<div class="cd row tap" style="margin-top:16px;gap:12px" data-act="connect" data-k="bank"><span class="ico" style="--c:var(--fin)">${I('wallet', 18)}</span><div class="grow"><b style="font:600 15px var(--f)">Conectar imagin</b><div class="mu sm">Solo lectura · para ver saldo y movimientos</div></div>${I('chev', 16)}</div>`}
+      <button class="pill" style="margin-top:10px" data-act="editBalance">${I('edit', 12)}${m.updated ? 'Corregir saldo' : 'Pon tu saldo actual'}</button>
+      ${m.history.length > 1 ? `<div class="cd" style="margin-top:16px;padding:14px 14px 12px">${chart(m.history)}<div class="row mu xs" style="justify-content:space-between;margin-top:8px"><span>Hace 30 días</span><span>Desliza el dedo para ver cada día</span><span>Hoy</span></div></div>` : ''}`
+      : ''}
 
       <div class="cd" style="margin-top:12px;padding:16px;background:linear-gradient(150deg,#102a1c,#16161b 70%);border-color:rgba(48,209,88,.28)">
         <div class="kick" style="font-size:11.5px">Previsión a fin de mes</div>
@@ -68,12 +69,12 @@
 
       <a class="cd tap row" style="margin-top:12px;padding:12px 14px;gap:12px" href="#/limites"><span class="ico" style="--c:var(--cal)">${I('repeat', 18)}</span><div class="grow"><b style="font:600 14.5px var(--f)">${m.subs.length} suscripciones · ${C.money(subsTotal)}/mes</b><div class="mu" style="font-size:12.5px">${nextSub ? `${esc(nextSub.name)} se cobra ${C.relDay(C.nextCharge(nextSub.day)).toLowerCase()} · ${C.money(nextSub.amount)}` : 'Añade las tuyas'}</div></div>${I('chev', 16)}</a>
 
-      ${m.movements.length ? `<div class="sec">Movimientos<span>${bankOk ? 'imagin' : 'manuales'}</span></div><div class="cd list">${m.movements.slice(0, movAll ? 500 : 8).map(x => `<div class="li tap" data-act="recat" data-id="${x.id}"><span class="ico s" style="--c:${cat(x.cat)[1]}">${I(cat(x.cat)[2], 16)}</span><div class="t"><b>${esc(x.name)}</b><span>${esc(cat(x.cat)[0])} · ${esc(C.relDay(x.date))}</span></div><b style="font-weight:600;color:${x.amount > 0 ? '#5fe07f' : 'inherit'}">${C.money(x.amount, { sign: true })}</b></div>`).join('')}${m.movements.length > 8 ? `<button class="li tap" style="justify-content:center;width:100%;color:var(--fin);font:500 14.5px var(--f)" data-act="movAll">${movAll ? 'Ver menos' : `Ver todos (${m.movements.length})`}</button>` : ''}</div><div class="mu xs" style="text-align:center;margin-top:8px">Toca un movimiento para cambiarlo o borrarlo</div>` : ''}
+      ${m.movements.length ? `<div class="sec">Movimientos<span>apuntados por ti</span></div><div class="cd list">${m.movements.slice(0, movAll ? 500 : 8).map(x => `<div class="li tap" data-act="recat" data-id="${x.id}"><span class="ico s" style="--c:${cat(x.cat)[1]}">${I(cat(x.cat)[2], 16)}</span><div class="t"><b>${esc(x.name)}</b><span>${esc(cat(x.cat)[0])} · ${esc(C.relDay(x.date))}</span></div><b style="font-weight:600;color:${x.amount > 0 ? '#5fe07f' : 'inherit'}">${C.money(x.amount, { sign: true })}</b></div>`).join('')}${m.movements.length > 8 ? `<button class="li tap" style="justify-content:center;width:100%;color:var(--fin);font:500 14.5px var(--f)" data-act="movAll">${movAll ? 'Ver menos' : `Ver todos (${m.movements.length})`}</button>` : ''}</div><div class="mu xs" style="text-align:center;margin-top:8px">Toca un movimiento para cambiarlo o borrarlo</div>` : ''}
       <button class="btn full" style="margin-top:14px" data-act="addMove">${I('plus', 18)}Apuntar un gasto o ingreso</button>
     </div>`;
   };
   A.addMove = () => {
-    const { el } = UI.sheet(`<div class="sh-h"><span class="ico" style="--c:var(--fin);width:46px;height:46px;border-radius:14px">${I('euro', 21)}</span><div><b>Apuntar movimiento</b><span class="mu sm">Para efectivo o lo que no pase por imagin</span></div></div>
+    const { el } = UI.sheet(`<div class="sh-h"><span class="ico" style="--c:var(--fin);width:46px;height:46px;border-radius:14px">${I('euro', 21)}</span><div><b>Apuntar movimiento</b><span class="mu sm">De tu cuenta o en efectivo · ajusta el saldo solo</span></div></div>
       <div class="seg" style="margin-bottom:14px"><button class="on" data-t="-1">Gasto</button><button data-t="1">Ingreso</button></div>
       <label class="field"><span>Concepto</span><input name="n" placeholder="Ej.: Cena con amigos"></label>
       <div class="two"><label class="field"><span>Importe</span><input name="a" inputmode="decimal" placeholder="0,00 €"></label>
@@ -92,6 +93,22 @@
     };
   };
   /* cambiar la categoría de un movimiento: corrige el presupuesto y lo aprende para el resto */
+  /* saldo a mano: lo que tengas ahora mismo en la cuenta */
+  A.editBalance = () => {
+    const m = M();
+    const { el } = UI.sheet(`<div class="sh-h"><span class="ico" style="--c:var(--fin);width:46px;height:46px;border-radius:14px">${I('wallet', 21)}</span><div><b>Tu saldo actual</b><span class="mu sm">Lo que ves ahora mismo en tu app del banco</span></div></div>
+      <label class="field"><span>Saldo disponible</span><input name="b" inputmode="decimal" value="${m.updated || m.balance ? String(m.balance).replace('.', ',') : ''}" placeholder="0,00 €"></label>
+      <div class="mu xs" style="margin:-4px 4px 14px;line-height:1.5">Desde aquí, cada gasto o ingreso que apuntes lo sube o lo baja solo. Corrígelo cuando quieras.</div>
+      <button class="btn full" style="background:var(--fin);color:#05210f" data-k="ok">${I('check', 18)}Guardar saldo</button>`);
+    const inp = el.querySelector('[name=b]'); setTimeout(() => { inp.focus(); inp.select(); }, 350);
+    el.querySelector('[data-k=ok]').onclick = () => {
+      const raw = inp.value.trim(), neg = /^-/.test(raw), v = C.parseMoney(raw.replace(/^-/, ''));
+      if (!(v >= 0) || raw === '') return UI.toast('Escribe tu saldo, por ejemplo 1.250,40', 'x', 'var(--red)');
+      const b = Math.round((neg ? -v : v) * 100) / 100;
+      Store.update(s => { const mm = s.money; mm.balance = b; mm.updated = new Date().toISOString(); const h = mm.history || (mm.history = []); if (h.length) h[h.length - 1] = b; else h.push(b); });
+      UI.close(); UI.toast('Saldo guardado'); App.render();
+    };
+  };
   let movAll = false;
   A.movAll = () => { movAll = !movAll; App.render(); };
   /* borrar un ingreso o gasto: deshace su efecto en el saldo, el presupuesto y los totales del mes */

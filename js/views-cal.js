@@ -146,7 +146,6 @@
   const CONN = {
     gmail: ['mail', 'Gmail', 'var(--mail)', 'Leer tus correos, preparar respuestas y enviarlas solo cuando tú lo confirmes.'],
     canvas: ['cap', 'Canvas · tu universidad', 'var(--uni)', 'Ver asignaturas, tareas, material y mensajes. Se usa un token que creas tú en Canvas → Cuenta → Configuración.'],
-    bank: ['wallet', 'imagin · solo lectura', 'var(--fin)', 'Ver saldo y movimientos mediante Open Banking. Nunca puede mover dinero ni ve tu contraseña.'],
     calendar: ['cal', 'Calendario del iPhone', 'var(--cal)', 'Pasar tus exámenes y entregas al calendario del iPhone con una suscripción de calendario.'],
   };
   V.connectEmpty = k => `<div class="cd empty" style="margin-top:14px"><span class="ico" style="--c:${CONN[k][2]};width:56px;height:56px;border-radius:17px;margin:0 auto">${I(CONN[k][0], 26)}</span><b>Conecta ${esc(CONN[k][1])}</b>${esc(CONN[k][3])}<div style="margin-top:16px"><button class="btn w" data-act="connect" data-k="${k}">Cómo conectarlo</button></div></div>`;
@@ -181,9 +180,10 @@
       <div class="kick" style="margin:22px 6px 8px">Datos</div>
       <div class="cd list">
         <div class="li"><div class="t"><b style="font-weight:500">Modo demostración</b><span>${s.demo ? 'Viendo datos de ejemplo' : 'Usando tus datos reales'}</span></div><button class="sw ${s.demo ? 'on' : ''}" style="--c:var(--uni)" data-act="toggleDemo" aria-label="Modo demostración"></button></div>
-        <div class="li tap" data-act="exportData"><div class="t"><b style="font-weight:500">Exportar copia de seguridad</b></div><span class="mu">${I('share', 17)}</span></div>
+        <div class="li tap" data-act="importData"><div class="t"><b style="font-weight:500">Restaurar una copia</b><span>Recupera tus datos tras reinstalar la app</span></div><span class="mu">${I('down', 17)}</span></div>
+        <div class="li tap" data-act="exportData"><div class="t"><b style="font-weight:500">Exportar copia de seguridad</b><span>Todo menos el token de GitHub</span></div><span class="mu">${I('share', 17)}</span></div>
         <div class="li tap" data-act="wipe"><div class="t"><b style="font-weight:500;color:#ff7a70">Borrar todos los datos</b></div></div></div>
-      <div class="row mu xs" style="justify-content:center;margin-top:22px;gap:6px">${I('spark', 13)}MiCentro · versión 10 · ${G.Cloud.ready() ? 'nube lista' : s.demo ? 'modo demostración' : s.cloud.token ? 'nube sin repositorio' : 'falta el token de GitHub'}</div>
+      <div class="row mu xs" style="justify-content:center;margin-top:22px;gap:6px">${I('spark', 13)}MiCentro · versión 11 · ${G.Cloud.ready() ? 'nube lista' : s.demo ? 'modo demostración' : s.cloud.token ? 'nube sin repositorio' : 'falta el token de GitHub'}</div>
     </div>`;
   };
   A.setting = async el => {
@@ -202,6 +202,18 @@
       Store.resetDemo();
     }
     App.render();
+  };
+  A.importData = () => {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+    inp.onchange = async () => {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      let text; try { text = await f.text(); JSON.parse(text); } catch (e) { return UI.toast('Ese archivo no es una copia de MiCentro', 'x', 'var(--red)'); }
+      if (!(await UI.confirmSheet({ icon: 'down', color: 'var(--fin)', title: '¿Restaurar esta copia?', sub: 'Se sustituyen los datos de este iPhone por los de la copia. El token de GitHub que tengas puesto se mantiene.', ok: 'Restaurar' }))) return;
+      try { Store.import(text); } catch (e) { return UI.toast(e.message || 'No pude restaurarla', 'x', 'var(--red)'); }
+      UI.toast(Store.s.cloud.token ? 'Copia restaurada' : 'Copia restaurada · pega tu token en Ajustes → Nube');
+      App.render();
+    };
+    inp.click();
   };
   A.exportData = async () => {
     const blob = new Blob([Store.export()], { type: 'application/json' }), name = `micentro-${new Date().toISOString().slice(0, 10)}.json`;

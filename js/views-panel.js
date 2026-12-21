@@ -20,7 +20,7 @@
     const exam = future.find(e => e.type === 'exam');
     const owed = m.owed.reduce((a, x) => a + C.owedTotal(x), 0), debtors = m.owed.filter(x => C.owedTotal(x) > 0);
     const lim = m.budgets.reduce((a, b) => a + b.limit, 0), spent = m.budgets.reduce((a, b) => a + b.spent, 0), used = lim ? spent / lim : 0;
-    const f = C.monthForecast(m), bankOk = s.demo || s.connections.bank;
+    const f = C.monthForecast(m), bankOk = s.demo || !!m.updated;
     const tp = s.study.topics, study = tp.length ? (tp.filter(t => t === 'ok').length + tp.filter(t => t === 'weak').length * .4) / tp.length : 0;
     const subs = [...m.subs].sort((a, b) => C.nextCharge(a.day) - C.nextCharge(b.day));
     const fut = m.future.filter(x => !x.done).sort((a, b) => new Date(a.date) - new Date(b.date));
@@ -44,7 +44,7 @@
 
       <div class="grid2" style="margin-top:12px">
         ${card('#/dinero', '#30d158', 'wallet', 'DINERO', '', bankOk ? `<div class="mu xs" style="margin-top:6px">Disponible</div><div class="pw-num">${e0}<small>,${c0}</small></div>${bar(used * 100, used > .85 ? '#ffb340' : '#30d158')}<div class="mu xs" style="margin-top:5px">${Math.round(used * 100)} % del presupuesto</div><div class="xs" style="margin-top:6px;color:#7ff0a0">Fin de mes: ${C.money(f.end, { cents: false })}</div>`
-          : `<div class="pw-num" style="font-size:19px;margin-top:8px">Conectar</div><div class="mu xs">imagin · solo lectura</div>`, ';background:linear-gradient(150deg,#10291b,#121615 75%)')}
+          : `<div class="pw-num" style="font-size:19px;margin-top:8px">Pon tu saldo</div><div class="mu xs">Toca y escribe lo que tienes en la cuenta</div>`, ';background:linear-gradient(150deg,#10291b,#121615 75%)')}
         ${card('#/agenda', '#ffb340', 'cal', 'AGENDA', `${future.length}`, future.length ? `<div style="margin-top:4px">${future.slice(0, 3).map((e, i) => evRow(e, !i)).join('')}</div>` : '<div class="pw-num" style="font-size:19px;margin-top:8px">Libre</div>', ';background:linear-gradient(150deg,#2e2210,#15130f 75%)')}
         ${card('#/correo', '#ff6b57', 'mail', 'CORREO', s.agents.mail.on ? '● activo' : '', `<div class="pw-num" style="margin-top:6px">${urgent.length}<small style="font-size:13px;color:var(--g)"> urgentes</small></div><div class="mu xs" style="margin-top:2px">${s.mail.unread} sin leer${s.mail.ignorable ? ' · ' + s.mail.ignorable + ' sin importancia' : ''}</div>${urgent[0] ? `<div class="xs" style="margin-top:8px;color:#ffab9e">${I('spark', 11)} ${urgent.length === 1 ? 'Respuesta lista' : urgent.length + ' respuestas listas'}</div>` : ''}`, ';background:linear-gradient(150deg,#2a1714,#151314 75%)')}
         ${card('#/estudio', '#5ac8fa', 'cards', 'ESTUDIO', '', `<div class="row" style="gap:10px;margin-top:6px"><div style="position:relative;width:62px;height:62px;flex:none">${ring(study, '#5ac8fa', 62, 7)}<b style="position:absolute;inset:0;display:grid;place-items:center;font:800 15px var(--fd)">${Math.round(study * 100)}%</b></div><div style="min-width:0">${exam ? `<b style="font:800 20px var(--fd)">${C.daysBetween(now, exam.start)}<small style="font-size:11px;color:var(--g)"> días</small></b><div class="mu xs" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(exam.title.replace(/^Examen (de )?/, ''))}</div>` : '<div class="mu xs">Sin exámenes</div>'}</div></div><div class="mu xs" style="margin-top:8px">${s.study.today.length ? s.study.today.length + ' sesiones hoy' : 'Plan al día'}</div>`, ';background:linear-gradient(150deg,#112536,#111418 75%)')}

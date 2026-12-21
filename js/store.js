@@ -24,7 +24,7 @@
         ],
         fyi: [
           { icon: 'cal', color: 'var(--cal)', title: 'Cambio de aula · Estadística', sub: 'Ya está en tu agenda' },
-          { icon: 'doc', color: 'var(--fin)', title: 'Extracto de noviembre', sub: 'imagin' },
+          { icon: 'doc', color: 'var(--fin)', title: 'Extracto de noviembre', sub: 'Banco' },
           { icon: 'bell', color: 'var(--uni)', title: 'Horario de Navidad de la biblioteca', sub: 'Universidad' },
         ],
         ignorable: 10,
@@ -82,7 +82,7 @@
       detected: [{ id: 'd1', title: 'Tutoría de TFG', start: at(25, 12, 0), from: 'Gmail' }],
 
       money: {
-        bank: 'imagin', updated: at(0, 9, 0),
+        bank: '', updated: at(0, 9, 0),
         balance: 2340.55, income: 900, spent: 512.4,
         history: [1952, 1938, 1960, 1921, 1990, 1984, 2042, 2030, 2016, 2088, 2070, 2120, 2105, 2160, 2150, 2210, 2196, 2240, 2228, 2290, 2275, 2340.55],
         budgets: [{ id: 'comida', name: 'Comida', color: '#ff9f0a', limit: 250, spent: 186 }, { id: 'ocio', name: 'Ocio', color: '#bf5af2', limit: 150, spent: 131 },
@@ -146,7 +146,17 @@
     startReal() { const keep = Object.assign({ cloud: state.cloud }, state.money), mem = state.memory; state = empty(); state.memory = mem; state.cloud = keep.cloud || state.cloud; state.money.subs = keep.subs; state.money.owed = keep.owed; state.money.future = keep.future; if (state.cloud.token) ['gmail', 'canvas', 'calendar'].forEach(k => (state.connections[k] = true)); Store.save(); },
     /* Los agentes en la nube devuelven un objeto parcial con la misma forma */
     merge(patch) { const deep = (a, b) => { for (const k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k]) deep(a[k], b[k]); else a[k] = b[k]; } }; deep(state, patch); Store.save(); },
-    export() { return JSON.stringify(state, null, 2); },
+    /* copia de seguridad: todo menos el token de GitHub (ese no sale del iPhone) */
+    export() { const c = JSON.parse(JSON.stringify(state)); if (c.cloud) c.cloud.token = ''; c.pending = []; return JSON.stringify(c, null, 2); },
+    import(text) {
+      const d = JSON.parse(text);
+      if (!d || d.version !== 1 || !d.money || !d.mail) throw new Error('No es una copia de MiCentro');
+      const tok = state.cloud && state.cloud.token;
+      if (!d.cloud || !('repo' in d.cloud)) d.cloud = { repo: 'beltrangsml/micentro-datos', token: '' };
+      if (!d.cloud.token && tok) d.cloud.token = tok;
+      d.pending = [];
+      state = d; if (G.Learn) G.Learn.init(state); Store.save();
+    },
     id,
   };
   G.Store = Store;
