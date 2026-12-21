@@ -136,8 +136,8 @@
     const c = CONN[k], s = S();
     UI.sheet(`<div class="sh-h"><span class="ico" style="--c:${c[2]};width:52px;height:52px;border-radius:16px">${I(c[0], 24)}</span><div><b>${esc(c[1])}</b><span class="mu sm">${s.connections[k] ? 'Conectado' : 'Sin conectar'}</span></div></div>
       <p style="font-size:15px;line-height:1.55;color:#d1d1d6;margin-bottom:16px">${esc(c[3])}</p>
-      <div class="cd" style="font-size:14px;line-height:1.55;color:#d1d1d6"><b style="display:block;margin-bottom:4px">Cómo se activa</b>Esta conexión la hacen los agentes en la nube. ${s.cloud.endpoint ? 'Tu nube ya está configurada: ábrela desde tu panel de agentes.' : 'Cuando configuremos tu nube, aquí aparecerá el botón para conectarla en un toque.'}</div>
-      <button class="btn full" style="margin-top:14px" onclick="UI.close()">Entendido</button>`);
+      <div class="cd" style="font-size:14px;line-height:1.55;color:#d1d1d6"><b style="display:block;margin-bottom:4px">Cómo se activa</b>${k === 'bank' ? 'El banco todavía no se puede conectar: de momento apunta los movimientos a mano en Dinero.' : G.Cloud.ready() ? 'Tu nube ya está lista: enciende el agente y se conecta solo.' : s.demo ? 'Estás en modo demostración. Sal de él en Ajustes → Nube para usar tus datos reales.' : 'Pega tu token de GitHub en Ajustes → Nube y los agentes se conectan solos.'}</div>
+      ${k !== 'bank' && !G.Cloud.ready() ? `<a class="btn full" style="margin-top:14px;background:var(--uni);color:#fff" href="#/nube" onclick="UI.close()">Ir a Ajustes → Nube</a>` : `<button class="btn full" style="margin-top:14px" onclick="UI.close()">Entendido</button>`}`);
   };
   A.connect = el => V.connectSheet(el.dataset.k);
 

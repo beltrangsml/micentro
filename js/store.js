@@ -143,7 +143,7 @@
     update(fn) { fn(state); Store.save(); },
     on(f) { subs.add(f); },
     resetDemo() { const mem = state.memory; state = demo(); state.memory = mem; Store.save(); },
-    startReal() { const keep = Object.assign({ cloud: state.cloud }, state.money), mem = state.memory; state = empty(); state.memory = mem; state.cloud = keep.cloud || state.cloud; state.money.subs = keep.subs; state.money.owed = keep.owed; state.money.future = keep.future; Store.save(); },
+    startReal() { const keep = Object.assign({ cloud: state.cloud }, state.money), mem = state.memory; state = empty(); state.memory = mem; state.cloud = keep.cloud || state.cloud; state.money.subs = keep.subs; state.money.owed = keep.owed; state.money.future = keep.future; if (state.cloud.token) ['gmail', 'canvas', 'calendar'].forEach(k => (state.connections[k] = true)); Store.save(); },
     /* Los agentes en la nube devuelven un objeto parcial con la misma forma */
     merge(patch) { const deep = (a, b) => { for (const k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k]) deep(a[k], b[k]); else a[k] = b[k]; } }; deep(state, patch); Store.save(); },
     export() { return JSON.stringify(state, null, 2); },

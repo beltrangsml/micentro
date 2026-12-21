@@ -106,7 +106,9 @@
     if (k === 'cal' && !G.Cloud.ready()) { Store.update(x => (x.agents.cal.on = !x.agents.cal.on)); return App.render(); }
     const ag = AG[k] || { name: 'Agenda', color: 'var(--cal)', conn: 'calendar', go: '#/agenda', steps: ['Leyendo tu Google Calendar', 'Buscando fechas en el correo'] };
     if (s.agents[k].on) { Store.update(x => (x.agents[k].on = false)); UI.toast(`Agente de ${ag.name.toLowerCase()} apagado`, 'power', 'var(--g)'); return App.render(); }
-    if (!s.demo && !s.connections[ag.conn]) return V.connectSheet(ag.conn);
+    const viaCloud = G.Cloud.ready() && ag.conn !== 'bank';
+    if (!s.demo && !s.connections[ag.conn] && !viaCloud) return V.connectSheet(ag.conn);
+    if (viaCloud && !s.connections[ag.conn]) Store.update(x => (x.connections[ag.conn] = true));
     const mode = await G.Cloud.run(k, ag);
     if (mode === 'queued') { Store.update(x => { x.agents[k].on = true; }); return App.render(); }
     let hid = 0;
