@@ -165,7 +165,7 @@
         <div class="li"><div class="t"><b style="font-weight:500">Modo demostración</b><span>${s.demo ? 'Viendo datos de ejemplo' : 'Usando tus datos reales'}</span></div><button class="sw ${s.demo ? 'on' : ''}" style="--c:var(--uni)" data-act="toggleDemo" aria-label="Modo demostración"></button></div>
         <div class="li tap" data-act="exportData"><div class="t"><b style="font-weight:500">Exportar copia de seguridad</b></div><span class="mu">${I('share', 17)}</span></div>
         <div class="li tap" data-act="wipe"><div class="t"><b style="font-weight:500;color:#ff7a70">Borrar todos los datos</b></div></div></div>
-      <div class="row mu xs" style="justify-content:center;margin-top:22px;gap:6px">${I('spark', 13)}MiCentro 1.0 · funciona con Claude</div>
+      <div class="row mu xs" style="justify-content:center;margin-top:22px;gap:6px">${I('spark', 13)}MiCentro · versión 8 · ${G.Cloud.ready() ? 'nube lista' : s.demo ? 'modo demostración' : s.cloud.token ? 'nube sin repositorio' : 'falta el token de GitHub'}</div>
     </div>`;
   };
   A.setting = async el => {
