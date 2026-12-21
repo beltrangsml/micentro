@@ -62,10 +62,21 @@
 
   /* ---------- encargos ---------- */
   const rid = () => Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 5);
+  /* un mismo encargo (mismo agente y mismos datos) no se manda dos veces: evita dobles toques */
+  const inflight = new Map();
   async function request(agent, payload = {}) {
+    const key = agent + '|' + JSON.stringify(payload);
+    if (inflight.has(key)) return inflight.get(key);
+    const same = (S().pending || []).find(p => p.key === key && Date.now() - new Date(p.at) < 30 * 60e3);
+    if (same) return same.id;
+    const job = send(agent, payload, key).finally(() => inflight.delete(key));
+    inflight.set(key, job);
+    return job;
+  }
+  async function send(agent, payload, key) {
     const id = rid(), body = { id, agent, payload, memory: G.Learn ? G.Learn.forAgent(S(), Object.keys(AGENT).find(k => AGENT[k] === agent) || agent) : [], now: new Date().toISOString() };
     const issue = await gh(`/repos/${cfg().repo}/issues`, { method: 'POST', body: JSON.stringify({ title: `micentro: ${agent}`, body: 'Encargo de la app MiCentro.\n\n```json\n' + JSON.stringify(body, null, 2) + '\n```' }) });
-    G.Store.update(s => { (s.pending = s.pending || []).push({ id, agent, issue: issue && issue.number, at: body.now, label: payload.label || '' }); });
+    G.Store.update(s => { (s.pending = s.pending || []).push({ id, agent, key, issue: issue && issue.number, at: body.now, label: payload.label || '' }); });
     poll();
     return id;
   }
@@ -88,7 +99,7 @@
     }
     if (!(S().pending || []).length) stopPoll();
   }
-  function poll() { if (!timer && ready()) { timer = setInterval(() => check().catch(() => {}), 8000); check().catch(() => {}); } }
+  function poll() { if (!timer && ready()) { timer = setInterval(() => check().catch(() => {}), 8000); if (timer.unref) timer.unref(); check().catch(() => {}); } }
   function stopPoll() { clearInterval(timer); timer = null; }
   /* briefing de la mañana (y lo último de cada agente) al abrir la app */
   async function sync() {

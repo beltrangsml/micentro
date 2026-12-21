@@ -50,3 +50,18 @@ test('correo: reemplaza la bandeja, aplica lo aprendido y no repite avisos', () 
   merge(s, { detected: [{ id: 'd1', title: 'Tutoría', start: 's' }] }, L);
   assert.strictEqual(s.detected.length, 1);
 });
+
+test('encargos: un doble toque manda un solo encargo', async () => {
+  const st = { demo: false, cloud: { repo: 'yo/buzon', token: 't' }, pending: [], memory: {} };
+  globalThis.Store = { get s() { return st; }, update(f) { f(st); }, save() {} };
+  let posts = 0;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (u, o) => { if (o && o.method === 'POST') { posts++; await new Promise(r => setTimeout(r, 20)); return new Response(JSON.stringify({ number: posts }), { status: 201 }); } return new Response('{}', { status: 404 }); };
+  try {
+    const [a, b] = await Promise.all([Cloud.request('correo', { label: '' }), Cloud.request('correo', { label: '' })]);
+    const c = await Cloud.request('correo', { label: '' });
+    assert.strictEqual(posts, 1); assert.strictEqual(a, b); assert.strictEqual(a, c);
+    await Cloud.request('uni', { label: '' });
+    assert.strictEqual(posts, 2);
+  } finally { globalThis.fetch = realFetch; delete globalThis.Store; }
+});
