@@ -4,7 +4,7 @@
   const { I, esc } = UI, C = Core;
   const V = G.Views = G.Views || {}, A = G.Act = G.Act || {};
   const S = () => Store.s;
-  const subj = id => { const x = S().subjects.find(k => k.id === String(id)); return x ? { id: x.id, name: C.tidy(x.name), color: x.color || '#8b7bff' } : { name: 'Universidad', color: '#8e8e93' }; };
+  const subj = id => { const x = S().subjects.find(k => k.id === String(id)); return x ? { id: x.id, name: C.tidy(x.name), color: UI.soft(x.color || '#8b7bff') } : { name: 'Universidad', color: '#8e8e93' }; };
   const nav = (back, href, title, right = '', color = 'var(--uni)') =>
     `<div class="nav" style="--c:${color}"><a class="bk" href="${href}">${back !== null ? I('back', 22) + esc(back) : ''}</a><span class="ttl">${esc(title)}</span><span class="r">${right}</span></div>`;
   V.nav = nav; V.subj = subj;
@@ -135,9 +135,9 @@
     return `<div class="view chatty">
       ${V.head(V.fresh('mail'), 'Correo', `<button class="circ" data-act="compose" aria-label="Escribir un correo">${I('edit', 18)}</button>${V.refresh('mail')}`)}
       ${m.urgent.length ? `<div class="sec">Te esperan<span>${m.urgent.length}</span></div><div class="cd list">${m.urgent.map(x => `<div class="li tap top-a" data-act="openDraft" data-id="${esc(x.id)}" data-key="${esc(x.id)}">
-        <span class="av" style="--c:${x.hue ? x.hue[0] : '#ff6b57'}">${esc(x.ini || x.from.slice(0, 1))}</span>
+        <span class="av" style="--c:${x.hue ? x.hue[0] : 'var(--red2)'}">${esc(x.ini || x.from.slice(0, 1))}</span>
         <div class="t"><div class="row"><b class="grow">${esc(x.from)}</b><span class="mu xs">${esc(V.when(x.time))}</span></div><span class="l1">${esc(x.subject)}</span><span class="l2">${esc(x.preview)}</span>
-        <div class="row wrap"><span class="pill p-m">${I('check', 11)}Respuesta lista</span>${V.orig('mail', x)}</div></div></div>`).join('')}</div>`
+        <div class="row wrap"><span class="pill p-g">${I('check', 13)}Respuesta lista</span>${V.orig('mail', x)}</div></div></div>`).join('')}</div>`
         : `<div class="cd ok">${I('check', 20)}<div><b>Nadie espera respuesta</b><span>${m.unread ? `Tienes ${m.unread} sin leer, ninguno urgente` : 'Bandeja al día'}</span></div></div>`}
       ${V.cleanCard()}
       ${m.fyi.length ? `<div class="sec">Para que lo sepas</div><div class="cd list">${m.fyi.map(f => `<div class="li top-a" data-key="${esc(f.id || f.title)}"><span class="ico s" style="--c:${f.color}">${I(f.icon, 17)}</span><div class="t"><b class="w2">${esc(f.title)}</b><span class="l2">${esc(f.sub)}</span>${V.orig('mail', Object.assign({}, f, { id: f.id || f.title }))}</div><button class="tb" data-act="mailTrash" data-id="${esc(f.id || f.title)}" aria-label="Borrar">${I('trash', 17)}</button></div>`).join('')}</div>` : ''}
@@ -152,9 +152,9 @@
       <label class="field"><span>Para</span><input name="to" value="${esc(x.to)}"></label>
       <label class="field"><span>Asunto</span><input name="sub" value="Re: ${esc(x.subject)}"></label>
       <label class="field"><span>Mensaje</span><textarea name="body">${esc(x.draft)}</textarea></label>
-      <button class="btn full" style="background:var(--mail);color:#fff" data-k="send">${I('send', 18)}Revisar y enviar</button>
-      <div class="row" style="gap:10px;margin-top:10px"><button class="btn full" style="flex:1;height:48px;font-size:15px" data-k="later">Dejar para luego</button><button class="btn full" style="flex:1;height:48px;font-size:15px;color:#ff9a8a" data-k="meh">No es importante</button></div>
-      <button class="btn full" style="margin-top:10px;height:48px;font-size:15px;color:#ff9a8a" data-k="del">${I('trash', 16)}Borrar el correo</button>
+      <button class="btn full pri" data-k="send">${I('send', 18)}Revisar y enviar</button>
+      <div class="row" style="gap:10px;margin-top:10px"><button class="btn full" style="flex:1;height:48px;font-size:15px" data-k="later">Dejar para luego</button><button class="btn full" style="flex:1;height:48px;font-size:15px;color:var(--red2)" data-k="meh">No es importante</button></div>
+      <button class="btn full" style="margin-top:10px;height:48px;font-size:15px;color:var(--red2)" data-k="del">${I('trash', 16)}Borrar el correo</button>
       <div class="mu xs" style="text-align:center;margin-top:10px">${I('spark', 11)} Lo que cambies aquí le enseña a escribir como tú</div>`);
     sh.querySelector('[data-k=del]').onclick = async () => { UI.close(); await new Promise(r => setTimeout(r, 380)); A.mailTrash({ dataset: { id: x.id } }); };
     sh.querySelector('[data-k=later]').onclick = () => UI.close();
@@ -237,7 +237,7 @@
     const { el: sh } = UI.sheet(`<div class="sh-h"><span class="ico" style="--c:var(--uni);width:46px;height:46px;border-radius:14px">${I('user', 21)}</span><div><b>Responder a ${esc(m.from)}</b><span class="mu sm">Mensaje de Canvas</span></div></div>
       <div class="quote" style="--c:var(--uni)">${esc(m.text)}</div>
       <label class="field"><span>Tu respuesta</span><textarea name="body" style="min-height:110px">${m.from.startsWith('Grupo') ? '¡Yo me encargo de las conclusiones! Os paso un borrador el martes.' : 'Gracias por el aviso, lo tengo en cuenta.'}</textarea></label>
-      <button class="btn full" style="background:var(--uni);color:#fff" data-k="send">${I('send', 18)}Revisar y enviar</button>`);
+      <button class="btn full pri" data-k="send">${I('send', 18)}Revisar y enviar</button>`);
     sh.querySelector('[data-k=send]').onclick = async () => {
       const body = sh.querySelector('textarea').value; UI.close(); await new Promise(r => setTimeout(r, 380));
       if (!(await UI.confirmSheet({ title: '¿Envío este mensaje?', sub: `A ${m.from} · por Canvas`, quote: body, color: 'var(--uni)', note: 'Nada sale sin que pulses Enviar', ok: 'Enviar ahora' }))) return;
@@ -252,20 +252,20 @@
     const r = Object.assign({}, t.result, { grade: Learn.adjustGrade(S(), t.result.grade) }), bias = Learn.gradeBias(S()), pct = r.grade / 10, circ = 2 * Math.PI * 42;
     const okN = r.reqs.filter(q => q[2]).length;
     return `<div class="view sub" style="padding-bottom:calc(var(--sbm) + 110px)">${nav('Uni', '#/uni', 'Revisión')}
-      <div class="mu sm" style="margin:6px 4px 10px">${esc(subj(t.subject).name)}${t.status === 'sent' ? ' · entregada' : ' · ' + esc(C.dueLabel(t.due))}</div><h1 class="h2">${esc(t.title)}</h1>
+      <div class="mu sm" style="margin:6px 0 8px">${esc(subj(t.subject).name)}${t.status === 'sent' ? ' · entregada' : ' · ' + esc(C.dueLabel(t.due))}</div><h1 class="h2">${esc(t.title)}</h1>
       <div class="cd" style="padding:18px">
-        <div class="row" style="gap:18px"><svg width="100" height="100" viewBox="0 0 100 100" class="svg"><defs><linearGradient id="gr" x1="0" x2="1"><stop offset="0" stop-color="#30d158"/><stop offset="1" stop-color="#7ff0c0"/></linearGradient></defs><circle cx="50" cy="50" r="42" fill="none" stroke="#2a2a31" stroke-width="9"/><circle cx="50" cy="50" r="42" fill="none" stroke="url(#gr)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(circ * pct).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="55" text-anchor="middle" font-size="27" font-weight="700" fill="#fff" font-family="-apple-system,Segoe UI">${String(r.grade).replace('.', ',')}</text><text x="50" y="72" text-anchor="middle" font-size="11" fill="#8e8e93" font-family="-apple-system,Segoe UI">de 10</text></svg>
-        <div><div class="kick" style="font-size:11.5px">Nota estimada</div><b style="font:700 20px var(--fd)">${esc(r.label)}</b><p class="mu" style="font-size:12.5px;line-height:1.4;margin:4px 0 8px">${bias ? `Ajustada con tus notas reales (${bias > 0 ? '+' : ''}${String(bias).replace('.', ',')}).` : 'Un segundo revisor la corrige con la rúbrica de Canvas.'}</p><span class="pill p-a">No es la nota oficial</span></div></div>
-        <div style="margin-top:16px;display:grid;gap:9px;font-size:13.5px">${r.rubric.map(x => `<div style="display:grid;grid-template-columns:128px 1fr 52px;gap:10px;align-items:center"><span style="color:#d1d1d6">${esc(x[0])}</span><div class="bar"><i style="width:${x[1] / x[2] * 100}%;background:#30d158"></i></div><b style="text-align:right;font-weight:600">${String(x[1]).replace('.', ',')}<span class="mu">/${x[2]}</span></b></div>`).join('')}</div></div>
+        <div class="row" style="gap:18px"><svg width="100" height="100" viewBox="0 0 100 100" class="svg"><defs><linearGradient id="gr" x1="0" x2="1"><stop offset="0" stop-color="var(--fin)"/><stop offset="1" stop-color="var(--fin2)"/></linearGradient></defs><circle cx="50" cy="50" r="42" fill="none" stroke="var(--s3)" stroke-width="9"/><circle cx="50" cy="50" r="42" fill="none" stroke="url(#gr)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(circ * pct).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="55" text-anchor="middle" font-size="27" font-weight="700" fill="#fff" font-family="-apple-system,Segoe UI">${String(r.grade).replace('.', ',')}</text><text x="50" y="72" text-anchor="middle" font-size="11" fill="#8e8e93" font-family="-apple-system,Segoe UI">de 10</text></svg>
+        <div><div class="kick">Nota estimada</div><b style="font:500 20px var(--fd)">${esc(r.label)}</b><p class="mu" style="font-size:12.5px;line-height:1.4;margin:4px 0 8px">${bias ? `Ajustada con tus notas reales (${bias > 0 ? '+' : ''}${String(bias).replace('.', ',')}).` : 'Un segundo revisor la corrige con la rúbrica de Canvas.'}</p><span class="pill p-a">No es la nota oficial</span></div></div>
+        <div style="margin-top:16px;display:grid;gap:9px;font-size:13.5px">${r.rubric.map(x => `<div style="display:grid;grid-template-columns:128px 1fr 52px;gap:10px;align-items:center"><span style="color:var(--tx2)">${esc(x[0])}</span><div class="bar"><i style="width:${x[1] / x[2] * 100}%;background:var(--fin)"></i></div><b style="text-align:right;font-weight:500">${String(x[1]).replace('.', ',')}<span class="mu">/${x[2]}</span></b></div>`).join('')}</div></div>
       <div class="sec">Requisitos cumplidos<span>${okN} de ${r.reqs.length}</span></div>
-      <div class="cd list">${r.reqs.map(q => `<div class="li" style="min-height:46px"><span style="width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;background:${q[2] ? 'rgba(48,209,88,.18)' : 'rgba(255,179,64,.18)'};color:${q[2] ? '#5fe07f' : '#ffc266'}">${q[2] ? I('check', 13, 2.6) : '<b style="font-size:13px">!</b>'}</span><div class="t"><b style="font:500 14.5px var(--f)">${esc(q[0])}</b></div><span class="xs" style="color:${q[2] ? 'var(--g)' : '#ffc266'}">${esc(q[1])}</span></div>`).join('')}</div>
+      <div class="cd list">${r.reqs.map(q => `<div class="li" style="min-height:46px"><span style="width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;background:${q[2] ? 'rgba(48,209,88,.18)' : 'rgba(255,179,64,.18)'};color:${q[2] ? 'var(--fin2)' : 'var(--cal)'}">${q[2] ? I('check', 13, 2.6) : '<b style="font-size:13px">!</b>'}</span><div class="t"><b style="font:500 14.5px var(--f)">${esc(q[0])}</b></div><span class="xs" style="color:${q[2] ? 'var(--g)' : 'var(--cal)'}">${esc(q[1])}</span></div>`).join('')}</div>
       <div class="sec">Enunciado<span>Tal cual en Canvas</span></div>
       <div class="cd" style="padding:12px 14px">${V.orig('task', t)}</div>
       <div class="sec">Lo que ha hecho</div>
-      <div class="cd" style="font-size:14.5px;line-height:1.5;color:#d1d1d6">${esc(r.done)}</div>
+      <div class="cd" style="font-size:14.5px;line-height:1.5;color:var(--tx2)">${esc(r.done)}</div>
       ${(t.result.sources || []).length ? `<div class="sec">Archivos que ha leído<span>${t.result.sources.length}</span></div><div class="cd list">${t.result.sources.map(x => `<div class="li tap" data-act="fileSheet" data-id="${esc(x.id)}"><span class="ico s" style="--c:var(--uni)">${I('doc', 16)}</span><div class="t"><b>${esc(x.title)}</b><span class="l2">${esc(x.use || '')}</span></div><span class="ch">${I('chev', 15)}</span></div>`).join('')}</div>` : ''}
       <div class="sec">El documento</div>
-      <div class="cd" style="padding:12px 14px"><div class="row tap" style="gap:13px" data-act="previewDoc" data-id="${t.id}">${V.kindBadge(r.file)}<div class="grow" style="min-width:0"><b style="font:600 15px var(--f);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.file.name)}</b><div class="mu sm">${esc(V.kindName(r.file))}${r.file.slides ? ` · ${r.file.slides} diapositivas` : r.file.pages ? ` · ${r.file.pages} páginas` : ''}${r.file.words ? ` · ${Number(r.file.words).toLocaleString('es-ES')} palabras` : ''}</div></div></div>
+      <div class="cd" style="padding:12px 14px"><div class="row tap" style="gap:13px" data-act="previewDoc" data-id="${t.id}">${V.kindBadge(r.file)}<div class="grow" style="min-width:0"><b style="font:500 15px var(--f);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.file.name)}</b><div class="mu sm">${esc(V.kindName(r.file))}${r.file.slides ? ` · ${r.file.slides} diapositivas` : r.file.pages ? ` · ${r.file.pages} páginas` : ''}${r.file.words ? ` · ${Number(r.file.words).toLocaleString('es-ES')} palabras` : ''}</div></div></div>
         <div class="row" style="gap:8px;margin-top:12px"><button class="btn full" style="flex:1;height:44px;font-size:14.5px" data-act="previewDoc" data-id="${t.id}">${I('doc', 16)}Vista previa</button><button class="btn full" style="flex:1;height:44px;font-size:14.5px" data-act="openDoc" data-id="${t.id}">${I('share', 16)}Abrir en ${esc(V.kindName(r.file))}</button></div></div>
       ${t.status === 'sent' ? '' : `<div class="dock"><button class="btn full" style="flex:1" data-act="improveTask" data-id="${t.id}">Mejorar</button><button class="btn full pri" style="flex:1.6" data-act="submitTask" data-id="${t.id}">Entregar en Canvas</button></div>`}</div>`;
   };
@@ -297,7 +297,7 @@
     const t = S().tasks.find(x => x.id === el.dataset.id);
     const { el: sh } = UI.sheet(`<div class="sh-h"><span class="ico" style="--c:var(--uni);width:46px;height:46px;border-radius:14px">${I('cap', 21)}</span><div><b>Nota real · ${esc(t.title)}</b><span class="mu sm">La estimada fue ${String(t.result.grade).replace('.', ',')}. Con esto afino las próximas.</span></div></div>
       <label class="field"><span>Nota oficial (0 a 10)</span><input name="g" inputmode="decimal" placeholder="Ej.: 7,5"></label>
-      <button class="btn full" style="background:var(--uni);color:#fff" data-k="ok">${I('check', 18)}Guardar</button>`);
+      <button class="btn full pri" data-k="ok">${I('check', 18)}Guardar</button>`);
     sh.querySelector('[data-k=ok]').onclick = () => {
       const g = parseFloat(sh.querySelector('[name=g]').value.replace(',', '.'));
       if (!(g >= 0 && g <= 10)) return UI.toast('Pon una nota entre 0 y 10', 'x', 'var(--red)');
@@ -362,17 +362,17 @@
     }
     if (!exam) return `<div class="view sub">${nav('Uni', '#/uni', 'Estudio')}<div class="cd empty">${I('cal', 28)}<b>Sin exámenes a la vista</b>Añade uno en la agenda y te preparo el plan.</div></div>`;
     const ok = st.topics.filter(t => t === 'ok').length, pct = st.topics.length ? Math.round((ok + st.topics.filter(t => t === 'weak').length * .4) / st.topics.length * 100) : 0;
-    const col = { ok: '#30d158', weak: '#ffb340', new: '#3a3a42' };
+    const col = { ok: 'var(--fin)', weak: 'var(--cal)', new: '#3a3a42' };
     const mins = st.today.reduce((a, x) => a + (+(x.sub.match(/(\d+) min/) || [0, 0])[1]), 0);
     return `<div class="view sub">${nav('Uni', '#/uni', 'Plan de estudio')}
       <div class="cd" style="margin-top:8px;padding:18px;">
-        <div class="row" style="justify-content:space-between"><span class="pill" style="background:rgba(90,200,250,.16);color:#7fd6ff">${esc(exam.title.replace(/^Examen de /, ''))} · ${esc(C.dayMonth(exam.start))}</span><span class="mu sm">${C.daysBetween(new Date(), exam.start)} días</span></div>
-        <div class="row" style="align-items:flex-end;margin:14px 0 8px"><b style="font:700 40px/1 var(--fd);letter-spacing:-1.4px">${pct} %</b><span class="mu" style="font-size:13.5px;padding-bottom:5px">preparado · ${pct >= 60 ? 'vas bien' : 'hay que apretar'}</span></div>
-        <div class="bar" style="height:8px"><i style="width:${pct}%;background:var(--fin)"></i></div>
-        <div class="row" style="gap:4px;margin-top:14px">${st.topics.map((t, i) => `<div style="flex:1;text-align:center"><div style="height:26px;border-radius:7px;background:${col[t]}"></div><span class="xs mu">T${i + 1}</span></div>`).join('')}</div>
+        <div class="row" style="justify-content:space-between"><span class="pill">${esc(exam.title.replace(/^Examen de /, ''))} · ${esc(C.dayMonth(exam.start))}</span><span class="mu sm">${C.daysBetween(new Date(), exam.start)} días</span></div>
+        <div class="row" style="align-items:flex-end;margin:14px 0 8px"><b style="font:500 40px/1 var(--fd);letter-spacing:-1.4px">${pct} %</b><span class="mu" style="font-size:13.5px;padding-bottom:5px">preparado · ${pct >= 60 ? 'vas bien' : 'hay que apretar'}</span></div>
+        <div class="bar"><i style="width:${pct}%;background:var(--fin)"></i></div>
+        <div class="row" style="gap:4px;margin-top:14px">${st.topics.map((t, i) => `<div style="flex:1;text-align:center"><div style="height:6px;border-radius:3px;margin-bottom:6px;background:${col[t]}"></div><span class="xs mu">T${i + 1}</span></div>`).join('')}</div>
         <div class="mu xs" style="margin-top:8px">Verde: dominado · ámbar: flojo · gris: sin ver</div></div>
       <div class="sec">Hoy · ${Math.floor(mins / 60)} h ${mins % 60} min<span>${st.today.length} sesiones</span></div>
-      <div style="display:grid;gap:10px">${st.today.map((x, i) => `<a class="cd tap row" style="padding:13px 14px;gap:12px" href="${x.go}"><span class="ico" style="--c:${x.color}">${I(x.icon, 18)}</span><div class="grow"><b style="font:600 14.5px var(--f)">${esc(x.title)}</b><div class="mu xs" style="font-size:12.5px">${esc(x.sub)}</div></div>${i === 0 ? '<span class="btn w sm">Empezar</span>' : `<span class="pill">${esc(x.time)}</span>`}</a>`).join('')}</div>
+      <div>${st.today.map((x, i) => `<a class="cd tap row one" href="${x.go}"><span class="ico" style="--c:${x.color}">${I(x.icon, 18)}</span><div class="grow"><b>${esc(x.title)}</b><span>${esc(x.sub)}</span></div>${i === 0 ? '<span class="btn w sm">Empezar</span>' : `<span class="pill">${esc(x.time)}</span>`}</a>`).join('')}</div>
     </div>`;
   };
 
@@ -381,17 +381,17 @@
   V.tarjetas = () => {
     const cards = S().cards;
     if (!cards.length) return `<div class="view sub">${nav('', '#/estudio', 'Tarjetas')}<div class="cd empty" style="margin-top:12px">${I('cards', 28)}<b>Aún no hay tarjetas</b>Se crean solas al hacer apuntes de un tema.</div></div>`;
-    if (ci >= cards.length) return `<div class="view sub">${nav('', '#/estudio', 'Tarjetas')}<div class="cd empty" style="margin-top:20px;padding:40px 20px"><div style="font:700 48px var(--fd);color:var(--fin)">${score.ok}/${cards.length}</div><b>Sesión terminada</b>Las que fallaste volverán antes. ¡Buen trabajo!<div style="margin-top:20px"><button class="btn w" data-act="cardsAgain">Repetir</button> <a class="btn" href="#/estudio">Volver al plan</a></div></div></div>`;
+    if (ci >= cards.length) return `<div class="view sub">${nav('', '#/estudio', 'Tarjetas')}<div class="cd empty" style="margin-top:20px;padding:40px 20px"><div style="font:500 48px var(--fd);color:var(--fin)">${score.ok}/${cards.length}</div><b>Sesión terminada</b>Las que fallaste volverán antes. ¡Buen trabajo!<div style="margin-top:20px"><button class="btn w" data-act="cardsAgain">Repetir</button> <a class="btn" href="#/estudio">Volver al plan</a></div></div></div>`;
     const c = cards[ci];
     return `<div class="view sub">${nav('', '#/estudio', 'Tarjetas', `<span class="mu" style="font:500 15px var(--f)">${ci + 1} / ${cards.length}</span>`)}
-      <div class="bar" style="margin:6px 4px 0"><i style="width:${ci / cards.length * 100}%;background:var(--uni)"></i></div>
+      <div class="bar" style="margin:6px 0 0"><i style="width:${ci / cards.length * 100}%;background:var(--tx)"></i></div>
       <div class="flash" data-act="flip"><div class="back1"></div><div class="back2"></div><div class="front">
         <span class="pill p-v" style="align-self:flex-start">Pregunta</span>
-        <b style="font:700 25px/1.3 var(--fd);letter-spacing:-.4px;margin-top:22px">${esc(c.q)}</b>
-        ${flipped ? `<div style="margin-top:auto;padding-top:20px;border-top:1px dashed rgba(255,255,255,.15)"><span class="pill p-g">Respuesta</span><p style="font-size:16.5px;line-height:1.5;margin-top:10px;color:#e5e5ea">${esc(c.a)}</p><div class="mu xs row" style="gap:5px;margin-top:10px">${I('doc', 12)}${esc(c.src)}</div></div>`
+        <b style="font:500 25px/1.3 var(--fd);letter-spacing:-.4px;margin-top:22px">${esc(c.q)}</b>
+        ${flipped ? `<div style="margin-top:auto;padding-top:20px;border-top:1px dashed rgba(255,255,255,.15)"><span class="pill p-g">Respuesta</span><p style="font-size:16.5px;line-height:1.5;margin-top:10px;color:var(--tx)">${esc(c.a)}</p><div class="mu xs row" style="gap:5px;margin-top:10px">${I('doc', 12)}${esc(c.src)}</div></div>`
           : `<div style="margin-top:auto;text-align:center" class="mu sm">Toca para ver la respuesta</div>`}</div></div>
       ${flipped ? `<div class="mu sm" style="text-align:center;margin:18px 0 12px">¿Cómo de bien te la sabías?</div>
-      <div class="rate"><button style="background:rgba(255,69,58,.16);color:#ff7a70" data-act="rate" data-v="0">Otra vez<small>1 min</small></button><button style="background:rgba(255,179,64,.16);color:#ffc266" data-act="rate" data-v="1">Difícil<small>10 min</small></button><button style="background:rgba(48,209,88,.15);color:#5fe07f" data-act="rate" data-v="2">Bien<small>1 día</small></button><button style="background:rgba(90,200,250,.15);color:#7fd6ff" data-act="rate" data-v="3">Fácil<small>4 días</small></button></div>` : ''}
+      <div class="rate"><button style="background:var(--s2);color:var(--red2)" data-act="rate" data-v="0">Otra vez<small>1 min</small></button><button style="background:var(--s2);color:var(--cal)" data-act="rate" data-v="1">Difícil<small>10 min</small></button><button style="background:var(--s2);color:var(--fin2)" data-act="rate" data-v="2">Bien<small>1 día</small></button><button style="background:var(--s2);color:var(--tx2)" data-act="rate" data-v="3">Fácil<small>4 días</small></button></div>` : ''}
     </div>`;
   };
   A.flip = () => { if (!flipped) { flipped = true; App.render(); } };

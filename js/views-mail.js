@@ -22,7 +22,7 @@
     return `<div class="view sub${sel ? ' has-cta' : ''}">${V.nav('Correo', '#/correo', '', '', 'var(--mail)')}
       <h1 class="lt">Limpiar el correo</h1>
       ${searching() ? `<div class="cd ok wait"><span class="spin"></span><div><b>Buscando lo que sobra</b><span>Tarda uno o dos minutos. Puedes salir: te aviso.</span></div></div>`
-        : total ? `<p class="note" style="text-align:left;margin:8px 4px 0">Toca lo que quieras <b>salvar</b>. Lo marcado irá a la papelera de Gmail.</p>
+        : total ? `<p class="note" style="text-align:left;margin:8px 0 0">Toca lo que quieras <b>salvar</b>. Lo marcado irá a la papelera de Gmail.</p>
           ${c.groups.map(g => { const on = g.items.some(i => !i.off); return `<div class="sec" data-key="s-${g.key}">${esc(K.NAMES[g.key])}<button data-act="cleanGroup" data-k="${g.key}">${on ? 'Salvar todos' : 'Marcar todos'}</button></div>
           <div class="cd list" data-key="l-${g.key}">${g.items.map(i => `<button class="li tap ck${i.off ? '' : ' on'}" role="checkbox" aria-checked="${!i.off}" data-act="cleanTap" data-k="${esc(i.k)}" data-key="${esc(i.k)}"><span class="ckb">${I('check', 14, 3)}</span><div class="t"><b>${esc(i.from)}</b><span>${esc(i.subject || i.email)}</span>${i.ojo ? `<span class="bad">${esc(i.ojo)}</span>` : ''}</div>${i.ids.length > 1 ? `<span class="pill">${i.ids.length}</span>` : ''}</button>`).join('')}</div>`; }).join('')}
           ${c.kept ? `<p class="note">He dejado fuera ${n(c.kept)} que podrían importarte</p>` : ''}`
@@ -32,7 +32,7 @@
         <div class="cd"><div class="row wrap">${PICK.map(([k, l]) => `<button class="chip${P.includes(k) ? ' on' : ''}" aria-pressed="${P.includes(k)}" data-act="cleanPick" data-k="${k}">${l}</button>`).join('')}</div>
         <button class="btn full" style="margin-top:14px" data-act="cleanFind" ${P.length ? '' : 'disabled'}>${I('search', 18)}Buscar lo que sobra</button></div>
         <p class="note">Nunca propongo personas, profesores, bancos ni facturas. En la papelera, Gmail los guarda 30 días.</p>`}
-      ${sel && !searching() ? `<div class="cta"><button class="btn full" style="background:var(--mail);color:#fff" data-act="cleanGo">${I('trash', 18)}Borrar ${n(sel)}</button></div>` : ''}
+      ${sel && !searching() ? `<div class="cta"><button class="btn full pri" data-act="cleanGo">${I('trash', 18)}Borrar ${n(sel)}</button></div>` : ''}
     </div>`;
   };
   A.cleanPick = el => { const k = el.dataset.k, p = pick(); Store.update(s => (s.cleanPick = p.includes(k) ? p.filter(x => x !== k) : p.concat(k))); App.render(); };
@@ -108,7 +108,7 @@
       ${people.length ? `<div class="chips" style="margin:-4px 0 12px;padding:0">${people.map(p => `<button type="button" class="chip" data-p="${esc(p)}"><span class="nm">${esc(p)}</span></button>`).join('')}</div>` : ''}
       <label class="field"><span>Asunto</span><input name="sub" value="${esc(keep.subject)}"></label>
       <label class="field"><span>Mensaje</span><textarea name="body">${esc(keep.body)}</textarea></label>
-      <button class="btn full" style="background:var(--mail);color:#fff" data-k="send">${I('send', 18)}Revisar y enviar</button>
+      <button class="btn full pri" data-k="send">${I('send', 18)}Revisar y enviar</button>
       <button class="btn full" style="margin-top:10px;height:48px;font-size:15px" data-k="ai">${I('spark', 16)}Que lo escriba la IA</button>`);
     const f = k => sh.querySelector(`[name=${k}]`), read = () => (keep = { to: f('to').value, subject: f('sub').value, body: f('body').value });
     sh.addEventListener('input', read);

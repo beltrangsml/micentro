@@ -137,7 +137,7 @@
       <label class="field"><span>Para</span><input name="to" value="${esc(d.to || '')}"></label>
       <label class="field"><span>Asunto</span><input name="sub" value="${esc(d.subject || '')}"></label>
       <label class="field"><span>Mensaje</span><textarea name="body">${esc(d.body || '')}</textarea></label>
-      <button class="btn full" style="background:var(--mail);color:#fff" data-k="send">${I('send', 18)}Revisar y enviar</button>`);
+      <button class="btn full pri" data-k="send">${I('send', 18)}Revisar y enviar</button>`);
     sh.querySelector('[data-k=send]').onclick = async () => {
       const to = sh.querySelector('[name=to]').value.trim(), sub = sh.querySelector('[name=sub]').value, body = sh.querySelector('[name=body]').value;
       if (await V.sendMail({ to, subject: sub, body, threadId: d.threadId || '' })) App.render();

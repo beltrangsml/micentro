@@ -15,7 +15,7 @@
     let d = `M${pts[0][0]} ${pts[0][1].toFixed(1)}`;
     for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
       d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`; }
-    const up = hist[hist.length - 1] >= hist[0], c = up ? '#30d158' : '#ff6b57', c2 = up ? '#7ff0c0' : '#ffb340', l = pts[pts.length - 1];
+    const up = hist[hist.length - 1] >= hist[0], c = up ? 'var(--fin)' : 'var(--red2)', c2 = up ? 'var(--fin2)' : 'var(--cal)', l = pts[pts.length - 1];
     return `<div data-scrub='${JSON.stringify(hist)}' style="position:relative;touch-action:pan-y"><div class="scrub-tip" style="opacity:0"></div>
       <svg viewBox="0 0 ${W} ${H + 8}" style="width:100%;display:block;overflow:visible" class="svg"><defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".22"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient><linearGradient id="fs" x1="0" x2="1"><stop offset="0" stop-color="${c}" stop-opacity=".5"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
       ${[.25, .5, .75].map(y => `<line x1="0" x2="${W}" y1="${(H * y).toFixed(0)}" y2="${(H * y).toFixed(0)}" stroke="#fff" stroke-opacity=".05" stroke-dasharray="2 5"/>`).join('')}
@@ -47,23 +47,23 @@
       ${V.head(m.updated ? `Saldo puesto ${C.relDay(m.updated).toLowerCase()} ${C.hhmm(m.updated)}` : 'Solo lo ves tú', 'Dinero', `<button class="circ pri" data-act="addMove" aria-label="Apuntar gasto o ingreso">${I('plus', 20)}</button>`)}
       <button class="bal tap" data-act="editBalance"><span class="mu sm">${m.updated ? 'Disponible' : 'Toca para poner tu saldo'} ${I('edit', 13)}</span><span class="big xl" data-count="${m.balance}" data-fmt="big">${e}<small>,${c}</small></span>
         ${m.history.length > 1 && m.balance !== m.history[0] ? `<span class="pill ${m.balance >= m.history[0] ? 'p-g' : 'p-r'}">${I(m.balance >= m.history[0] ? 'up' : 'down', 11)}${C.money(Math.abs(m.balance - m.history[0]))} en ${m.history.length} días</span>` : ''}</button>
-      ${m.history.length > 2 ? `<div class="cd" style="padding:14px 14px 12px">${chart(m.history)}</div>` : ''}
+      ${m.history.length > 2 ? `<div class="plot">${chart(m.history)}</div>` : ''}
       <div class="cd fc"><div class="row"><div class="grow"><span class="mu sm">Llegas a fin de mes con</span><div class="big">${C.money(f.end)}</div></div>${owed ? `<div class="r"><span class="mu sm">Si te pagan</span><b style="color:var(--fin2)">${C.money(f.withOwed)}</b></div>` : ''}</div>
         ${f.subs + f.fut ? `<p class="mu sm">Ya descuenta ${[f.subs && C.money(f.subs) + ' de suscripciones', f.fut && C.money(f.fut) + ' de gastos previstos'].filter(Boolean).join(' y ')}.</p>` : ''}</div>
 
-      <div class="grid2" style="margin-top:12px">
-        <a class="cd tap" style="padding:14px" href="#/deben"><span class="ico s" style="--c:var(--fin)">${I('user', 17)}</span><div class="mu sm" style="margin-top:10px">Me deben</div><b style="font:700 21px var(--fd);color:#5fe07f">${C.money(owed)}</b><div class="mu xs">${M().owed.length} alumno${M().owed.length === 1 ? '' : 's'}</div></a>
-        <a class="cd tap" style="padding:14px" href="#/futuros"><span class="ico s" style="--c:var(--cal)">${I('calplus', 17)}</span><div class="mu sm" style="margin-top:10px">Gastos futuros</div><b style="font:700 21px var(--fd);color:#ffc266">${C.money(fut.reduce((a, x) => a + x.amount, 0))}</b><div class="mu xs">${fut[0] ? 'Próximo: ' + esc(C.relDay(fut[0].date)) : 'Ninguno'}</div></a>
+      <div class="grid2">
+        <a class="cd tap" href="#/deben"><div class="mu sm">Me deben</div><b class="big">${C.money(owed)}</b><div class="mu xs">${M().owed.length} alumno${M().owed.length === 1 ? '' : 's'}</div></a>
+        <a class="cd tap" href="#/futuros"><div class="mu sm">Gastos futuros</div><b class="big">${C.money(fut.reduce((a, x) => a + x.amount, 0))}</b><div class="mu xs">${fut[0] ? 'Próximo: ' + esc(C.relDay(fut[0].date)) : 'Ninguno'}</div></a>
       </div>
 
-      <a class="cd tap" style="margin-top:12px;padding:15px 16px;display:block" href="#/limites">
-        <div class="row sm" style="justify-content:space-between"><b style="font-weight:600;font-size:14.5px">Límites de ${C.MESES[new Date().getMonth()]}</b><span class="mu">${C.money(spent, { cents: false })} / ${C.money(budget, { cents: false })}</span></div>
-        <div class="row" style="gap:3px;height:9px;margin:11px 0 10px">${m.budgets.filter(b => b.spent > 0).map(b => `<i style="width:${b.spent / Math.max(budget, spent) * 100}%;background:${b.color};border-radius:5px;height:9px"></i>`).join('')}<i style="flex:1;background:var(--s3);border-radius:5px;height:9px"></i></div>
-        <div class="row xs" style="gap:12px;color:#aeaeb2;flex-wrap:wrap">${m.budgets.map(b => `<span><b style="color:${b.color}">●</b> ${esc(b.name)}</span>`).join('')}</div></a>
+      <a class="cd tap fc" href="#/limites">
+        <div class="row sm" style="justify-content:space-between"><b style="font-weight:500;font-size:16px">Límites de ${C.MESES[new Date().getMonth()]}</b><span class="mu">${C.money(spent, { cents: false })} / ${C.money(budget, { cents: false })}</span></div>
+        <div class="row" style="gap:3px;height:4px;margin:16px 0 12px">${m.budgets.filter(b => b.spent > 0).map(b => `<i style="width:${b.spent / Math.max(budget, spent) * 100}%;background:${UI.soft(b.color)};border-radius:2px;height:4px"></i>`).join('')}<i style="flex:1;background:var(--s3);border-radius:2px;height:4px"></i></div>
+        <div class="row xs" style="gap:12px;color:var(--tx2);flex-wrap:wrap">${m.budgets.map(b => `<span><b style="color:${UI.soft(b.color)}">●</b> ${esc(b.name)}</span>`).join('')}</div></a>
 
-      <a class="cd tap row" style="margin-top:12px;padding:12px 14px;gap:12px" href="#/limites"><span class="ico" style="--c:var(--cal)">${I('repeat', 18)}</span><div class="grow"><b style="font:600 14.5px var(--f)">${m.subs.length} suscripciones · ${C.money(subsTotal)}/mes</b><div class="mu" style="font-size:12.5px">${nextSub ? `${esc(nextSub.name)} se cobra ${C.relDay(C.nextCharge(nextSub.day)).toLowerCase()} · ${C.money(nextSub.amount)}` : 'Añade las tuyas'}</div></div>${I('chev', 16)}</a>
+      <a class="cd tap row one" href="#/limites"><span class="ico">${I('repeat', 18)}</span><div class="grow"><b>${m.subs.length} suscripciones · ${C.money(subsTotal)}/mes</b><span>${nextSub ? `${esc(nextSub.name)} se cobra ${C.relDay(C.nextCharge(nextSub.day)).toLowerCase()} · ${C.money(nextSub.amount)}` : 'Añade las tuyas'}</span></div><span class="ch">${I('chev', 15)}</span></a>
 
-      ${m.movements.length ? `<div class="sec">Movimientos</div><div class="cd list">${m.movements.slice(0, movAll ? 500 : 8).map(x => `<div class="li tap" data-act="recat" data-id="${x.id}"><span class="ico s" style="--c:${cat(x.cat)[1]}">${I(cat(x.cat)[2], 16)}</span><div class="t"><b>${esc(x.name)}</b><span>${esc(cat(x.cat)[0])} · ${esc(C.relDay(x.date))}</span></div><b style="font-weight:600;color:${x.amount > 0 ? '#5fe07f' : 'inherit'}">${C.money(x.amount, { sign: true })}</b></div>`).join('')}${m.movements.length > 8 ? `<button class="li tap" style="justify-content:center;width:100%;color:var(--fin);font:500 14.5px var(--f)" data-act="movAll">${movAll ? 'Ver menos' : `Ver todos (${m.movements.length})`}</button>` : ''}</div><div class="mu xs" style="text-align:center;margin-top:8px">Toca un movimiento para cambiarlo o borrarlo</div>` : ''}
+      ${m.movements.length ? `<div class="sec">Movimientos</div><div class="cd list">${m.movements.slice(0, movAll ? 500 : 8).map(x => `<div class="li tap" data-act="recat" data-id="${x.id}"><span class="ico s" style="--c:${UI.soft(cat(x.cat)[1])}">${I(cat(x.cat)[2], 16)}</span><div class="t"><b>${esc(x.name)}</b><span>${esc(cat(x.cat)[0])} · ${esc(C.relDay(x.date))}</span></div><b style="font-weight:500;color:${x.amount > 0 ? 'var(--fin2)' : 'inherit'}">${C.money(x.amount, { sign: true })}</b></div>`).join('')}${m.movements.length > 8 ? `<button class="li tap" style="justify-content:center;width:100%;color:var(--fin);font:500 14.5px var(--f)" data-act="movAll">${movAll ? 'Ver menos' : `Ver todos (${m.movements.length})`}</button>` : ''}</div><div class="mu xs" style="text-align:center;margin-top:8px">Toca un movimiento para cambiarlo o borrarlo</div>` : ''}
       <button class="btn full" style="margin-top:14px" data-act="addMove">${I('plus', 18)}Apuntar un gasto o ingreso</button>
     </div>`;
   };
@@ -73,8 +73,8 @@
       <label class="field"><span>Concepto</span><input name="n" placeholder="Ej.: Cena con amigos"></label>
       <div class="two"><label class="field"><span>Importe</span><input name="a" inputmode="decimal" placeholder="0,00 €"></label>
       <label class="field"><span>Categoría</span><select name="c">${Object.entries(CATS).filter(([k]) => k !== 'ingreso').map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></label></div>
-      <div class="mu xs" data-k="hint" style="margin:-4px 4px 12px;color:#b2a8ff;min-height:15px"></div>
-      <button class="btn full" style="background:var(--fin);color:#05210f" data-k="ok">${I('check', 18)}Guardar</button>`);
+      <div class="mu xs" data-k="hint" style="margin:-4px 0 12px;color:var(--tx2);min-height:15px"></div>
+      <button class="btn full pri" data-k="ok">${I('check', 18)}Guardar</button>`);
     let sign = -1;
     el.querySelector('[name=n]').oninput = e => { const c = Learn.catFor(S(), e.target.value), h = el.querySelector('[data-k=hint]'); if (c && CATS[c]) { el.querySelector('[name=c]').value = c; h.innerHTML = `${I('spark', 11)} Lo pongo en ${esc(CATS[c][0])}, como la otra vez`; } else h.textContent = ''; };
     el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { sign = +b.dataset.t; el.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x === b)); });
@@ -92,8 +92,8 @@
     const m = M();
     const { el } = UI.sheet(`<div class="sh-h"><span class="ico" style="--c:var(--fin);width:46px;height:46px;border-radius:14px">${I('wallet', 21)}</span><div><b>Tu saldo actual</b><span class="mu sm">Lo que ves ahora mismo en tu app del banco</span></div></div>
       <label class="field"><span>Saldo disponible</span><input name="b" inputmode="decimal" value="${m.updated || m.balance ? String(m.balance).replace('.', ',') : ''}" placeholder="0,00 €"></label>
-      <div class="mu xs" style="margin:-4px 4px 14px;line-height:1.5">Desde aquí, cada gasto o ingreso que apuntes lo sube o lo baja solo. Corrígelo cuando quieras.</div>
-      <button class="btn full" style="background:var(--fin);color:#05210f" data-k="ok">${I('check', 18)}Guardar saldo</button>`);
+      <div class="mu xs" style="margin:-4px 0 14px;line-height:1.5">Desde aquí, cada gasto o ingreso que apuntes lo sube o lo baja solo. Corrígelo cuando quieras.</div>
+      <button class="btn full pri" data-k="ok">${I('check', 18)}Guardar saldo</button>`);
     const inp = el.querySelector('[name=b]'); setTimeout(() => { inp.focus(); inp.select(); }, 350);
     el.querySelector('[data-k=ok]').onclick = () => {
       const raw = inp.value.trim(), neg = /^-/.test(raw), v = C.parseMoney(raw.replace(/^-/, ''));
@@ -120,11 +120,11 @@
   };
   A.recat = el => {
     const x = M().movements.find(k => k.id === el.dataset.id); if (!x) return;
-    const head = `<div class="sh-h"><span class="ico" style="--c:${cat(x.cat)[1]};width:46px;height:46px;border-radius:14px">${I(cat(x.cat)[2], 21)}</span><div><b>${esc(x.name)}</b><span class="mu sm">${C.money(x.amount, { sign: true })} · ${esc(C.relDay(x.date))}</span></div></div>`;
-    const delBtn = `<button class="btn full" style="margin-top:14px;color:#ff7a70" data-k="del">${I('x', 17)}Borrar ${x.amount > 0 ? 'ingreso' : 'gasto'}</button>`;
+    const head = `<div class="sh-h"><span class="ico" style="--c:${UI.soft(cat(x.cat)[1])};width:46px;height:46px;border-radius:14px">${I(cat(x.cat)[2], 21)}</span><div><b>${esc(x.name)}</b><span class="mu sm">${C.money(x.amount, { sign: true })} · ${esc(C.relDay(x.date))}</span></div></div>`;
+    const delBtn = `<button class="btn full" style="margin-top:14px;color:var(--red2)" data-k="del">${I('x', 17)}Borrar ${x.amount > 0 ? 'ingreso' : 'gasto'}</button>`;
     if (x.amount > 0) { const { el: sh } = UI.sheet(head + delBtn); sh.querySelector('[data-k=del]').onclick = () => delMove(x); return; }
     const { el: sh } = UI.sheet(`${head}
-      <div class="kick" style="margin:0 4px 8px">¿En qué categoría va?</div>
+      <div class="kick" style="margin:0 0 8px">¿En qué categoría va?</div>
       <div class="cd list">${Object.entries(CATS).filter(([k]) => k !== 'ingreso').map(([k, v]) => `<div class="li tap" data-c="${k}"><span class="ico s" style="--c:${v[1]}">${I(v[2], 16)}</span><div class="t"><b>${v[0]}</b></div>${x.cat === k ? `<span style="color:var(--fin)">${I('check', 18)}</span>` : ''}</div>`).join('')}</div>
       <div class="mu xs" style="text-align:center;margin-top:12px">${I('spark', 11)} La próxima vez lo clasificará solo</div>${delBtn}`);
     sh.querySelector('[data-k=del]').onclick = () => delMove(x);
@@ -141,8 +141,8 @@
   V.deben = () => {
     const m = M(), owed = totalOwed();
     const paidMonth = m.owed.reduce((a, s) => a + s.classes.filter(c => c.paid && new Date(c.date).getMonth() === new Date().getMonth()).reduce((x, c) => x + c.hours * s.rate, 0), 0);
-    return `<div class="view sub">${V.nav('Dinero', '#/dinero', 'Me deben', `<button data-act="addStudent" style="color:var(--fin)">${I('plus', 22)}</button>`, 'var(--fin)')}
-      <div style="padding:12px 4px 4px"><div class="mu" style="font-size:14px">Pendiente de cobrar</div><div style="font:700 44px var(--fd);letter-spacing:-1.6px;color:#5fe07f">${C.money(owed)}</div>
+    return `<div class="view sub">${V.nav('Dinero', '#/dinero', 'Me deben', `<button data-act="addStudent">${I('plus', 22)}</button>`, 'var(--fin)')}
+      <div style="padding:12px 0 4px"><div class="mu" style="font-size:14px">Pendiente de cobrar</div><div class="big xl">${C.money(owed)}</div>
       <div class="mu sm">Cobrado este mes: ${C.money(paidMonth)}</div></div>
       ${m.owed.length ? m.owed.map(st => {
         const pend = st.classes.filter(c => !c.paid).sort((a, b) => new Date(a.date) - new Date(b.date)), debt = C.owedTotal(st);
@@ -150,11 +150,11 @@
         return `<div class="cd" style="margin-top:14px;padding:16px">
           <div class="row" style="gap:12px"><span class="av" style="--c:var(--fin)">${esc(st.student.charAt(0))}</span>
             <div class="grow"><b style="font:600 17px var(--fd)">${esc(st.student)}</b><div class="mu sm">${esc(st.subject)} · ${C.money(st.rate, { cents: st.rate % 1 !== 0 })}/h</div></div>
-            <div style="text-align:right"><b style="font:700 19px var(--fd);color:${debt ? '#5fe07f' : 'var(--g)'}">${C.money(debt)}</b><div class="mu xs">${pend.length} clase${pend.length === 1 ? '' : 's'} · ${String(hrs).replace('.', ',')} h</div></div></div>
-          ${pend.length ? `<div style="margin-top:12px;border-top:.5px solid var(--hl)">${pend.map(c => `<div class="li tap" style="min-height:44px;padding:9px 0" data-act="togglePaid" data-s="${st.id}" data-c="${c.id}"><span style="width:22px;height:22px;border-radius:50%;border:2px solid #48484f;flex:none"></span><div class="t"><b style="font:500 14.5px var(--f)">${esc(C.longDate(c.date))}</b></div><span class="mu sm">${String(c.hours).replace('.', ',')} h · ${C.money(c.hours * st.rate)}</span></div>`).join('')}</div>` : '<div class="mu sm" style="margin-top:12px">Todo cobrado ✓</div>'}
+            <div style="text-align:right"><b style="font:500 19px var(--fd);color:${debt ? 'var(--fin2)' : 'var(--g)'}">${C.money(debt)}</b><div class="mu xs">${pend.length} clase${pend.length === 1 ? '' : 's'} · ${String(hrs).replace('.', ',')} h</div></div></div>
+          ${pend.length ? `<div style="margin-top:12px;border-top:.5px solid var(--hl)">${pend.map(c => `<div class="li tap" style="min-height:44px;padding:9px 0" data-act="togglePaid" data-s="${st.id}" data-c="${c.id}"><span style="width:22px;height:22px;border-radius:50%;border:2px solid #5d5c67;flex:none"></span><div class="t"><b style="font:500 14.5px var(--f)">${esc(C.longDate(c.date))}</b></div><span class="mu sm">${String(c.hours).replace('.', ',')} h · ${C.money(c.hours * st.rate)}</span></div>`).join('')}</div>` : '<div class="mu sm" style="margin-top:12px">Todo cobrado ✓</div>'}
           <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">
             <button class="btn sm" data-act="addClass" data-s="${st.id}">${I('plus', 15)}Clase</button>
-            ${debt ? `<button class="btn sm" style="background:var(--fin);color:#05210f" data-act="payAll" data-s="${st.id}">${I('check', 15)}Cobrado todo</button><button class="btn sm" data-act="shareDebt" data-s="${st.id}">${I('share', 15)}Enviar resumen</button>` : ''}
+            ${debt ? `<button class="btn sm pri" data-act="payAll" data-s="${st.id}">${I('check', 15)}Cobrado todo</button><button class="btn sm" data-act="shareDebt" data-s="${st.id}">${I('share', 15)}Enviar resumen</button>` : ''}
             <button class="btn sm danger" style="margin-left:auto" data-act="delStudent" data-s="${st.id}" aria-label="Borrar alumno">${I('trash', 15)}</button></div></div>`;
       }).join('') : `<div class="cd empty" style="margin-top:14px">${I('user', 28)}<b>Añade a tus alumnos</b>Apunta cada clase y verás al momento lo que te deben.</div>`}
       <button class="btn full" style="margin-top:14px" data-act="addStudent">${I('plus', 18)}Añadir alumno</button>
@@ -165,7 +165,7 @@
       <label class="field"><span>Nombre</span><input name="n" placeholder="Ej.: Lucía"></label>
       <label class="field"><span>Asignatura y curso</span><input name="sub" placeholder="Ej.: Matemáticas · 2º ESO"></label>
       <label class="field"><span>Precio por hora</span><input name="r" inputmode="decimal" placeholder="15 €"></label>
-      <button class="btn full" style="background:var(--fin);color:#05210f" data-k="ok">${I('check', 18)}Guardar</button>`);
+      <button class="btn full pri" data-k="ok">${I('check', 18)}Guardar</button>`);
     el.querySelector('[data-k=ok]').onclick = () => {
       const n = el.querySelector('[name=n]').value.trim(), r = C.parseMoney(el.querySelector('[name=r]').value);
       if (!n || !(r > 0)) return UI.toast('Pon nombre y precio', 'x', 'var(--red)');
@@ -178,8 +178,8 @@
     const today = new Date(), iso = `${today.getFullYear()}-${C.pad(today.getMonth() + 1)}-${C.pad(today.getDate())}`;
     const { el: sh } = UI.sheet(`<div class="sh-h"><span class="ico" style="--c:var(--fin);width:46px;height:46px;border-radius:14px">${I('plus', 21)}</span><div><b>Clase con ${esc(st.student)}</b><span class="mu sm">${C.money(st.rate)}/h</span></div></div>
       <div class="two"><label class="field"><span>Día</span><input type="date" name="d" value="${iso}"></label><label class="field"><span>Horas</span><select name="h">${[.5, 1, 1.5, 2, 2.5, 3].map(h => `<option value="${h}" ${h === 1 ? 'selected' : ''}>${String(h).replace('.', ',')} h</option>`).join('')}</select></label></div>
-      <label class="row" style="margin:4px 4px 16px;gap:10px;font-size:15px"><input type="checkbox" name="p" style="width:20px;height:20px;accent-color:#30d158">Ya me la ha pagado</label>
-      <button class="btn full" style="background:var(--fin);color:#05210f" data-k="ok">${I('check', 18)}Guardar clase</button>`);
+      <label class="row" style="margin:4px 0 16px;gap:10px;font-size:15px"><input type="checkbox" name="p" style="width:20px;height:20px;accent-color:var(--fin)">Ya me la ha pagado</label>
+      <button class="btn full pri" data-k="ok">${I('check', 18)}Guardar clase</button>`);
     sh.querySelector('[data-k=ok]').onclick = () => {
       const d = sh.querySelector('[name=d]').value, h = +sh.querySelector('[name=h]').value, p = sh.querySelector('[name=p]').checked;
       const date = d ? new Date(d + 'T18:00:00') : new Date();
@@ -217,14 +217,14 @@
     const pend = list.filter(x => !x.done), done = list.filter(x => x.done);
     const groups = {};
     pend.forEach(x => { const d = new Date(x.date), k = C.MESES[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''); (groups[k] = groups[k] || []).push(x); });
-    const row = x => `<div class="li"><button data-act="futDone" data-id="${x.id}" style="width:24px;height:24px;border-radius:50%;border:2px solid ${x.done ? 'var(--fin)' : '#48484f'};background:${x.done ? 'var(--fin)' : 'none'};display:grid;place-items:center;color:#fff;flex:none" aria-label="Marcar pagado">${x.done ? I('check', 13, 3) : ''}</button>
-      <div class="t tap" data-act="editFut" data-id="${x.id}"><b style="${x.done ? 'text-decoration:line-through;color:var(--g)' : ''}">${esc(x.name)}</b><span>${esc(C.relDay(x.date))} · ${esc(cat(x.cat)[0])}</span></div><b style="font-weight:600">${C.money(x.amount)}</b></div>`;
-    return `<div class="view sub">${V.nav('Dinero', '#/dinero', 'Gastos futuros', `<button data-act="editFut" style="color:var(--cal)">${I('plus', 22)}</button>`, 'var(--cal)')}
-      <div style="padding:12px 4px 4px"><div class="mu" style="font-size:14px">Tienes previsto gastar</div><div style="font:700 44px var(--fd);letter-spacing:-1.6px;color:#ffc266">${C.money(pend.reduce((a, x) => a + x.amount, 0))}</div><div class="mu sm">Se descuenta solo de tu previsión de cada mes</div></div>
+    const row = x => `<div class="li"><button data-act="futDone" data-id="${x.id}" style="width:24px;height:24px;border-radius:50%;border:2px solid ${x.done ? 'var(--fin)' : '#5d5c67'};background:${x.done ? 'var(--fin)' : 'none'};display:grid;place-items:center;color:#fff;flex:none" aria-label="Marcar pagado">${x.done ? I('check', 13, 3) : ''}</button>
+      <div class="t tap" data-act="editFut" data-id="${x.id}"><b style="${x.done ? 'text-decoration:line-through;color:var(--g)' : ''}">${esc(x.name)}</b><span>${esc(C.relDay(x.date))} · ${esc(cat(x.cat)[0])}</span></div><b style="font-weight:500">${C.money(x.amount)}</b></div>`;
+    return `<div class="view sub">${V.nav('Dinero', '#/dinero', 'Gastos futuros', `<button data-act="editFut">${I('plus', 22)}</button>`, 'var(--cal)')}
+      <div style="padding:12px 0 4px"><div class="mu" style="font-size:14px">Tienes previsto gastar</div><div class="big xl">${C.money(pend.reduce((a, x) => a + x.amount, 0))}</div><div class="mu sm">Se descuenta solo de tu previsión de cada mes</div></div>
       ${Object.keys(groups).length ? Object.entries(groups).map(([k, xs]) => `<div class="sec" style="text-transform:capitalize">${esc(k)}<span>${C.money(xs.reduce((a, x) => a + x.amount, 0))}</span></div><div class="cd list">${xs.map(row).join('')}</div>`).join('')
         : `<div class="cd empty" style="margin-top:14px">${I('calplus', 28)}<b>Nada previsto</b>Apunta viajes, regalos, matrículas… y la app te dirá cuánto te queda de verdad.</div>`}
       ${done.length ? `<div class="sec">Pagados</div><div class="cd list">${done.map(row).join('')}</div>` : ''}
-      <button class="btn full" style="margin-top:14px;background:var(--cal);color:#1a1205" data-act="editFut">${I('plus', 18)}Añadir gasto futuro</button></div>`;
+      <button class="btn full pri" style="margin-top:14px" data-act="editFut">${I('plus', 18)}Añadir gasto futuro</button></div>`;
   };
   A.editFut = el => {
     const x = el.dataset.id ? M().future.find(f => f.id === el.dataset.id) : null;
@@ -233,7 +233,7 @@
       <label class="field"><span>Concepto</span><input name="n" value="${esc(x ? x.name : '')}" placeholder="Ej.: Billete de tren a casa"></label>
       <div class="two"><label class="field"><span>Importe</span><input name="a" inputmode="decimal" value="${x ? String(x.amount).replace('.', ',') : ''}" placeholder="0,00 €"></label><label class="field"><span>Fecha</span><input type="date" name="d" value="${iso}"></label></div>
       <label class="field"><span>Categoría</span><select name="c">${Object.entries(CATS).filter(([k]) => k !== 'ingreso').map(([k, v]) => `<option value="${k}" ${x && x.cat === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
-      <button class="btn full" style="background:var(--cal);color:#1a1205" data-k="ok">${I('check', 18)}Guardar</button>
+      <button class="btn full pri" data-k="ok">${I('check', 18)}Guardar</button>
       ${x ? `<button class="btn full danger" style="margin-top:10px;height:48px;font-size:15.5px" data-k="del">${I('trash', 17)}Borrar</button>` : ''}`);
     sh.querySelector('[data-k=ok]').onclick = () => {
       const n = sh.querySelector('[name=n]').value.trim(), a = C.parseMoney(sh.querySelector('[name=a]').value), dv = sh.querySelector('[name=d]').value;
@@ -253,30 +253,30 @@
     const warn = m.budgets.filter(b => b.limit && b.spent / b.limit >= .85).sort((a, b) => b.spent / b.limit - a.spent / a.limit)[0];
     const subsT = m.subs.reduce((a, x) => a + x.amount, 0);
     return `<div class="view sub">${V.nav('Dinero', '#/dinero', 'Límites', '', 'var(--fin)')}
-      ${warn ? `<div class="cd row" style="margin-top:8px;padding:14px 16px;gap:12px;"><span class="ico" style="--c:var(--cal)">${I('bell', 18)}</span><div class="grow" style="font-size:13.5px;line-height:1.4"><b>${esc(warn.name)} va al ${Math.round(warn.spent / warn.limit * 100)} %</b> y quedan ${left} días de mes. ${warn.spent < warn.limit ? `Te quedan ${C.money(warn.limit - warn.spent)} hasta el límite.` : `Te has pasado ${C.money(warn.spent - warn.limit)}.`}</div></div>` : ''}
+      ${warn ? `<div class="cd row" style="margin-top:8px;gap:14px"><span class="ico" style="color:var(--red2)">${I('bell', 18)}</span><div class="grow" style="font-size:15px;line-height:1.45"><b>${esc(warn.name)} va al ${Math.round(warn.spent / warn.limit * 100)} %</b> y quedan ${left} días de mes. ${warn.spent < warn.limit ? `Te quedan ${C.money(warn.limit - warn.spent)} hasta el límite.` : `Te has pasado ${C.money(warn.spent - warn.limit)}.`}</div></div>` : ''}
       <div class="sec" style="text-transform:capitalize">${C.MESES[now.getMonth()]}<span>${C.money(m.budgets.reduce((a, b) => a + b.spent, 0), { cents: false })} / ${C.money(m.budgets.reduce((a, b) => a + b.limit, 0), { cents: false })}</span></div>
-      <div class="cd list">${m.budgets.map(b => { const p = b.limit ? Math.min(100, Math.round(b.spent / b.limit * 100)) : 0; return `<div class="li tap" style="display:block;padding:13px 0" data-act="editLimit" data-id="${b.id}"><div class="row" style="justify-content:space-between;font-size:14.5px"><span class="row" style="gap:8px"><i style="width:9px;height:9px;border-radius:3px;background:${b.color}"></i>${esc(b.name)}</span><span><b style="font-weight:600">${C.money(b.spent, { cents: false })}</b><span class="mu"> / ${C.money(b.limit, { cents: false })}</span></span></div><div class="bar" style="margin-top:8px"><i style="width:${p}%;background:${p >= 85 ? '#ffb340' : b.color}"></i></div></div>`; }).join('')}</div>
+      <div class="cd list">${m.budgets.map(b => { const p = b.limit ? Math.min(100, Math.round(b.spent / b.limit * 100)) : 0; return `<div class="li tap" style="display:block;padding:13px 0" data-act="editLimit" data-id="${b.id}"><div class="row" style="justify-content:space-between;font-size:16px"><span class="row" style="gap:10px"><i style="width:8px;height:8px;border-radius:50%;background:${UI.soft(b.color)}"></i>${esc(b.name)}</span><span><b style="font-weight:500">${C.money(b.spent, { cents: false })}</b><span class="mu"> / ${C.money(b.limit, { cents: false })}</span></span></div><div class="bar" style="margin-top:11px"><i style="width:${p}%;background:${p >= 85 ? 'var(--red)' : UI.soft(b.color)}"></i></div></div>`; }).join('')}</div>
       <div class="mu xs" style="text-align:center;margin-top:8px">Toca una categoría para cambiar su límite</div>
       <div class="sec">Suscripciones<span>${C.money(subsT)}/mes</span></div>
-      <div class="cd list">${m.subs.slice().sort((a, b) => C.nextCharge(a.day) - C.nextCharge(b.day)).map(x => { const n = C.nextCharge(x.day), d = C.daysBetween(new Date(), n); return `<div class="li tap" data-act="editSub" data-id="${x.id}"><span class="ico s" style="--c:${x.color}">${I(x.icon, 16)}</span><div class="t"><b>${esc(x.name)}</b><span>Se cobra ${esc(C.relDay(n).toLowerCase())} · el día ${x.day} de cada mes</span></div>${d <= 2 ? `<span class="pill p-a">${d === 0 ? 'Hoy' : d === 1 ? 'Mañana' : 'En 2 días'}</span>` : ''}<b style="font-weight:600">${C.money(x.amount)}</b></div>`; }).join('')}</div>
+      <div class="cd list">${m.subs.slice().sort((a, b) => C.nextCharge(a.day) - C.nextCharge(b.day)).map(x => { const n = C.nextCharge(x.day), d = C.daysBetween(new Date(), n); return `<div class="li tap" data-act="editSub" data-id="${x.id}"><span class="ico s" style="--c:${UI.soft(x.color)}">${I(x.icon, 16)}</span><div class="t"><b>${esc(x.name)}</b><span>Se cobra ${esc(C.relDay(n).toLowerCase())} · el día ${x.day} de cada mes</span></div>${d <= 2 ? `<span class="pill p-a">${d === 0 ? 'Hoy' : d === 1 ? 'Mañana' : 'En 2 días'}</span>` : ''}<b style="font-weight:500">${C.money(x.amount)}</b></div>`; }).join('')}</div>
       <div class="row mu xs" style="justify-content:center;margin-top:8px;gap:6px">${I('repeat', 13)}${C.money(subsT * 12, { cents: false })} al año</div>
       <button class="btn full" style="margin-top:14px" data-act="editSub">${I('plus', 18)}Añadir suscripción</button></div>`;
   };
   A.editLimit = el => {
     const b = M().budgets.find(x => x.id === el.dataset.id);
-    const { el: sh } = UI.sheet(`<div class="sh-h"><span class="ico" style="--c:${b.color};width:46px;height:46px;border-radius:14px">${I(cat(b.id)[2], 21)}</span><div><b>Límite de ${esc(b.name.toLowerCase())}</b><span class="mu sm">Este mes llevas ${C.money(b.spent)}</span></div></div>
+    const { el: sh } = UI.sheet(`<div class="sh-h"><span class="ico" style="--c:${UI.soft(b.color)};width:46px;height:46px;border-radius:14px">${I(cat(b.id)[2], 21)}</span><div><b>Límite de ${esc(b.name.toLowerCase())}</b><span class="mu sm">Este mes llevas ${C.money(b.spent)}</span></div></div>
       <label class="field"><span>Límite mensual</span><input name="l" inputmode="decimal" value="${String(b.limit).replace('.', ',')}"></label>
-      <button class="btn full" style="background:var(--fin);color:#05210f" data-k="ok">${I('check', 18)}Guardar</button>`);
+      <button class="btn full pri" data-k="ok">${I('check', 18)}Guardar</button>`);
     sh.querySelector('[data-k=ok]').onclick = () => { const l = C.parseMoney(sh.querySelector('[name=l]').value); if (!(l >= 0)) return; Store.update(s => (s.money.budgets.find(x => x.id === b.id).limit = l)); UI.close(); App.render(); };
   };
   A.editSub = el => {
     const x = el.dataset.id ? M().subs.find(s => s.id === el.dataset.id) : null;
-    const icons = [['spark', '#d97757'], ['cloud', '#5ac8fa'], ['train', '#30d158'], ['note', '#1db954'], ['play', '#ff453a'], ['bag', '#ff9f0a'], ['repeat', '#bf5af2']];
+    const icons = [['spark', '#d97757'], ['cloud', '#5ac8fa'], ['train', 'var(--fin)'], ['note', '#1db954'], ['play', 'var(--red)'], ['bag', '#ff9f0a'], ['repeat', '#bf5af2']];
     const { el: sh } = UI.sheet(`<div class="sh-h"><span class="ico" style="--c:var(--cal);width:46px;height:46px;border-radius:14px">${I('repeat', 21)}</span><div><b>${x ? 'Editar' : 'Nueva'} suscripción</b><span class="mu sm">Te aviso el día antes del cobro</span></div></div>
       <label class="field"><span>Nombre</span><input name="n" value="${esc(x ? x.name : '')}" placeholder="Ej.: Netflix"></label>
       <div class="two"><label class="field"><span>Importe al mes</span><input name="a" inputmode="decimal" value="${x ? String(x.amount).replace('.', ',') : ''}" placeholder="0,00 €"></label>
       <label class="field"><span>Día de cobro</span><select name="d">${Array.from({ length: 31 }, (_, i) => `<option ${x && x.day === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label></div>
-      <button class="btn full" style="background:var(--cal);color:#1a1205" data-k="ok">${I('check', 18)}Guardar</button>
+      <button class="btn full pri" data-k="ok">${I('check', 18)}Guardar</button>
       ${x ? `<button class="btn full danger" style="margin-top:10px;height:48px;font-size:15.5px" data-k="del">${I('trash', 17)}Borrar suscripción</button>` : ''}`);
     sh.querySelector('[data-k=ok]').onclick = () => {
       const n = sh.querySelector('[name=n]').value.trim(), a = C.parseMoney(sh.querySelector('[name=a]').value), d = +sh.querySelector('[name=d]').value;

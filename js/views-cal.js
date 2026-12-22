@@ -3,9 +3,9 @@
   'use strict';
   const { I, esc } = UI, C = Core, V = G.Views, A = G.Act;
   const S = () => Store.s;
-  const TYPE = { exam: ['Examen', '#ff453a'], deadline: ['Entrega', '#ff453a'], talk: ['Presentación', '#ffd60a'], class: ['Clase', '#5ac8fa'], study: ['Estudio', '#8b7bff'], personal: ['Personal', '#ffb340'] };
+  const TYPE = { exam: ['Examen', 'var(--red)'], deadline: ['Entrega', 'var(--red)'], talk: ['Presentación', '#ffd60a'], class: ['Clase', '#5ac8fa'], study: ['Estudio', '#8b7bff'], personal: ['Personal', 'var(--cal)'] };
   V.typeName = t => (TYPE[t] || TYPE.personal)[0];
-  V.evColor = e => (TYPE[e.type] || TYPE.personal)[1];
+  V.evColor = e => UI.soft((TYPE[e.type] || TYPE.personal)[1]);
   V.notFound = () => `<div class="view sub">${V.nav('Inicio', '#/panel', '')}<div class="cd empty" style="margin-top:12px"><b>No encontrado</b>Puede que ya no exista.</div></div>`;
 
   /* ---------------- AGENDA ---------------- */
@@ -23,10 +23,10 @@
     }));
     const total = s.events.filter(e => { const d = new Date(e.start); return d.getMonth() === f.getMonth() && d.getFullYear() === f.getFullYear(); }).length;
     return `<div class="cd mon">
-      <div class="row mon-h"><button class="circ s" data-act="agMonth" data-d="-1" ${agMonth === 0 ? 'disabled' : ''} aria-label="Mes anterior">${I('chev', 16)}</button><div style="text-align:center"><b style="font:700 18px var(--fd);text-transform:capitalize">${esc(C.MESES[f.getMonth()])} ${f.getFullYear()}</b><div class="mu xs">${total} evento${total === 1 ? '' : 's'}</div></div><button class="circ s" data-act="agMonth" data-d="1" ${agMonth === 2 ? 'disabled' : ''} aria-label="Mes siguiente">${I('chev', 16)}</button></div>
+      <div class="row mon-h"><button class="circ s" data-act="agMonth" data-d="-1" ${agMonth === 0 ? 'disabled' : ''} aria-label="Mes anterior">${I('chev', 16)}</button><div style="text-align:center"><b style="font:500 18px var(--fd);text-transform:capitalize">${esc(C.MESES[f.getMonth()])} ${f.getFullYear()}</b><div class="mu xs">${total} evento${total === 1 ? '' : 's'}</div></div><button class="circ s" data-act="agMonth" data-d="1" ${agMonth === 2 ? 'disabled' : ''} aria-label="Mes siguiente">${I('chev', 16)}</button></div>
       <div class="mon-g mon-w">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(x => `<span>${x}</span>`).join('')}</div>
       <div class="mon-g">${cells.join('')}</div>
-      <div class="row" style="justify-content:center;gap:6px;margin-top:10px">${[0, 1, 2].map(i => `<i style="width:${i === agMonth ? 18 : 6}px;height:6px;border-radius:3px;background:${i === agMonth ? 'var(--cal)' : '#3a3a40'};transition:width .2s"></i>`).join('')}</div></div>`;
+      <div class="row" style="justify-content:center;gap:6px;margin-top:10px">${[0, 1, 2].map(i => `<i style="width:${i === agMonth ? 18 : 6}px;height:6px;border-radius:3px;background:${i === agMonth ? 'var(--tx)' : 'var(--s3)'};transition:width .2s"></i>`).join('')}</div></div>`;
   };
   V.agenda = () => {
     const s = S(), today = C.startOfDay(new Date());
@@ -40,24 +40,24 @@
     return `<div class="view chatty">
       ${V.head(V.fresh('cal'), 'Agenda', `${off !== 0 ? `<button class="pill p-w" data-act="selDay" data-d="${today.toISOString()}">Hoy</button>` : ''}${V.refresh('cal')}<button class="circ" data-act="voice" aria-label="Dictar">${I('mic', 18)}</button><button class="circ pri" data-act="newEvent" aria-label="Añadir">${I('plus', 20)}</button>`)}
       <div class="seg" style="margin-top:14px">${[['semana', 'Semana'], ['mes', 'Mes']].map(([v, t]) => `<button class="${agView === v ? 'on' : ''}" data-act="agView" data-v="${v}">${t}</button>`).join('')}</div>
-      ${agView === 'mes' ? V.month(s, day, today) : `<div class="week">${days.map((d, i) => { const dots = on(d).slice(0, 3).map(e => `<i style="width:5px;height:5px;border-radius:50%;background:${V.evColor(e)}"></i>`).join(''); return `<button class="${C.daysBetween(d, day) === 0 ? 'on' : ''} ${i === 0 ? 'today' : ''}" data-act="selDay" data-d="${d.toISOString()}"><div class="xs mu" style="font-weight:600">${'DLMXJVS'[d.getDay()]}</div><div class="n">${d.getDate()}</div><div class="row" style="gap:3px;justify-content:center;height:5px">${dots}</div></button>`; }).join('')}</div>`}
-      ${det ? `<div class="cd row one" style="margin-top:14px"><div class="grow"><div class="mu xs">Lo he visto en ${esc(det.from)}${s.detected.length > 1 ? ` · 1 de ${s.detected.length}` : ''}</div><b style="font:600 14.5px var(--f)">${esc(det.title)} · ${esc(C.dayMonth(det.start))}, ${C.hhmm(det.start)}</b></div><button class="btn w sm" data-act="acceptDet">Añadir</button><button class="mu" data-act="rejectDet" aria-label="Ignorar">${I('x', 18)}</button></div>` : ''}
-      <div class="sec"><span style="font:700 20px var(--fd);color:var(--tx);letter-spacing:-.4px;text-transform:capitalize">${esc(C.daysBetween(today, day) === 0 ? 'Hoy' : C.daysBetween(today, day) === 1 ? 'Mañana' : C.DIAS[day.getDay()] + ' ' + day.getDate() + (day.getMonth() !== today.getMonth() ? ' de ' + C.MESES[day.getMonth()].toLowerCase() : ''))}</span><span>${evs.length} evento${evs.length === 1 ? '' : 's'}</span></div>
-      ${evs.length ? `<div style="display:grid;gap:9px">${evs.map(e => `<div class="row tap" style="gap:12px;align-items:stretch" data-act="evDetail" data-id="${e.id}"><span class="mu" style="width:44px;font:600 13px/1.25 var(--f);padding-top:11px;flex:none">${C.hhmm(e.start) === '00:00' ? 'Todo el día' : C.hhmm(e.start)}</span><div class="ev ${e.type === 'study' ? 'ai' : ''}" style="--c:${V.evColor(e)}"><b class="row" style="gap:6px;font:600 14.5px var(--f)">${e.source === 'ai' ? `<span style="color:#b2a8ff">${I('spark', 14)}</span>` : ''}${esc(e.title)}</b><span class="xs" style="color:#a1a1a8;font-size:12.5px">${esc([e.end ? 'hasta ' + C.hhmm(e.end) : '', e.place, e.source === 'ai' ? 'Sugerido por la IA' : ''].filter(Boolean).join(' · ') || V.typeName(e.type))}</span></div></div>`).join('')}</div>`
+      ${agView === 'mes' ? V.month(s, day, today) : `<div class="week">${days.map((d, i) => { const dots = on(d).slice(0, 3).map(e => `<i style="width:5px;height:5px;border-radius:50%;background:${V.evColor(e)}"></i>`).join(''); return `<button class="${C.daysBetween(d, day) === 0 ? 'on' : ''} ${i === 0 ? 'today' : ''}" data-act="selDay" data-d="${d.toISOString()}"><div class="xs mu" style="font-weight:500">${'DLMXJVS'[d.getDay()]}</div><div class="n">${d.getDate()}</div><div class="row" style="gap:3px;justify-content:center;height:5px">${dots}</div></button>`; }).join('')}</div>`}
+      ${det ? `<div class="cd row one" style="margin-top:14px"><div class="grow"><div class="mu xs">Lo he visto en ${esc(det.from)}${s.detected.length > 1 ? ` · 1 de ${s.detected.length}` : ''}</div><b style="font:500 14.5px var(--f)">${esc(det.title)} · ${esc(C.dayMonth(det.start))}, ${C.hhmm(det.start)}</b></div><button class="btn w sm" data-act="acceptDet">Añadir</button><button class="mu" data-act="rejectDet" aria-label="Ignorar">${I('x', 18)}</button></div>` : ''}
+      <div class="sec"><b class="cap1">${esc(C.daysBetween(today, day) === 0 ? 'Hoy' : C.daysBetween(today, day) === 1 ? 'Mañana' : C.DIAS[day.getDay()] + ' ' + day.getDate() + (day.getMonth() !== today.getMonth() ? ' de ' + C.MESES[day.getMonth()].toLowerCase() : ''))}</b><span>${evs.length} evento${evs.length === 1 ? '' : 's'}</span></div>
+      ${evs.length ? `<div style="display:grid;gap:20px;margin-top:14px">${evs.map(e => `<div class="row tap" style="gap:12px;align-items:stretch" data-act="evDetail" data-id="${e.id}"><span class="mu" style="width:46px;font:400 14px/1.3 var(--f);padding-top:4px;flex:none">${C.hhmm(e.start) === '00:00' ? 'Todo el día' : C.hhmm(e.start)}</span><div class="ev ${e.type === 'study' ? 'ai' : ''}" style="--c:${V.evColor(e)}"><b class="row" style="gap:6px;font:500 16px/1.3 var(--f)">${e.source === 'ai' ? `<span style="color:var(--tx2)">${I('spark', 14)}</span>` : ''}${esc(e.title)}</b><span class="mu" style="font-size:14px">${esc([e.end ? 'hasta ' + C.hhmm(e.end) : '', e.place, e.source === 'ai' ? 'Sugerido por la IA' : ''].filter(Boolean).join(' · ') || V.typeName(e.type))}</span></div></div>`).join('')}</div>`
         : `<div class="cd empty">${I('cal', 26)}<b>Día libre</b>Toca + o el micrófono para apuntar algo.</div>`}
-      ${exams.length ? `<div class="sec">Exámenes<span>Cuenta atrás</span></div><div class="chips">${exams.map(x => `<div class="cd" style="flex:none;width:118px;padding:12px 14px;border-top:3px solid ${V.subjColorFor(x)}"><b style="font:700 28px/1 var(--fd);letter-spacing:-1px">${C.daysBetween(today, x.start)}<span style="font-size:13px;color:var(--g);letter-spacing:0"> días</span></b><div style="font:600 13px var(--f);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.title.replace(/^Examen (de )?/, ''))}</div><div class="mu xs">${esc(C.dayMonth(x.start))}</div></div>`).join('')}</div>` : ''}
+      ${exams.length ? `<div class="sec">Exámenes<span>Cuenta atrás</span></div><div class="chips">${exams.map(x => `<div class="cd exm" style="--c:${V.subjColorFor(x)}"><b style="font:500 28px/1 var(--fd);letter-spacing:-1px">${C.daysBetween(today, x.start)}<span style="font-size:13px;color:var(--g);letter-spacing:0"> días</span></b><div style="font:500 13px var(--f);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.title.replace(/^Examen (de )?/, ''))}</div><div class="mu xs">${esc(C.dayMonth(x.start))}</div></div>`).join('')}</div>` : ''}
       ${V.chatThread('cal')}
       ${V.chatBar('cal', ['¿Qué tengo esta semana?', 'Búscame huecos para estudiar', 'Pasa este horario a mi agenda (con foto)'])}
     </div>`;
   };
-  V.subjColorFor = e => { const sj = S().subjects.find(x => e.title.toLowerCase().includes(x.name.toLowerCase())); return sj ? sj.color : '#ff453a'; };
+  V.subjColorFor = e => { const sj = S().subjects.find(x => e.title.toLowerCase().includes(x.name.toLowerCase())); return sj ? UI.soft(sj.color) : 'var(--red)'; };
   A.acceptDet = () => { Store.update(s => { const d = s.detected.shift(); Learn.detected(s, d, true); s.events.push({ id: Store.id(), title: d.title, type: ['exam', 'deadline', 'talk', 'class', 'study', 'personal'].includes(d.type) ? d.type : /examen|parcial|final/i.test(d.title) ? 'exam' : /entrega/i.test(d.title) ? 'deadline' : 'class', start: d.start, source: 'manual' }); }); UI.toast('Añadido a tu agenda'); App.render(); };
   A.rejectDet = () => { let l = []; Store.update(s => { l = Learn.detected(s, s.detected.shift(), false); Learn.cleanDetected(s); }); UI.toast('Descartado', 'x', 'var(--g)'); V.learned(l); App.render(); };
   A.evDetail = el => {
     const e = S().events.find(x => x.id === el.dataset.id); if (!e) return;
     const src = { canvas: 'Canvas', gmail: 'Gmail', manual: 'Tú', voice: 'Por voz', ai: 'Sugerido por la IA' }[e.source] || 'Tú';
     const { el: sh } = UI.sheet(`<div class="sh-h"><span class="ico" style="--c:${V.evColor(e)};width:46px;height:46px;border-radius:14px">${I(e.type === 'exam' ? 'doc' : e.type === 'study' ? 'cards' : 'cal', 21)}</span><div><b>${esc(e.title)}</b><span class="mu sm">${esc(V.typeName(e.type))} · añadido desde ${esc(src)}</span></div></div>
-      <div class="cd list">${[['cal', C.longDate(e.start)], ['clock', C.hhmm(e.start) + (e.end ? ' – ' + C.hhmm(e.end) : '')], ...(e.place ? [['map', e.place]] : [])].map(r => `<div class="li"><span class="mu">${I(r[0], 18)}</span><div class="t"><b style="font-weight:500;text-transform:capitalize">${esc(r[1])}</b></div></div>`).join('')}</div>
+      <div class="cd list">${[['cal', C.longDate(e.start)], ['clock', C.hhmm(e.start) + (e.end ? ' – ' + C.hhmm(e.end) : '')], ...(e.place ? [['map', e.place]] : [])].map(r => `<div class="li"><span class="mu">${I(r[0], 18)}</span><div class="t"><b class="cap1">${esc(r[1])}</b></div></div>`).join('')}</div>
       <button class="btn full" style="margin-top:14px" data-k="edit">${I('edit', 17)}Editar</button>
       <button class="btn full danger" style="margin-top:10px;height:48px;font-size:15.5px" data-k="del">${I('trash', 17)}Borrar</button>`);
     sh.querySelector('[data-k=del]').onclick = () => { Store.update(s => (s.events = s.events.filter(x => x.id !== e.id))); UI.close(); UI.toast('Borrado', 'trash', 'var(--g)'); App.render(); };
@@ -73,7 +73,7 @@
       <label class="field"><span>Tipo</span><select name="y">${Object.entries(TYPE).map(([k, v]) => `<option value="${k}" ${e && e.type === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
       <div class="two"><label class="field"><span>Día</span><input type="date" name="d" value="${iso}"></label><label class="field"><span>Hora</span><input type="time" name="h" value="${e && e.start ? C.hhmm(e.start) : '09:00'}"></label></div>
       <label class="field"><span>Lugar (opcional)</span><input name="p" value="${esc(e && e.place || '')}" placeholder="Ej.: Aula 1.05"></label>
-      <button class="btn full" style="background:var(--cal);color:#1a1205" data-k="ok">${I('check', 18)}Guardar</button>`);
+      <button class="btn full pri" data-k="ok">${I('check', 18)}Guardar</button>`);
     el.querySelector('[data-k=ok]').onclick = () => {
       const t = el.querySelector('[name=t]').value.trim(), dv = el.querySelector('[name=d]').value, hv = el.querySelector('[name=h]').value || '09:00';
       if (!t || !dv) return UI.toast('Pon título y día', 'x', 'var(--red)');
@@ -107,9 +107,9 @@
   A.voice = () => {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     const { el } = UI.sheet(`<div class="kick" style="justify-content:center">${SR ? 'Te escucho' : 'Escríbelo o díctalo con el teclado'}</div>
-      <p data-k="txt" style="font:600 21px/1.35 var(--fd);text-align:center;margin:10px 8px 6px;letter-spacing:-.3px;min-height:56px;color:#e5e5ea">${SR ? '…' : ''}</p>
+      <p data-k="txt" style="font:600 21px/1.35 var(--fd);text-align:center;margin:10px 8px 6px;letter-spacing:-.3px;min-height:56px;color:var(--tx)">${SR ? '…' : ''}</p>
       ${SR ? `<div class="wave" data-k="wave">${[10, 18, 28, 14, 34, 22, 38, 26, 16, 30, 20, 36, 24, 12, 28, 18, 10].map((h, i) => `<i style="height:${h}px;animation-delay:${i * 60}ms"></i>`).join('')}</div>` : ''}
-      <form data-k="form" class="row" style="gap:8px;margin-bottom:14px"><input name="q" autocomplete="off" placeholder="“El examen de Marketing es el 18 a las 9”" style="flex:1;height:46px;border-radius:23px;background:#26262e;border:0;padding:0 16px;font-size:16px;outline:none"><button class="ai-g" style="width:46px;height:46px;border-radius:50%;display:grid;place-items:center" aria-label="Entender">${I('up', 20, 2.2)}</button></form>
+      <form data-k="form" class="row" style="gap:8px;margin-bottom:14px"><input name="q" autocomplete="off" placeholder="“El examen de Marketing es el 18 a las 9”" style="flex:1;height:46px;border-radius:23px;background:var(--s2);border:0;padding:0 16px;font-size:16px;outline:none"><button class="ai-g" style="width:46px;height:46px;border-radius:50%;display:grid;place-items:center" aria-label="Entender">${I('up', 20, 2.2)}</button></form>
       <div data-k="res"></div>`, { onClose: () => rec && rec.abort() });
     let rec = null;
     const txt = el.querySelector('[data-k=txt]'), res = el.querySelector('[data-k=res]');
@@ -120,15 +120,15 @@
         res.querySelector('[data-k=manual]').onclick = () => { UI.close(); setTimeout(() => eventForm({ title: ev.title, type: ev.type, place: ev.place }, true), 380); }; return; }
       const d = new Date(ev.date), col = (TYPE[ev.type] || TYPE.personal)[1];
       const blocks = ev.type === 'exam' && S().settings.bloques ? [1, 2, 4, 6, 9, 13, 18].filter(o => o < C.daysBetween(new Date(), d)).length : 0;
-      res.innerHTML = `<div style="border-radius:18px;background:#26262e;padding:14px 16px;border-left:3.5px solid ${col}">
+      res.innerHTML = `<div style="border-radius:18px;background:var(--s2);padding:14px 16px;border-left:3.5px solid ${col}">
         <div class="row" style="justify-content:space-between"><span class="pill" style="background:color-mix(in srgb,${col} 18%,transparent);color:${col}">${esc(V.typeName(ev.type))}</span><span class="mu xs">Entendido así</span></div>
-        <b style="display:block;font:700 18px var(--fd);margin:10px 0 8px">${esc(ev.title)}</b>
-        <div style="display:grid;gap:6px;font-size:14px;color:#d1d1d6">
-          <span class="row" style="gap:8px;text-transform:capitalize"><span class="mu">${I('cal', 15)}</span>${esc(C.longDate(d))} de ${d.getFullYear()}</span>
+        <b style="display:block;font:500 18px var(--fd);margin:10px 0 8px">${esc(ev.title)}</b>
+        <div style="display:grid;gap:6px;font-size:14px;color:var(--tx2)">
+          <span class="row" style="gap:8px"><span class="mu">${I('cal', 15)}</span><span class="cap1">${esc(C.longDate(d))} de ${d.getFullYear()}</span></span>
           <span class="row" style="gap:8px"><span class="mu">${I('clock', 15)}</span>${ev.time ? C.hhmm(d) : '09:00 (no dijiste hora)'}</span>
           ${ev.place ? `<span class="row" style="gap:8px"><span class="mu">${I('map', 15)}</span>${esc(ev.place)}</span>` : ''}
-          ${blocks ? `<span class="row" style="gap:8px;color:#b2a8ff">${I('spark', 15)}+ ${blocks} bloques de estudio antes</span>` : ''}</div></div>
-        <div class="row" style="gap:10px;margin-top:16px"><button class="btn full" style="flex:1;font-size:15.5px" data-k="edit">Cambiar</button><button class="btn full" style="flex:1.6;font-size:15.5px;background:var(--cal);color:#1a1205" data-k="save">${I('check', 18)}Guardar</button></div>`;
+          ${blocks ? `<span class="row" style="gap:8px;color:var(--tx2)">${I('spark', 15)}+ ${blocks} bloques de estudio antes</span>` : ''}</div></div>
+        <div class="row" style="gap:10px;margin-top:16px"><button class="btn full" style="flex:1;font-size:15.5px" data-k="edit">Cambiar</button><button class="btn full pri" style="flex:1.6;font-size:15.5px" data-k="save">${I('check', 18)}Guardar</button></div>`;
       res.querySelector('[data-k=save]').onclick = () => { UI.close(); saveEvent(null, { title: ev.title, type: ev.type, start: ev.date, place: ev.place, source: 'voice' }); };
       res.querySelector('[data-k=edit]').onclick = () => { UI.close(); setTimeout(() => eventForm({ title: ev.title, type: ev.type, start: ev.date, place: ev.place }, true), 380); };
     };
@@ -154,9 +154,9 @@
   V.connectSheet = k => {
     const c = CONN[k], s = S();
     UI.sheet(`<div class="sh-h"><span class="ico" style="--c:${c[2]};width:52px;height:52px;border-radius:16px">${I(c[0], 24)}</span><div><b>${esc(c[1])}</b><span class="mu sm">${s.connections[k] ? 'Conectado' : 'Sin conectar'}</span></div></div>
-      <p style="font-size:15px;line-height:1.55;color:#d1d1d6;margin-bottom:16px">${esc(c[3])}</p>
-      <div class="cd" style="font-size:14px;line-height:1.55;color:#d1d1d6"><b style="display:block;margin-bottom:4px">Cómo se activa</b>${k === 'bank' ? 'El banco todavía no se puede conectar: de momento apunta los movimientos a mano en Dinero.' : G.Cloud.ready() ? 'Ya funciona. Se actualiza solo cada mañana a las 7:30 y cuando tocas el botón de actualizar.' : s.demo ? 'Estás en modo demostración. Sal de él en Ajustes → Nube para usar tus datos reales.' : 'Pega tu token de GitHub en Ajustes → Nube y se conecta solo.'}</div>
-      ${k !== 'bank' && !G.Cloud.ready() ? `<a class="btn full" style="margin-top:14px;background:var(--uni);color:#fff" href="#/nube" onclick="UI.close()">Ir a Ajustes → Nube</a>` : `<button class="btn full" style="margin-top:14px" onclick="UI.close()">Entendido</button>`}`);
+      <p style="font-size:15px;line-height:1.55;color:var(--tx2);margin-bottom:16px">${esc(c[3])}</p>
+      <div class="cd" style="font-size:14px;line-height:1.55;color:var(--tx2)"><b style="display:block;margin-bottom:4px">Cómo se activa</b>${k === 'bank' ? 'El banco todavía no se puede conectar: de momento apunta los movimientos a mano en Dinero.' : G.Cloud.ready() ? 'Ya funciona. Se actualiza solo cada mañana a las 7:30 y cuando tocas el botón de actualizar.' : s.demo ? 'Estás en modo demostración. Sal de él en Ajustes → Nube para usar tus datos reales.' : 'Pega tu token de GitHub en Ajustes → Nube y se conecta solo.'}</div>
+      ${k !== 'bank' && !G.Cloud.ready() ? `<a class="btn full pri" style="margin-top:14px" href="#/nube" onclick="UI.close()">Ir a Ajustes → Nube</a>` : `<button class="btn full" style="margin-top:14px" onclick="UI.close()">Entendido</button>`}`);
   };
   A.connect = el => V.connectSheet(el.dataset.k);
 
@@ -166,29 +166,29 @@
     const sw = (k, label, sub, c = 'var(--uni)') => `<div class="li"><div class="t"><b style="font-weight:500">${label}</b>${sub ? `<span>${sub}</span>` : ''}</div><button class="sw ${st[k] ? 'on' : ''}" style="--c:${c}" data-act="setting" data-k="${k}" aria-label="${label}"></button></div>`;
     return `<div class="view sub">${V.nav('Inicio', '#/panel', '')}
       <h1 class="lt">Ajustes</h1>
-      <div class="kick" style="margin:22px 6px 8px">Nube</div>
-      <div class="cd list"><a class="li tap" href="#/nube"><span class="ico s" style="--c:${G.Cloud.ready() ? 'var(--fin)' : 'var(--uni)'}">${I('cloud', 16)}</span><div class="t"><b style="font-weight:500">Conexión con la nube</b><span>${G.Cloud.ready() ? 'Gmail, Google Calendar y Canvas' : s.cloud.token ? 'Desactivado en modo demostración' : 'Sin conectar · toca para configurarlo'}</span></div><span class="row sm" style="gap:5px;color:${G.Cloud.ready() ? '#5fe07f' : 'var(--g)'}"><i class="dot" style="background:${G.Cloud.ready() ? '#30d158' : '#55555c'}"></i>${G.Cloud.ready() ? 'Activa' : 'Configurar'}</span><span class="mu">${I('chev', 15)}</span></a></div>
-      <div class="kick" style="margin:22px 6px 8px">Conexiones</div>
-      <div class="cd list">${Object.entries(CONN).map(([k, c]) => `<div class="li tap" data-act="connect" data-k="${k}"><span class="ico s" style="--c:${c[2]}">${I(c[0], 17)}</span><div class="t"><b style="font-weight:500">${esc(c[1])}</b></div><span class="row sm" style="gap:5px;color:${s.connections[k] ? '#5fe07f' : 'var(--g)'}"><i class="dot" style="background:${s.connections[k] ? '#30d158' : '#55555c'}"></i>${s.connections[k] ? 'Conectado' : s.demo ? 'Demo' : 'Conectar'}</span><span class="mu">${I('chev', 15)}</span></div>`).join('')}</div>
-      <div class="kick" style="margin:22px 6px 8px">Automático</div>
+      <div class="kick" style="margin:34px 0 4px">Nube</div>
+      <div class="cd list"><a class="li tap" href="#/nube"><span class="ico s" style="--c:${G.Cloud.ready() ? 'var(--fin)' : 'var(--uni)'}">${I('cloud', 16)}</span><div class="t"><b style="font-weight:500">Conexión con la nube</b><span>${G.Cloud.ready() ? 'Gmail, Google Calendar y Canvas' : s.cloud.token ? 'Desactivado en modo demostración' : 'Sin conectar · toca para configurarlo'}</span></div><span class="row sm" style="gap:5px;color:${G.Cloud.ready() ? 'var(--fin2)' : 'var(--g)'}"><i class="dot" style="background:${G.Cloud.ready() ? 'var(--fin)' : '#5d5c67'}"></i>${G.Cloud.ready() ? 'Activa' : 'Configurar'}</span><span class="mu">${I('chev', 15)}</span></a></div>
+      <div class="kick" style="margin:34px 0 4px">Conexiones</div>
+      <div class="cd list">${Object.entries(CONN).map(([k, c]) => `<div class="li tap" data-act="connect" data-k="${k}"><span class="ico s" style="--c:${c[2]}">${I(c[0], 17)}</span><div class="t"><b style="font-weight:500">${esc(c[1])}</b></div><span class="row sm" style="gap:5px;color:${s.connections[k] ? 'var(--fin2)' : 'var(--g)'}"><i class="dot" style="background:${s.connections[k] ? 'var(--fin)' : '#5d5c67'}"></i>${s.connections[k] ? 'Conectado' : s.demo ? 'Demo' : 'Conectar'}</span><span class="mu">${I('chev', 15)}</span></div>`).join('')}</div>
+      <div class="kick" style="margin:34px 0 4px">Automático</div>
       <div class="cd list"><div class="li"><div class="t"><b style="font-weight:500">Resumen de la mañana</b><span class="l2">Correo, Canvas y calendario, cada día a las 7:30</span></div><span class="pill ${G.Cloud.ready() ? 'p-g' : ''}">${G.Cloud.ready() ? 'Activo' : 'Sin nube'}</span></div>
         <div class="li"><div class="t"><b style="font-weight:500">Quién hace cada cosa</b><span class="l2">Opus 5.6 los trabajos y apuntes. Sonnet 5.6 todo lo demás</span></div></div>${sw('bloques', 'Bloques de estudio', 'Se crean solos antes de cada examen')}</div>
-      <div class="kick" style="margin:22px 6px 8px">Voz</div>
+      <div class="kick" style="margin:34px 0 4px">Voz</div>
       <div class="cd list">${(() => { const v = G.Voice && Voice.current(); return `<div class="li tap" data-act="voicePick"><span class="ico s" style="--c:var(--uni)">${I('head', 16)}</span><div class="t"><b style="font-weight:500">${v ? esc(Voice.label(v)) : 'Voz del sistema'}</b><span>${v ? Voice.quality(v) + ' · ' + esc(v.lang) : 'Elige la que más te guste'}</span></div><span class="pill ${v && Voice.quality(v) !== 'Estándar' ? 'p-g' : 'p-a'}">${v && Voice.quality(v) !== 'Estándar' ? 'Natural' : 'Mejorable'}</span><span class="mu">${I('chev', 15)}</span></div>`; })()}</div>
-      <div class="kick" style="margin:22px 6px 8px">Aprendizaje</div>
+      <div class="kick" style="margin:34px 0 4px">Aprendizaje</div>
       <div class="cd list"><a class="li tap" href="#/memoria"><span class="ico s" style="--c:var(--uni)">${I('spark', 16)}</span><div class="t"><b style="font-weight:500">Memoria de los agentes</b><span>${Learn.rules(s).length} cosas aprendidas · puedes verlas y borrarlas</span></div><span class="mu">${I('chev', 15)}</span></a></div>
-      <div class="kick" style="margin:22px 6px 8px">Privacidad</div>
+      <div class="kick" style="margin:34px 0 4px">Privacidad</div>
       <div class="cd list"><div class="li"><div class="t"><b style="font-weight:500">Pedir permiso antes de enviar</b><span>Correos, mensajes y tareas</span></div><span class="pill p-g">${I('lock', 11)}Siempre</span></div>
         <div class="li"><div class="t"><b style="font-weight:500">Dónde están tus datos</b><span class="l2">En este iPhone y en tu buzón privado de GitHub</span></div></div></div>
-      <div class="kick" style="margin:22px 6px 8px">Datos</div>
+      <div class="kick" style="margin:34px 0 4px">Datos</div>
       <div class="cd list">
         <div class="li"><div class="t"><b style="font-weight:500">Modo demostración</b><span>${s.demo ? 'Viendo datos de ejemplo' : 'Usando tus datos reales'}</span></div><button class="sw ${s.demo ? 'on' : ''}" style="--c:var(--uni)" data-act="toggleDemo" aria-label="Modo demostración"></button></div>
         <div class="li"><div class="t"><b style="font-weight:500">Copia en tu nube</b><span>${G.Cloud.ready() ? (s.backupAt ? 'Última: ' + esc(C.relDay(s.backupAt).toLowerCase()) + ' ' + C.hhmm(s.backupAt) + ' · se hace sola' : 'Se hace sola cuando uses la app') : 'Necesita el token de GitHub'}</span></div><button class="pill" data-act="backupNow">Hacer ahora</button></div>
         <div class="li tap" data-act="restoreCloud"><div class="t"><b style="font-weight:500">Recuperar de la nube</b><span>Tras reinstalar: pega el token y recupera todo</span></div><span class="mu">${I('cloud', 17)}</span></div>
         <div class="li tap" data-act="importData"><div class="t"><b style="font-weight:500">Restaurar desde un archivo</b><span>Una copia que exportaste</span></div><span class="mu">${I('down', 17)}</span></div>
         <div class="li tap" data-act="exportData"><div class="t"><b style="font-weight:500">Exportar copia de seguridad</b><span>Todo menos el token de GitHub</span></div><span class="mu">${I('share', 17)}</span></div>
-        <div class="li tap" data-act="wipe"><div class="t"><b style="font-weight:500;color:#ff7a70">Borrar todos los datos</b></div></div></div>
-      <div class="row mu xs" style="justify-content:center;margin-top:22px;gap:6px">MiCentro · versión 17 · ${G.Cloud.ready() ? 'nube lista' : s.demo ? 'modo demostración' : s.cloud.token ? 'nube sin repositorio' : 'falta el token de GitHub'}</div>
+        <div class="li tap" data-act="wipe"><div class="t"><b style="font-weight:500;color:var(--red2)">Borrar todos los datos</b></div></div></div>
+      <div class="row mu xs" style="justify-content:center;margin-top:22px;gap:6px">MiCentro · versión 18 · ${G.Cloud.ready() ? 'nube lista' : s.demo ? 'modo demostración' : s.cloud.token ? 'nube sin repositorio' : 'falta el token de GitHub'}</div>
     </div>`;
   };
   A.setting = async el => {
@@ -247,19 +247,19 @@
   };
 
   /* ---------------- MEMORIA DE LOS AGENTES ---------------- */
-  const AGC = { mail: ['mail', 'var(--mail)'], uni: ['cap', 'var(--uni)'], money: ['wallet', 'var(--fin)'], cal: ['cal', 'var(--cal)'] };
+  const AGC = { mail: ['mail', 'var(--tx2)'], uni: ['cap', 'var(--tx2)'], money: ['wallet', 'var(--tx2)'], cal: ['cal', 'var(--tx2)'] };
   let ruleAgent = 'mail';
   V.memoria = () => {
     const s = S(), R = Learn.rules(s), on = R.filter(r => r.on).length;
-    const group = k => { const rs = R.filter(r => r.agent === k); return `<div class="kick" style="margin:22px 6px 8px;display:flex;align-items:center;gap:7px"><span style="color:${AGC[k][1]}">${I(AGC[k][0], 14)}</span>${Learn.AGENTS[k]}<span class="mu" style="margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500">${rs.length || ''}</span></div>
+    const group = k => { const rs = R.filter(r => r.agent === k); return `<div class="kick" style="margin:34px 0 4px;display:flex;align-items:center;gap:7px"><span style="color:${AGC[k][1]}">${I(AGC[k][0], 14)}</span>${Learn.AGENTS[k]}<span class="mu" style="margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500">${rs.length || ''}</span></div>
       <div class="cd list">${rs.length ? rs.map(r => `<div class="li"><div class="t"><b style="font-weight:500;white-space:normal">${esc(r.text)}</b><span>${r.manual ? 'Se lo enseñaste tú' : r.on ? `Aplicando · visto ${r.n} ${r.n === 1 ? 'vez' : 'veces'}` : `Aprendiendo · ${r.n} de ${Learn.MIN}`}</span></div><span class="pill ${r.on ? 'p-g' : 'p-a'}" style="flex:none">${r.on ? 'Activo' : 'Pendiente'}</span><button class="mu" style="padding:6px;flex:none" data-act="forgetRule" data-k="${esc(r.key)}" aria-label="Olvidar">${I('x', 17)}</button></div>`).join('')
         : `<div class="li"><div class="t"><span style="white-space:normal">${{ mail: 'Cambia un borrador antes de enviarlo o marca un correo como no importante.', uni: 'Cuando te den la nota de una entrega, apúntala: así afino la nota estimada.', money: 'Toca un movimiento para cambiar su categoría y lo recordará.', cal: 'Descarta los avisos detectados que no te interesen.' }[k]}</span></div></div>`}</div>`; };
     return `<div class="view sub">${V.nav('Ajustes', '#/ajustes', '')}
       <h1 class="lt">Memoria</h1>
       <div class="cd info"><div class="row">${I("spark", 17)}Aprenden contigo</div>
         <p style="font-size:15px">Los agentes se fijan en lo que <b>haces</b>: cómo cambias sus borradores, qué descartas, cómo clasificas tus gastos y qué nota sacas de verdad. Lo que ven ${Learn.MIN} veces lo aplican solos.</p>
-        <div class="row sm" style="gap:14px;position:relative;color:#d1d1d6"><span><b style="font:700 20px var(--fd);color:#fff">${on}</b> activas</span><span><b style="font:700 20px var(--fd);color:#fff">${R.length - on}</b> aprendiendo</span></div></div>
-      <div class="kick" style="margin:22px 6px 8px">Enséñale algo</div>
+        <div class="row sm" style="gap:14px;position:relative;color:var(--tx2)"><span><b style="font:500 20px var(--fd);color:#fff">${on}</b> activas</span><span><b style="font:500 20px var(--fd);color:#fff">${R.length - on}</b> aprendiendo</span></div></div>
+      <div class="kick" style="margin:34px 0 4px">Enséñale algo</div>
       <form class="cd" style="padding:14px" data-act="addRuleForm">
         <div class="chips" style="margin:0 0 10px;padding:0">${Object.keys(Learn.AGENTS).map(k => `<button type="button" class="chip ${ruleAgent === k ? 'on' : ''}" data-act="ruleAgent" data-k="${k}"><span style="color:${AGC[k][1]}">${I(AGC[k][0], 13)}</span>${Learn.AGENTS[k]}</button>`).join('')}</div>
         <div class="row" style="gap:8px"><input name="t" maxlength="160" autocomplete="off" placeholder="${{ mail: 'Ej.: Trata de usted a los profesores', uni: 'Ej.: Cita siempre en APA 7', money: 'Ej.: Avísame si gasto más de 30 € en ocio en un día', cal: 'Ej.: No me pongas bloques de estudio los domingos' }[ruleAgent]}" style="flex:1;height:44px;border-radius:14px;background:var(--s2);border:.5px solid var(--hl);padding:0 14px;font-size:16px;outline:none;min-width:0"><button class="btn pri" style="width:44px;height:44px;padding:0;flex:none" aria-label="Añadir">${I('plus', 20, 2.2)}</button></div></form>
@@ -282,9 +282,9 @@
     const L = Voice.list().slice(0, 12), cur = Voice.current(), rate = S().settings.voiceRate || 1;
     const { el } = UI.sheet(`<div class="sh-h"><span class="ico" style="--c:var(--uni);width:46px;height:46px;border-radius:14px">${I('head', 21)}</span><div><b>Voz de MiCentro</b><span class="mu sm">Toca una para oírla y elegirla</span></div></div>
       <div class="cd list">${L.length ? L.map(v => `<div class="li tap" data-uri="${esc(v.voiceURI)}"><div class="t"><b style="font-weight:500">${esc(Voice.label(v))}</b><span>${Voice.quality(v)} · ${esc(v.lang)}</span></div>${cur && cur.voiceURI === v.voiceURI ? `<span style="color:var(--fin)">${I('check', 18)}</span>` : `<span class="mu">${I('play', 15)}</span>`}</div>`).join('') : '<div class="empty">Este navegador no tiene voces en español</div>'}</div>
-      <div class="kick" style="margin:16px 4px 8px">Velocidad</div>
+      <div class="kick" style="margin:22px 0 8px">Velocidad</div>
       <div class="seg">${[[0.9, 'Pausada'], [1, 'Normal'], [1.1, 'Ágil']].map(([r, n]) => `<button class="${rate === r ? 'on' : ''}" data-rate="${r}">${n}</button>`).join('')}</div>
-      <div class="cd" style="margin-top:14px;padding:13px 14px;font-size:13.5px;line-height:1.5"><b>Para que suene como una persona</b><br><span class="mu">Descarga gratis una voz mejor en el iPhone: <b style="color:#e5e5ea">Ajustes → Accesibilidad → Contenido leído → Voces → Español (España)</b> y elige <b style="color:#e5e5ea">Mónica</b> o <b style="color:#e5e5ea">Marisol</b> en versión <b style="color:#e5e5ea">Mejorada</b> o <b style="color:#e5e5ea">Premium</b>. Después vuelve aquí: MiCentro la usará sola.</span></div>`);
+      <div class="cd" style="margin-top:14px;padding:13px 14px;font-size:13.5px;line-height:1.5"><b>Para que suene como una persona</b><br><span class="mu">Descarga gratis una voz mejor en el iPhone: <b style="color:var(--tx)">Ajustes → Accesibilidad → Contenido leído → Voces → Español (España)</b> y elige <b style="color:var(--tx)">Mónica</b> o <b style="color:var(--tx)">Marisol</b> en versión <b style="color:var(--tx)">Mejorada</b> o <b style="color:var(--tx)">Premium</b>. Después vuelve aquí: MiCentro la usará sola.</span></div>`);
     el.querySelectorAll('[data-uri]').forEach(r => r.onclick = () => {
       const v = L.find(x => x.voiceURI === r.dataset.uri); Store.update(s => (s.settings.voice = v.voiceURI));
       el.querySelectorAll('[data-uri]').forEach(x => { const on = x === r; x.lastElementChild.outerHTML = on ? `<span style="color:var(--fin)">${I('check', 18)}</span>` : `<span class="mu">${I('play', 15)}</span>`; });
@@ -301,7 +301,7 @@
       <h1 class="lt">Nube</h1>
       <div class="cd info"><div class="row">${I("cloud", 17)}${ok ? 'Conectada' : 'Cómo funciona'}</div>
         <p style="font-size:14.5px">Cuando pides algo, la app deja un encargo en tu buzón privado de GitHub. Claude lo recoge, mira tu correo, Canvas o calendario y deja aquí la respuesta. Nada se envía sin que lo confirmes.</p></div>
-      <div class="kick" style="margin:22px 6px 8px">Conexión</div>
+      <div class="kick" style="margin:34px 0 4px">Conexión</div>
       <form class="cd" style="padding:14px" data-act="cloudSave">
         <label class="field"><span>Buzón (repositorio privado)</span><input name="repo" value="${esc(c.repo)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
         <label class="field"><span>Token de GitHub · solo de ese repositorio</span><input name="token" type="password" placeholder="${c.token ? 'Guardado en este iPhone · pega otro para cambiarlo' : 'github_pat_…'}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
@@ -309,8 +309,8 @@
         <div class="mu xs" style="margin-top:10px;line-height:1.5">${I('lock', 11)} El token se guarda solo en este iPhone. Créalo en GitHub → Settings → Developer settings → Fine-grained tokens, con acceso únicamente a <b>${esc(c.repo)}</b> y permisos <b>Contents</b> e <b>Issues</b> en lectura y escritura.</div>
       </form>
       ${s.demo && c.token ? `<button class="btn full" style="margin-top:12px" data-act="toggleDemo">Salir del modo demostración para usar la nube</button>` : ''}
-      ${P.length ? `<div class="kick" style="margin:22px 6px 8px">Trabajando ahora</div><div class="cd list">${P.map(p => `<div class="li"><span class="spin"></span><div class="t"><b style="font-weight:500">${esc(NM[p.agent] || p.agent)}${p.label ? ' · ' + esc(p.label) : ''}</b><span>Enviado ${esc(C.hhmm(p.at))}${p.issue ? ' · encargo #' + p.issue : ''}</span></div></div>`).join('')}</div>` : ''}
-      <div class="kick" style="margin:22px 6px 8px">Actividad</div>
+      ${P.length ? `<div class="kick" style="margin:34px 0 4px">Trabajando ahora</div><div class="cd list">${P.map(p => `<div class="li"><span class="spin"></span><div class="t"><b style="font-weight:500">${esc(NM[p.agent] || p.agent)}${p.label ? ' · ' + esc(p.label) : ''}</b><span>Enviado ${esc(C.hhmm(p.at))}${p.issue ? ' · encargo #' + p.issue : ''}</span></div></div>`).join('')}</div>` : ''}
+      <div class="kick" style="margin:34px 0 4px">Actividad</div>
       <div class="cd list">${LOG.length ? LOG.slice(0, 12).map(l => `<div class="li" style="align-items:flex-start"><span style="color:${l.ok ? 'var(--fin)' : 'var(--red)'};margin-top:2px">${I(l.ok ? 'check' : 'x', 16)}</span><div class="t"><b style="font-weight:500">${esc(NM[l.agent] || l.agent)} · ${esc(C.relDay(l.at))} ${C.hhmm(l.at)}</b><span style="white-space:normal">${esc(l.summary || (l.log || [])[0] || '')}</span></div></div>`).join('') : '<div class="empty">Aún no hay encargos</div>'}</div>
     </div>`;
   };

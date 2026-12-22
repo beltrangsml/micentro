@@ -5,6 +5,15 @@
   const I = (n, s = 20, w = 1.8) => `<svg class="svg" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(P[n] || P.doc).split(' M').map((d, i) => `<path d="${i ? 'M' + d : d}"/>`).join('')}</svg>`;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+  /* suaviza cualquier color guardado (asignaturas, categorías) para que todos convivan; conserva el tono */
+  const soft = c => {
+    const m = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m) return c;
+    const [r, g, b] = [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16) / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    if (d < .08) return '#a3a2ad';
+    const h = (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
+    return `hsl(${Math.round(h)} 58% 74%)`;
+  };
+
   /* hoja inferior: UI.sheet(html, {onOpen}) -> devuelve {el, close} */
   let current = null;
   function sheet(html, opts = {}) {
@@ -71,12 +80,12 @@
       const { el } = sheet(`<div class="sh-h"><span class="ico" style="--c:${color};width:52px;height:52px;border-radius:16px">${I(icon, 24)}</span><div><b>${esc(title)}</b><span class="mu sm">${esc(sub)}</span></div></div>
         ${quote ? `<div class="quote" style="--c:${color}">${esc(quote)}</div>` : ''}
         ${note ? `<div class="row mu sm" style="margin-bottom:18px">${I('lock', 15)}${esc(note)}</div>` : ''}
-        <button class="btn full" data-ok style="background:${danger ? 'var(--red)' : color};color:#fff">${I(icon, 18)}${esc(ok)}</button>
+        <button class="btn full ${danger ? 'red' : 'pri'}" data-ok>${I(icon, 18)}${esc(ok)}</button>
         <button class="btn full" data-no style="margin-top:10px;height:48px;font-size:15.5px">Cancelar</button>`, { onClose: () => { if (!done) res(false); } });
       el.querySelector('[data-ok]').onclick = () => { done = true; close(); res(true); };
       el.querySelector('[data-no]').onclick = () => { done = true; close(); res(false); };
     });
   }
 
-  G.UI = { I, esc, sheet, close, toast, runSteps, confirmSheet };
+  G.UI = { I, esc, soft, sheet, close, toast, runSteps, confirmSheet };
 })(window);

@@ -15,7 +15,7 @@
   let query = '';
   const opened = new Set();
 
-  const row = (m, where) => `<button class="li tap fl" data-act="fileSheet" data-id="${esc(m.id)}" data-key="${esc(m.id)}">${badge(m)}<span class="t"><b>${esc(nice(m.title))}</b><span>${esc([where, m.date && C.dayMonth(m.date), m.pages ? m.pages + ' págs' : mb(m.size)].filter(Boolean).join(' · '))}</span></span>${m.bringing || m.working ? '<span class="spin"></span>' : m.locked ? `<span class="mu">${I('lock', 15)}</span>` : m.notes ? '<span class="pill p-g">Apuntes</span>' : m.isNew ? '<span class="pill p-a">Nuevo</span>' : `<span class="ch">${I('chev', 15)}</span>`}</button>`;
+  const row = (m, where) => `<button class="li tap fl" data-act="fileSheet" data-id="${esc(m.id)}" data-key="${esc(m.id)}">${badge(m)}<span class="t"><b>${esc(nice(m.title))}</b><span>${esc([where, m.date && C.dayMonth(m.date), m.pages ? m.pages + ' págs' : mb(m.size)].filter(Boolean).join(' · '))}</span></span>${m.bringing || m.working ? '<span class="spin"></span>' : m.locked ? `<span class="mu">${I('lock', 15)}</span>` : m.notes ? '<span class="pill p-g">Apuntes</span>' : m.isNew ? '<span class="pill p-w">Nuevo</span>' : `<span class="ch">${I('chev', 15)}</span>`}</button>`;
   V.fileRow = row;
 
   /* fuera las portadas de los cursos: no son material */

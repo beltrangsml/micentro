@@ -1,7 +1,7 @@
 /* MiCentro · funciona sin conexión. Con internet siempre trae la versión más reciente;
    sin internet sirve la copia guardada. */
-const V = 'micentro-v17';
-const FILES = ['./', 'index.html', 'css/app.css', 'js/core.js', 'js/learn.js', 'js/grades.js', 'js/clean.js', 'js/store.js', 'js/ui.js', 'js/voice.js', 'js/cloud.js', 'js/views-main.js', 'js/views-money.js', 'js/views-cal.js', 'js/views-panel.js', 'js/views-chat.js', 'js/views-files.js', 'js/views-grades.js', 'js/views-mail.js', 'js/app.js', 'manifest.webmanifest', 'icons/orbita-192.png', 'icons/orbita-180.png'];
+const V = 'micentro-v18';
+const FILES = ['./', 'index.html', 'css/app.css', 'js/core.js', 'js/learn.js', 'js/grades.js', 'js/clean.js', 'js/store.js', 'js/ui.js', 'js/voice.js', 'js/cloud.js', 'js/views-main.js', 'js/views-money.js', 'js/views-cal.js', 'js/views-panel.js', 'js/views-chat.js', 'js/views-files.js', 'js/views-grades.js', 'js/views-mail.js', 'js/app.js', 'manifest.webmanifest', 'icons/perla-192.png', 'icons/perla-180.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))));
   self.skipWaiting();

@@ -43,7 +43,7 @@
 
       ${hasMoney ? `<div class="sec">Dinero<a href="#/dinero">Ver todo</a></div>
       <a class="cd tap mny" href="#/dinero"><div class="row"><div class="grow"><span class="mu sm">Disponible</span><div class="big" data-count="${m.balance}" data-fmt="big">${e0}<small>,${c0}</small></div></div><div class="r"><span class="mu sm">A fin de mes</span><b>${C.money(f.end, { cents: false })}</b></div></div>
-        ${lim ? `<div class="bar"><i style="width:${Math.min(100, used * 100)}%;background:${used > .85 ? 'var(--cal)' : 'var(--fin)'}"></i></div><div class="row sm mu" style="justify-content:space-between"><span>Gastado ${C.money(spent, { cents: false })}</span><span>Límite ${C.money(lim, { cents: false })}</span></div>` : ''}</a>` : ''}
+        ${lim ? `<div class="bar"><i style="width:${Math.min(100, used * 100)}%;background:${used > .85 ? 'var(--red)' : 'var(--tx)'}"></i></div><div class="row sm mu" style="justify-content:space-between"><span>Gastado ${C.money(spent, { cents: false })}</span><span>Límite ${C.money(lim, { cents: false })}</span></div>` : ''}</a>` : ''}
       ${owed ? `<a class="cd tap row one" href="#/deben"><span class="ico s" style="--c:var(--fin)">${I('user', 17)}</span><div class="grow"><b>Te deben ${C.money(owed, { cents: owed % 1 !== 0 })}</b><span>${esc(debtors.map(x => x.student).join(', '))}</span></div><span class="ch">${I('chev', 15)}</span></a>` : ''}
 
       ${files.length ? `<div class="sec">Nuevo en Canvas<button data-act="uniFiles">Archivos</button></div><div class="cd list">${files.map(x => V.fileRow(x, V.subj(x.subject).name)).join('')}</div>` : ''}

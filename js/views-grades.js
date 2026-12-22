@@ -9,7 +9,7 @@
   const model = id => N.build(grade(id), edit(id));
   const change = (id, f) => Store.update(s => { const all = s.gradeEdit || (s.gradeEdit = {}); f(all[id] || (all[id] = {})); });
   const target = id => edit(id).target || 5;
-  const tone = v => v === null ? 'var(--g)' : v < 5 ? '#ff8f87' : v < 7 ? '#ffc977' : 'var(--fin2)';
+  const tone = v => v === null ? 'var(--g)' : v < 5 ? 'var(--red2)' : v < 7 ? 'var(--cal)' : 'var(--fin2)';
   const pct = v => sh1(v, 1) + '%';
   const cloudOn = () => G.Cloud.ready() || S().demo;
 
