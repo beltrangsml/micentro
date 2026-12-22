@@ -51,7 +51,7 @@
     </div>`;
   };
   V.subjColorFor = e => { const sj = S().subjects.find(x => e.title.toLowerCase().includes(x.name.toLowerCase())); return sj ? sj.color : '#ff453a'; };
-  A.acceptDet = () => { Store.update(s => { const d = s.detected.shift(); Learn.detected(s, d, true); s.events.push({ id: Store.id(), title: d.title, type: 'class', start: d.start, source: 'gmail' }); }); UI.toast('Añadido a tu agenda'); App.render(); };
+  A.acceptDet = () => { Store.update(s => { const d = s.detected.shift(); Learn.detected(s, d, true); s.events.push({ id: Store.id(), title: d.title, type: ['exam', 'deadline', 'talk', 'class', 'study', 'personal'].includes(d.type) ? d.type : /examen|parcial|final/i.test(d.title) ? 'exam' : /entrega/i.test(d.title) ? 'deadline' : 'class', start: d.start, source: 'manual' }); }); UI.toast('Añadido a tu agenda'); App.render(); };
   A.rejectDet = () => { let l = []; Store.update(s => { l = Learn.detected(s, s.detected.shift(), false); Learn.cleanDetected(s); }); UI.toast('Descartado', 'x', 'var(--g)'); V.learned(l); App.render(); };
   A.evDetail = el => {
     const e = S().events.find(x => x.id === el.dataset.id); if (!e) return;
