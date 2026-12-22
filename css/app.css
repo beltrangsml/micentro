@@ -267,6 +267,7 @@ button.pill,a.pill{min-height:32px}
 .scrub-tip{position:absolute;top:0;left:0;font:650 15px var(--fd)}.scrub-tip small{display:block;font:500 12.5px var(--f);color:var(--g)}
 
 /* apuntes (claro) y tarjetas */
+.ap{display:block;width:calc(100% + 32px);margin:-6px -16px 0;height:calc(100dvh - 48px - var(--st));border:0;background:#fff}
 .paper{background:#faf9f5;color:#1c1c1e;margin:0 -16px;min-height:100dvh;padding:0 22px calc(var(--sbm) + 110px)}
 .paper .nav{background:rgba(250,249,245,.88);margin:0 -22px}.paper .nav .bk,.paper .nav .r{color:#55555c}
 .paper h1{font:700 29px/1.15 Georgia,"New York",serif;letter-spacing:-.4px;margin:6px 0 10px}

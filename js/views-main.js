@@ -316,8 +316,8 @@
   V.apuntes = id => {
     const m = S().materials.find(x => x.id === id); if (!m) return V.notFound();
     if (m.notesPath && G.Cloud.ready()) {
-      setTimeout(() => G.Cloud.file(m.notesPath).then(h => { const f = document.getElementById('ap-frame'); if (f) f.srcdoc = h || '<p style="font-family:system-ui;padding:20px">No encuentro los apuntes.</p>'; }).catch(() => UI.toast('No pude abrir los apuntes', 'x', 'var(--red)')), 0);
-      return `<div class="view sub" style="padding:0 16px">${nav(subj(m.subject).name, '#/uni', m.title.split('·')[0])}<iframe id="ap-frame" title="Apuntes" style="width:100%;height:calc(100vh - 130px);border:0;border-radius:18px;background:#faf8f2"></iframe></div>`;
+      setTimeout(() => G.Cloud.file(m.notesPath).then(h => { const f = document.getElementById('ap-frame'); if (f && !f.srcdoc) f.srcdoc = V.safeDoc(h || '<p>No encuentro los apuntes.</p>'); }).catch(() => UI.toast('No pude abrir los apuntes', 'x', 'var(--red)')), 0);
+      return `<div class="view sub" style="padding:0 16px">${nav('Uni', '#/uni', 'Apuntes', `<a href="#/tarjetas">Tarjetas</a>`)}<iframe id="ap-frame" title="Apuntes" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" class="ap"></iframe></div>`;
     }
     const sec = n => `<div id="ap${n}" style="font:700 12px var(--f);letter-spacing:1px;color:#6c5ce7;margin-top:28px">APARTADO ${n + 1} DE ${NOTES.length}</div><h1>${NOTES[n][0]}</h1>`;
     return `<div class="view sub" style="padding:0 16px"><div class="paper">

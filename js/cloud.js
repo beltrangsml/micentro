@@ -149,7 +149,7 @@
     try {
       const t = await file('respuestas/ultimo-manana.json'); if (!t) return;
       const r = JSON.parse(t), seen = S().cloudSeen || {};
-      if (r.ok !== false && r.id !== seen.manana) { G.Store.update(s => { merge(s, r.patch, G.Learn); s.cloudSeen = Object.assign({}, seen, { manana: r.id }); s.brief = { text: r.summary, at: r.at }; }); listeners.forEach(f => f({ agent: 'manana', id: r.id }, r)); }
+      if (r.ok !== false && r.id + r.at !== seen.manana) { G.Store.update(s => { merge(s, r.patch, G.Learn); s.cloudSeen = Object.assign({}, seen, { manana: r.id + r.at }); s.brief = { text: r.summary, at: r.at }; }); listeners.forEach(f => f({ agent: 'manana', id: r.id }, r)); }
     } catch (e) {}
   }
 
