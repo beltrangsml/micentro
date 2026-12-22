@@ -58,3 +58,24 @@ test('previsión del mes', () => {
   assert.equal(f.subs, 10); assert.equal(f.fut, 100); assert.equal(f.owed, 37.5);
   assert.equal(f.end, 890); assert.equal(f.withOwed, 927.5);
 });
+
+test('tidy: nombres de asignatura limpios', () => {
+  assert.strictEqual(Core.tidy('Geopolítica I(Ir1 Inglés)'), 'Geopolítica I');
+  assert.strictEqual(Core.tidy('Lenguaje Para Las Relaciones Internacionales Ii(Dr1 Árabe)'), 'Lenguaje para las Relaciones Internacionales II');
+  assert.strictEqual(Core.tidy('Negociación Comercial Internacional Y Resolución De Conflictos(Ir1 Inglés)'), 'Negociación Comercial Internacional y Resolución de Conflictos');
+  assert.strictEqual(Core.tidy('Marketing'), 'Marketing');
+});
+test('dinero: al cambiar de mes los límites vuelven a cero y el histórico va por días', () => {
+  const m = { balance: 100, updated: 'x', history: [], budgets: [{ id: 'ocio', spent: 40 }], spent: 40, income: 0,
+    movements: [{ cat: 'ocio', amount: -5, date: '2027-01-02T10:00:00' }, { cat: 'ocio', amount: -40, date: '2026-12-20T10:00:00' }] };
+  Core.rollMoney(m, new Date(2026, 11, 30, 9)); assert.strictEqual(m.budgets[0].spent, 40); assert.deepStrictEqual(m.history, [100]);
+  m.balance = 80; assert.ok(Core.rollMoney(m, new Date(2026, 11, 30, 20))); assert.deepStrictEqual(m.history, [80]);
+  Core.rollMoney(m, new Date(2027, 0, 2, 12)); assert.strictEqual(m.budgets[0].spent, 5); assert.strictEqual(m.spent, 5);
+  assert.deepStrictEqual(m.history, [80, 80, 80, 80]); assert.strictEqual(Core.rollMoney(m, new Date(2027, 0, 2, 13)), false);
+});
+test('calm: títulos en mayúsculas se leen normales', () => {
+  assert.strictEqual(Core.calm('TEMA 6.- ÉTICA EN LOS NEGOCIOS'), 'Tema 6.- Ética en los negocios');
+  assert.strictEqual(Core.calm('TEMA 3.- TODO ES MENTIRA, ¿VERDAD?'), 'Tema 3.- Todo es mentira, ¿verdad?');
+  assert.strictEqual(Core.calm('POVERTY'), 'POVERTY');
+  assert.strictEqual(Core.calm('Week 3 - ITN'), 'Week 3 - ITN');
+});

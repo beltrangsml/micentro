@@ -65,3 +65,14 @@ test('encargos: un doble toque manda un solo encargo', async () => {
     assert.strictEqual(posts, 2);
   } finally { globalThis.fetch = realFetch; delete globalThis.Store; }
 });
+
+test('uni: si Canvas ya no tiene tareas pendientes, no quedan viejas en la lista', () => {
+  const s = base(); s.tasks.push({ id: 'c5', title: 'Vieja sin hacer', status: 'todo' });
+  merge(s, { tasks: [] }, L);
+  assert.deepStrictEqual(s.tasks.map(t => [t.id, t.status]), [['c1', 'sent'], ['c9', 'sent']]);
+});
+test('uni: una lista de archivos nueva conserva los apuntes y no se vacía por error', () => {
+  const s = base(); merge(s, { materials: [{ id: 'f1', title: 'Tema 1', path: 'materiales/f1.pdf' }, { id: 'f2', title: 'Tema 2' }] }, L);
+  assert.strictEqual(s.materials[0].notes, true); assert.strictEqual(s.materials.length, 2);
+  merge(s, { materials: [] }, L); assert.strictEqual(s.materials.length, 2);
+});

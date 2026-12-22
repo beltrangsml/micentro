@@ -4,10 +4,24 @@
   const { I, esc } = UI, C = Core;
   const V = G.Views = G.Views || {}, A = G.Act = G.Act || {};
   const S = () => Store.s;
-  const subj = id => S().subjects.find(x => x.id === id) || { name: 'Asignatura', color: '#8e8e93' };
+  const subj = id => { const x = S().subjects.find(k => k.id === String(id)); return x ? { id: x.id, name: C.tidy(x.name), color: x.color || '#8b7bff' } : { name: 'Universidad', color: '#8e8e93' }; };
   const nav = (back, href, title, right = '', color = 'var(--uni)') =>
     `<div class="nav" style="--c:${color}"><a class="bk" href="${href}">${back !== null ? I('back', 22) + esc(back) : ''}</a><span class="ttl">${esc(title)}</span><span class="r">${right}</span></div>`;
   V.nav = nav; V.subj = subj;
+  /* cabecera de cada sección */
+  V.head = (kick, title, right = '') => `<div class="top"><div class="grow"><div class="kick">${esc(kick)}</div><h1 class="lt">${esc(title)}</h1></div><div class="row acr">${right}</div></div>`;
+  const CLOUD = { mail: 'correo', uni: 'uni', cal: 'agenda' };
+  const busy = k => (S().pending || []).some(p => p.agent === CLOUD[k] && !p.chat);
+  V.refresh = k => busy(k) ? `<span class="circ" role="status" aria-label="Actualizando"><span class="spin"></span></span>` : `<button class="circ" data-act="refresh" data-k="${k}" aria-label="Actualizar">${I('refresh', 18)}</button>`;
+  V.fresh = k => { const l = S().agents[k].last; return busy(k) ? 'Actualizando…' : l ? `Actualizado ${C.relDay(l).toLowerCase()} ${C.hhmm(l)}` : 'Sin actualizar'; };
+  /* trabajos largos en marcha */
+  V.working = () => { const N = { tarea: 'Haciendo tu trabajo', apuntes: 'Creando apuntes', uni: 'Leyendo Canvas', correo: 'Leyendo tu correo', agenda: 'Leyendo tu calendario', archivo: 'Trayendo un archivo', accion: 'Enviando' }, P = (S().pending || []).filter(p => !p.chat);
+    return P.length ? `<a class="cd row one busy" href="#/nube"><span class="spin"></span><div class="grow"><b>${esc(N[P[0].agent] || 'Trabajando')}${P.length > 1 ? ` y ${P.length - 1} más` : ''}</b><span>${esc(P[0].label && !/\./.test(P[0].label) ? P[0].label : 'Te aviso al terminar')}</span></div></a>` : ''; };
+  /* agenda: lo que queda por venir (los eventos de todo el día de hoy también cuentan) */
+  V.upcoming = () => { const now = new Date(); return S().events.filter(e => { const st = new Date(e.start), allDay = C.hhmm(st) === '00:00'; return allDay ? C.daysBetween(now, st) >= 0 : new Date(e.end || e.start) >= now; }).sort((a, b) => new Date(a.start) - new Date(b.start)); };
+  /* la nube a veces manda la fecha en formato de máquina */
+  V.when = t => /^\d{4}-\d\d-\d\d/.test(t || '') ? (C.daysBetween(t, new Date()) === 0 ? C.hhmm(t) : C.relDay(t.length === 10 ? t + 'T12:00:00' : t)) : t || '';
+  V.evTime = e => C.hhmm(e.start) === '00:00' ? 'Todo el día' : C.hhmm(e.start);
   /* aviso de que un agente ha aprendido algo (sale después del aviso principal) */
   V.learned = list => { if (list && list.length) setTimeout(() => UI.toast('Aprendido: ' + list[0], 'spark', 'var(--uni)'), 1900); };
 
@@ -17,57 +31,16 @@
     const s = S(), now = new Date();
     const next = s.tasks.filter(t => t.status !== 'sent').sort((a, b) => new Date(a.due) - new Date(b.due))[0];
     const parts = [];
-    if (next) { const n = C.daysBetween(now, next.due); parts.push(`${n <= 0 ? 'Hoy' : n === 1 ? 'Mañana' : 'En ' + n + ' días'} entregas <b style="color:#c9c0ff">${esc(subj(next.subject).name)}</b>.`); }
-    if (s.mail.urgent.length) parts.push(`Tienes <b style="color:#ffab9e">${s.mail.urgent.length} correo${s.mail.urgent.length > 1 ? 's' : ''}</b> esperando respuesta`);
+    if (next) { const n = C.daysBetween(now, next.due); parts.push(`${n < 0 ? 'Se te ha pasado la entrega de' : n === 0 ? 'Hoy entregas' : n === 1 ? 'Mañana entregas' : 'En ' + n + ' días entregas'} <b>${esc(subj(next.subject).name)}</b>.`); }
+    if (s.mail.urgent.length) parts.push(`Tienes <b>${s.mail.urgent.length} correo${s.mail.urgent.length > 1 ? 's' : ''}</b> esperando respuesta`);
     const owed = s.money.owed.reduce((a, x) => a + C.owedTotal(x), 0);
-    if (owed > 0) parts.push(`${s.mail.urgent.length ? 'y ' : 'Te '}deben <b style="color:#7ff0a0">${C.money(owed, { cents: owed % 1 !== 0 })}</b> de clases.`);
+    if (owed > 0) parts.push(`${s.mail.urgent.length ? 'y ' : 'Te '}deben <b>${C.money(owed, { cents: owed % 1 !== 0 })}</b> de clases.`);
     else if (s.mail.urgent.length) parts[parts.length - 1] += '.';
     const exam = s.events.filter(e => e.type === 'exam' && new Date(e.start) > now).sort((a, b) => new Date(a.start) - new Date(b.start))[0];
-    if (!parts.length && exam) parts.push(`Tu próximo examen es <b style="color:#ffc266">${esc(exam.title)}</b>, en ${C.daysBetween(now, exam.start)} días.`);
+    if (!parts.length && exam) parts.push(`Tu próximo examen es <b>${esc(exam.title)}</b>, en ${C.daysBetween(now, exam.start)} días.`);
     return parts.join(' ') || 'Todo en orden. No tienes nada urgente hoy.';
   }
-  function rings() {
-    const s = S(), m = s.money, st = s.study;
-    const study = st.topics.length ? (st.topics.filter(t => t === 'ok').length + st.topics.filter(t => t === 'weak').length * .4) / st.topics.length : 0;
-    const lim = m.budgets.reduce((a, b) => a + b.limit, 0), used = lim ? m.budgets.reduce((a, b) => a + b.spent, 0) / lim : 0;
-    const mo = new Date().getMonth();
-    const paid = m.owed.reduce((a, x) => a + x.classes.filter(c => c.paid && new Date(c.date).getMonth() === mo).reduce((k, c) => k + c.hours * x.rate, 0), 0);
-    const owed = m.owed.reduce((a, x) => a + C.owedTotal(x), 0), cob = paid + owed ? paid / (paid + owed) : 0;
-    const R = [[48, study, '#5ac8fa', '#2a7fff'], [36, Math.min(used, 1), used > .85 ? '#ffb340' : '#30d158', used > .85 ? '#ff7a2f' : '#0fbf73'], [24, cob, '#ff6b8a', '#c04bff']];
-    const svg = `<svg width="118" height="118" viewBox="0 0 118 118" class="svg"><defs>${R.map((r, i) => `<linearGradient id="rg${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${r[2]}"/><stop offset="1" stop-color="${r[3]}"/></linearGradient>`).join('')}</defs>
-      ${R.map((r, i) => { const c = 2 * Math.PI * r[0]; return `<circle cx="59" cy="59" r="${r[0]}" fill="none" stroke="${r[2]}" stroke-opacity=".16" stroke-width="10"/><circle cx="59" cy="59" r="${r[0]}" fill="none" stroke="url(#rg${i})" stroke-width="10" stroke-linecap="round" stroke-dasharray="${Math.max(.001, r[1]) * c} ${c}" transform="rotate(-90 59 59)" style="filter:drop-shadow(0 0 6px ${r[2]}66)"/>`; }).join('')}</svg>`;
-    return `<a class="cd tap rings" style="margin-top:16px;padding:16px 18px" href="#/estudio">${svg}<div class="rstat">
-      <div><small>Estudio</small><b style="color:#7fd6ff">${Math.round(study * 100)} %<span class="mu" style="font:500 12.5px var(--f)"> preparado</span></b></div>
-      <div><small>Presupuesto</small><b style="color:${used > .85 ? '#ffc266' : '#5fe07f'}">${Math.round(used * 100)} %<span class="mu" style="font:500 12.5px var(--f)"> gastado</span></b></div>
-      <div><small>Clases cobradas</small><b style="color:#ff8fa6">${C.money(paid, { cents: false })}<span class="mu" style="font:500 12.5px var(--f)"> de ${C.money(paid + owed, { cents: false })}</span></b></div></div></a>`;
-  }
-  V.hoy = () => {
-    const s = S(), now = new Date();
-    const tile = (k, color, icon, name, sub, on, go) => `<div class="cd tap" style="--c:${color};padding:14px${on ? `;border-color:color-mix(in srgb,${color} 45%,transparent)` : ''}" data-go="${go}">
-      <div class="row" style="justify-content:space-between"><span class="ico s">${I(icon, 17)}</span>${k === 'money' ? `<span class="mu">${I('chev', 15)}</span>` : `<button class="sw${on ? ' on' : ''}" style="--c:${color}" data-act="agent" data-k="${k}" aria-label="Activar ${name}"></button>`}</div>
-      <b style="display:block;margin-top:9px;font:600 16px var(--fd)">${name}</b><span class="sm" style="color:${on ? `color-mix(in srgb,${color} 70%,#fff)` : 'var(--g)'}">${sub}</span></div>`;
-    const upcoming = s.events.filter(e => new Date(e.start) >= now).sort((a, b) => new Date(a.start) - new Date(b.start)).slice(0, 3);
-    const owed = s.money.owed.reduce((a, x) => a + C.owedTotal(x), 0);
-    return `<div class="view">
-      <div class="top"><div><div class="kick">${esc(C.longDate(now))}</div><div class="lt">${greeting()}</div></div><a class="circ" href="#/ajustes" aria-label="Ajustes">${I('gear', 19)}</a></div>
-      ${s.demo ? `<a href="#/ajustes" class="pill p-v" style="margin:12px 4px 0">${I('spark', 11)}Modo demostración · datos de ejemplo</a>` : ''}
-      ${rings()}
-      <div class="hero" style="margin-top:12px"><div class="row" style="gap:8px;font:600 13.5px var(--f);color:#cfc8ff;position:relative"><span class="aib ai-g">${I('spark', 14)}</span>Briefing de hoy<span class="mu" style="font-weight:400">· ${esc(s.settings.briefingHour)}</span></div>
-        <p>${s.brief && C.daysBetween(s.brief.at, now) === 0 ? esc(s.brief.text) : briefing()}</p>
-        <div class="row" style="gap:8px;position:relative"><button class="btn w" data-act="speakBrief">${I('play', 14)}Escuchar</button><a class="btn" style="background:rgba(255,255,255,.1)" href="#/agenda">Ver agenda</a></div></div>
-      <div class="sec">Agentes<a href="#/memoria" class="row" style="gap:5px;color:#b2a8ff;font:500 14px var(--f)">${I('spark', 13)}Han aprendido ${Learn.rules(s).length}</a></div>
-      <div class="grid2">
-        ${tile('mail', 'var(--mail)', 'mail', 'Correo', s.mail.unread ? `${s.mail.unread} sin leer · ${s.mail.urgent.length} urgentes` : 'Sin conectar', s.agents.mail.on, '#/correo')}
-        ${tile('uni', 'var(--uni)', 'cap', 'Universidad', s.agents.uni.on ? '● Canvas revisado' : `${s.tasks.filter(t => t.status !== 'sent').length} entregas pendientes`, s.agents.uni.on, '#/uni')}
-        ${tile('money', 'var(--fin)', 'wallet', 'Dinero', s.money.updated || s.demo ? C.money(s.money.balance) + ' disponibles' : 'Pon tu saldo', false, '#/dinero')}
-        ${tile('cal', 'var(--cal)', 'cal', 'Agenda', s.agents.cal.on ? 'Automática · activa' : 'Manual', s.agents.cal.on, '#/agenda')}
-      </div>
-      ${owed > 0 ? `<a class="cd tap row" style="margin-top:12px;padding:13px 14px" href="#/deben"><span class="ico" style="--c:var(--fin)">${I('user', 18)}</span><div class="grow"><b style="font:600 15px var(--f)">Te deben ${C.money(owed)}</b><div class="mu sm">Clases particulares sin cobrar</div></div>${I('chev', 16)}</a>` : ''}
-      <div class="sec">Próximo<a href="#/agenda" class="mu" style="font:500 14.5px var(--f)">Ver agenda</a></div>
-      <div class="cd list">${upcoming.length ? upcoming.map(e => `<div class="li tap" data-go="#/agenda"><i class="vbar" style="background:${V.evColor(e)}"></i><div class="t"><b>${esc(e.title)}</b><span>${esc(e.place || V.typeName(e.type))}</span></div><span class="pill ${C.urgency(e.start) === 'r' ? 'p-r' : ''}">${esc(C.dueLabel(e.start))}</span></div>`).join('') : '<div class="empty">Nada en los próximos días</div>'}</div>
-      <a class="cd tap row" style="margin-top:12px;padding:13px 14px" href="#/estudio"><span class="ico" style="--c:#5ac8fa">${I('cards', 18)}</span><div class="grow"><b style="font:600 15px var(--f)">Plan de estudio de hoy</b><div class="mu sm">${s.study.today.length ? s.study.today.length + ' sesiones · tarjetas y test' : 'Se crea al tener exámenes'}</div></div>${I('chev', 16)}</a>
-    </div>`;
-  };
+  V.briefing = briefing; V.greeting = greeting;
   /* el briefing contado como lo diría una persona */
   function spokenBrief() {
     const s = S(), now = new Date(), out = [`${greeting()}.`];
@@ -89,10 +62,10 @@
     if (!('speechSynthesis' in window)) return UI.toast('Tu navegador no puede leer en voz alta', 'x', 'var(--red)');
     if (Voice.speaking) { Voice.stop(); return App.render(); }
     const v = Voice.current();
-    if (el) el.innerHTML = `${I('x', 14)}Parar`;
+    const txt = el && el.classList.contains('btn'); if (el) { el.classList.add('live'); el.innerHTML = txt ? `${I('x', 14)}Parar` : I('stop', 17); }
     if (v) UI.toast(`Te lo cuenta ${Voice.label(v)}${Voice.quality(v) !== 'Estándar' ? ' · ' + Voice.quality(v) : ''}`, 'head', 'var(--uni)');
     await Voice.say(spokenBrief());
-    if (el && el.isConnected) el.innerHTML = `${I('play', 14)}Escuchar`;
+    if (el && el.isConnected) { el.classList.remove('live'); el.innerHTML = txt ? `${I('play', 14)}Escuchar` : I('head', 18); }
   };
 
   /* agentes: en modo demostración se simula; con la nube configurada se llama de verdad */
@@ -101,27 +74,24 @@
     uni: { name: 'Universidad', color: 'var(--uni)', conn: 'canvas', go: '#/uni', steps: ['Entrando en Canvas', 'Revisando tareas y fechas', 'Buscando material nuevo', 'Leyendo mensajes'] },
     money: { name: 'Dinero', color: 'var(--fin)', conn: 'bank', go: '#/dinero', steps: ['Revisando tus gastos', 'Comparando con tus límites', 'Revisando suscripciones'] },
   };
-  A.agent = async el => {
+  const WAIT = { mail: 'Leyendo tu correo. Tarda menos de un minuto', uni: 'Recorriendo todas tus asignaturas. Tarda 1 o 2 minutos', cal: 'Leyendo tu calendario. Tarda menos de un minuto' };
+  A.refresh = async el => {
     const k = el.dataset.k, s = S();
-    if (k === 'cal' && !G.Cloud.ready()) { Store.update(x => (x.agents.cal.on = !x.agents.cal.on)); return App.render(); }
-    const ag = AG[k] || { name: 'Agenda', color: 'var(--cal)', conn: 'calendar', go: '#/agenda', steps: ['Leyendo tu Google Calendar', 'Buscando fechas en el correo'] };
-    if (s.agents[k].on) { Store.update(x => (x.agents[k].on = false)); UI.toast(`Agente de ${ag.name.toLowerCase()} apagado`, 'power', 'var(--g)'); return App.render(); }
-    const viaCloud = G.Cloud.ready() && ag.conn !== 'bank';
-    if (!s.demo && !s.connections[ag.conn] && !viaCloud) return V.connectSheet(ag.conn);
-    if (viaCloud && !s.connections[ag.conn]) Store.update(x => (x.connections[ag.conn] = true));
+    const ag = Object.assign({ wait: WAIT[k] }, AG[k] || { name: 'Agenda', color: 'var(--cal)', conn: 'calendar', go: '#/agenda', steps: ['Leyendo tu Google Calendar', 'Buscando fechas en el correo'] });
+    if (busy(k)) return UI.toast('Ya lo estoy mirando', 'clock', 'var(--g)');
+    if (!s.demo && !G.Cloud.ready()) return V.connectSheet(ag.conn);
     const mode = await G.Cloud.run(k, ag);
-    if (mode === 'queued') { Store.update(x => { x.agents[k].on = true; }); return App.render(); }
+    if (mode === 'queued') { Store.update(x => { x.agents[k].on = true; x.connections[ag.conn] = true; }); return App.render(); }
     let hid = 0;
     Store.update(x => { x.agents[k].on = true; x.agents[k].last = new Date().toISOString(); hid = Learn.triage(x) + Learn.cleanDetected(x); });
-    if (hid) setTimeout(() => UI.toast(`He apartado ${hid} aviso${hid > 1 ? 's' : ''} que sueles ignorar`, 'spark', 'var(--uni)'), 900);
-    location.hash = ag.go;
+    if (hid) setTimeout(() => UI.toast(`He apartado ${hid} aviso${hid > 1 ? 's' : ''} que sueles ignorar`, 'check', 'var(--uni)'), 900);
     App.render();
   };
 
   /* ---------------- ORIGINAL desplegable (correo, mensaje, enunciado) ----------------
      Se abre y se cierra al tocarlo. El contenido completo lo deja la nube en el buzón
      (original/…html) y solo se descarga al abrirlo. Se pinta en un marco aislado: sin scripts. */
-  const ORIG = { mail: 'Ver correo completo', msg: 'Ver mensaje completo', task: 'Ver enunciado' };
+  const ORIG = { mail: 'Ver correo', msg: 'Ver mensaje', task: 'Ver enunciado' };
   V.orig = (kind, x) => `<div class="orig" data-act="noop"><button class="orig-t" data-act="toggleOrig" data-kind="${kind}" data-id="${esc(x.id)}">${I(kind === 'task' ? 'doc' : 'mail', 14)}<span>${ORIG[kind]}</span><i class="orig-c">${I('chev', 13)}</i></button></div>`;
   const findOrig = (kind, id) => { const s = S(); return kind === 'mail' ? s.mail.urgent.concat(s.mail.fyi).find(m => (m.id || m.title) === id) : kind === 'msg' ? s.messages.find(m => m.id === id) : s.tasks.find(t => t.id === id); };
   const origFallback = (kind, x) => {
@@ -130,7 +100,7 @@
     if (kind === 'msg') return `<table>${row('De', x.from)}${row('Cuándo', x.time)}</table><hr><p style="white-space:pre-wrap">${esc(x.text || '')}</p>`;
     return `<h2 style="font-size:19px;margin:0 0 8px">${esc(x.title)}</h2><table>${row('Entrega', x.due ? C.dueLabel(x.due) : '')}${row('Formato', x.format)}</table>${(x.tags || []).length ? `<p>${x.tags.map(esc).join(' · ')}</p>` : ''}<p style="color:#6e6e73">El enunciado completo aparece cuando el agente de la Uni revise Canvas.</p>`;
   };
-  const origDoc = body => `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  const origDoc = V.safeDoc = body => `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data:; style-src 'unsafe-inline' https:; font-src https: data:">
     <base target="_blank"><style>html{-webkit-text-size-adjust:100%}body{margin:14px;font:15px/1.5 -apple-system,system-ui,sans-serif;color:#1c1c1e;background:#fff;overflow-wrap:anywhere}img,video{max-width:100%!important;height:auto!important}table{max-width:100%!important}pre{white-space:pre-wrap}a{color:#0a64d6}hr{border:0;border-top:1px solid #e5e5ea;margin:12px 0}</style></head><body>${body}</body></html>`;
   A.noop = () => {};
@@ -141,7 +111,7 @@
     if (!open) return;
     const x = findOrig(el.dataset.kind, el.dataset.id); if (!x) return;
     const b = document.createElement('div'); b.className = 'orig-b';
-    b.innerHTML = '<div class="mu xs" style="padding:12px">Abriendo…</div>';
+    b.innerHTML = '<div class="row mu sm" style="padding:10px 2px"><span class="spin"></span>Abriendo…</div>';
     box.appendChild(b);
     let html = null;
     if (x.orig && G.Cloud.ready()) { try { html = await G.Cloud.file(x.orig); } catch (e) {} }
@@ -158,27 +128,22 @@
 
   /* ---------------- CORREO ---------------- */
   V.correo = () => {
-    const s = S(), m = s.mail, on = s.agents.mail.on;
-    const last = s.agents.mail.last ? C.daysBetween(s.agents.mail.last, new Date()) === 0 ? 'hoy ' + C.hhmm(s.agents.mail.last) : C.relDay(s.agents.mail.last) : 'nunca';
-    if (!s.demo && !s.connections.gmail) return `<div class="view sub">${nav('Hoy', '#/hoy', 'Correo', '', 'var(--mail)')}${V.connectEmpty('gmail')}</div>`;
-    return `<div class="view sub" style="padding-bottom:calc(var(--sbm) + 250px)">
-      ${nav('Hoy', '#/hoy', 'Correo', `<button class="circ" style="width:32px;height:32px;color:var(--mail)" data-act="agent" data-k="mail" aria-label="Encender o apagar">${I('power', 16)}</button>`, 'var(--mail)')}
-      <div class="cd" style="--c:var(--mail);margin-top:8px;padding:14px 16px;background:linear-gradient(150deg,#2a1714,#17151a 60%);border-color:rgba(255,107,87,.3)">
-        <div class="row" style="gap:9px;font:600 15px var(--fd)">${on ? '<span class="pulse"></span>Agente activo' : `<span style="width:10px;height:10px;border-radius:50%;background:#55555c"></span>Agente apagado`}<span class="mu" style="margin-left:auto;font:400 13px var(--f)">Última revisión: ${esc(last)}</span></div>
-        ${on ? `<div class="row sm" style="gap:16px;margin-top:12px;color:#d1d1d6;flex-wrap:wrap"><span class="row" style="gap:5px;color:#d1d1d6"><span style="color:var(--fin)">${I('check', 15)}</span>${m.unread} leídos</span><span class="row" style="gap:5px"><span style="color:var(--fin)">${I('check', 15)}</span>Ordenados</span><span class="row" style="gap:5px"><span style="color:var(--fin)">${I('check', 15)}</span>${m.urgent.length} borradores</span></div>`
-              : `<button class="btn sm" style="margin-top:12px;background:var(--mail);color:#fff" data-act="agent" data-k="mail">${I('power', 14)}Encender y revisar</button>`}
-      </div>
-      ${(() => { const r = Learn.rules(s).filter(x => x.agent === 'mail'); return `<a class="cd tap row" style="margin-top:10px;padding:11px 14px;gap:11px" href="#/memoria"><span class="aib ai-g" style="width:30px;height:30px;border-radius:10px">${I('spark', 15)}</span><div class="grow sm"><b style="font-weight:600">${r.length ? `Ha aprendido ${r.length} cosa${r.length > 1 ? 's' : ''} de ti` : 'Aprende de cómo respondes'}</b><div class="mu xs">${r.length ? esc(r[0].text) : 'Cambia un borrador y lo tendrá en cuenta la próxima vez'}</div></div>${I('chev', 15)}</a>`; })()}
-      <div class="sec">Te esperan<span class="pill p-m">${m.urgent.length}</span></div>
-      ${m.urgent.length ? `<div class="cd list">${m.urgent.map(x => `<div class="li tap" style="align-items:flex-start" data-act="openDraft" data-id="${x.id}">
-        <span style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,${x.hue[0]},${x.hue[1]});display:grid;place-items:center;font:700 14px var(--f);flex:none">${esc(x.ini)}</span>
-        <div class="t"><div class="row" style="justify-content:space-between"><b>${esc(x.from)}</b><span class="mu xs" style="flex:none">${esc(x.time)}</span></div><span style="color:#e5e5ea;font-size:14px">${esc(x.subject)}</span><span>${esc(x.preview)}</span>
-        <div style="margin-top:7px"><span class="pill p-m">${I('spark', 11)}Respuesta lista · revisar</span></div>${V.orig('mail', x)}</div></div>`).join('')}</div>`
-        : `<div class="cd empty">${I('check', 28)}<b>Bandeja al día</b>No hay correos esperando respuesta.</div>`}
-      ${m.fyi.length ? `<div class="sec">Para que lo sepas</div><div class="cd list">${m.fyi.map(f => `<div class="li" style="align-items:flex-start"><span class="ico s" style="--c:${f.color}">${I(f.icon, 16)}</span><div class="t"><b>${esc(f.title)}</b><span>${esc(f.sub)}</span>${V.orig('mail', Object.assign({}, f, { id: f.id || f.title }))}</div></div>`).join('')}
-        ${m.ignorable ? `<div class="li"><span class="ico s" style="--c:var(--g)">${I('tray', 16)}</span><div class="t"><b>${m.ignorable} sin importancia</b><span>Publicidad y boletines</span></div><button class="pill" data-act="archive">Archivar</button></div>` : ''}</div>` : ''}
+    const s = S(), m = s.mail;
+    if (!s.demo && !s.connections.gmail) return `<div class="view">${V.head('', 'Correo')}${V.connectEmpty('gmail')}</div>`;
+    const learned = Learn.rules(s).filter(x => x.agent === 'mail');
+    const tips = [m.urgent[0] && `¿Qué le contesto a ${m.urgent[0].from.split(' ')[0]}?`, 'Resume lo importante de esta semana', 'Escribe un correo a un profesor', 'Busca un correo'].filter(Boolean);
+    return `<div class="view chatty">
+      ${V.head(V.fresh('mail'), 'Correo', V.refresh('mail'))}
+      ${m.urgent.length ? `<div class="sec">Te esperan<span>${m.urgent.length}</span></div><div class="cd list">${m.urgent.map(x => `<div class="li tap top-a" data-act="openDraft" data-id="${esc(x.id)}" data-key="${esc(x.id)}">
+        <span class="av" style="--c:${x.hue ? x.hue[0] : '#ff6b57'}">${esc(x.ini || x.from.slice(0, 1))}</span>
+        <div class="t"><div class="row"><b class="grow">${esc(x.from)}</b><span class="mu xs">${esc(V.when(x.time))}</span></div><span class="l1">${esc(x.subject)}</span><span class="l2">${esc(x.preview)}</span>
+        <div class="row wrap"><span class="pill p-m">${I('check', 11)}Respuesta lista</span>${V.orig('mail', x)}</div></div></div>`).join('')}</div>`
+        : `<div class="cd ok">${I('check', 20)}<div><b>Nadie espera respuesta</b><span>${m.unread ? `Tienes ${m.unread} sin leer, ninguno urgente` : 'Bandeja al día'}</span></div></div>`}
+      ${m.fyi.length ? `<div class="sec">Para que lo sepas</div><div class="cd list">${m.fyi.map(f => `<div class="li top-a" data-key="${esc(f.id || f.title)}"><span class="ico s" style="--c:${f.color}">${I(f.icon, 17)}</span><div class="t"><b class="w2">${esc(f.title)}</b><span class="l2">${esc(f.sub)}</span>${V.orig('mail', Object.assign({}, f, { id: f.id || f.title }))}</div></div>`).join('')}</div>` : ''}
+      ${m.ignorable ? `<p class="note">${m.ignorable} de publicidad y boletines que puedes ignorar</p>` : ''}
+      ${learned.length ? `<a class="cd tap row one" href="#/memoria"><span class="ico s" style="--c:var(--uni)">${I('spark', 17)}</span><div class="grow"><b>He aprendido ${learned.length} cosa${learned.length > 1 ? 's' : ''} de ti</b><span>${esc(learned[0].text)}</span></div><span class="ch">${I('chev', 15)}</span></a>` : ''}
       ${V.chatThread('mail')}
-      ${V.chatBar('mail', ['Resume lo de secretaría', 'Escribe a mi tutor para pedir tutoría', 'Busca el correo del cambio de aula'])}
+      ${V.chatBar('mail', tips)}
     </div>`;
   };
   A.openDraft = el => {
@@ -203,56 +168,57 @@
       UI.toast(sent ? 'Enviando desde tu Gmail…' : 'Enviado (demostración)'); V.learned(l); App.render();
     };
   };
-  A.archive = async () => { Store.update(s => (s.mail.ignorable = 0)); UI.toast('Archivados'); App.render(); };
-  A.askMail = el => G.Cloud.ask('mail', el.dataset.q);
-  A.askMailForm = el => { const q = el.querySelector('input').value.trim(); if (q) { G.Cloud.ask('mail', q); el.reset(); } };
 
   /* ---------------- UNIVERSIDAD ---------------- */
   let uniTab = 'tareas', uniSubj = 'all';
   A.uniTab = el => { uniTab = el.dataset.v; App.render(); };
-  A.uniSubj = el => { uniSubj = el.dataset.v; App.render(); };
+  A.uniSubj = el => { uniSubj = el.dataset.v; App.render(); window.scrollTo({ top: 0 }); };
+  A.uniFiles = () => { uniTab = 'material'; uniSubj = 'all'; if (location.hash === '#/uni') App.render(); else location.hash = '#/uni'; };
+  const due = t => { const u = C.urgency(t.due); return `<span class="pill ${u === 'late' || u === 'r' ? 'p-r' : u === 'a' ? 'p-a' : ''}">${u === 'late' ? 'Vencida' : esc(C.dueLabel(t.due))}</span>`; };
+  const taskCard = t => `<div class="cd tk" data-key="${esc(t.id)}" style="--c:${subj(t.subject).color}">
+      <div class="row"><span class="sj grow">${esc(subj(t.subject).name)}</span>${due(t)}</div><b class="tt">${esc(t.title)}</b>
+      ${t.format ? `<div class="mu sm">${esc(t.format)}</div>` : ''}${V.orig('task', t)}
+      ${t.status === 'working' ? `<div class="btn full work"><span class="spin"></span>La IA está con ella. Te aviso</div>` : t.status === 'review' ? `<a class="btn full pri" href="#/tarea/${esc(t.id)}">${I('check', 18)}Lista. Revisar y entregar</a>`
+        : `<div class="row two-b"><button class="btn pri" data-act="doTask" data-id="${esc(t.id)}">Hacerla con IA</button><button class="btn" data-act="tutorTask" data-id="${esc(t.id)}">Ayúdame yo</button></div>`}</div>`;
+  A.taskSheet = el => { const t = S().tasks.find(x => x.id === el.dataset.id); if (t) UI.sheet(taskCard(t)); };
+  A.tutorTask = el => { const t = S().tasks.find(x => x.id === el.dataset.id); if (!t) return; UI.close(); V.askChat('uni', `Quiero hacer yo la tarea «${t.title}» de ${subj(t.subject).name}. Explícame qué piden, hazme un esquema por pasos y dime qué archivos de clase me sirven. No me la hagas entera.`); };
   V.uni = () => {
     const s = S();
-    if (!s.demo && !s.connections.canvas) return `<div class="view"><div class="top"><div><div class="lt">Universidad</div></div></div>${V.connectEmpty('canvas')}</div>`;
-    const f = x => uniSubj === 'all' || x.subject === uniSubj;
+    if (!s.demo && !s.connections.canvas) return `<div class="view">${V.head('', 'Universidad')}${V.connectEmpty('canvas')}</div>`;
+    if (uniSubj !== 'all' && !s.subjects.some(x => x.id === uniSubj)) uniSubj = 'all';
+    const f = x => uniSubj === 'all' || x.subject === uniSubj, name = uniSubj === 'all' ? '' : subj(uniSubj).name;
     const tasks = s.tasks.filter(t => t.status !== 'sent' && f(t)).sort((a, b) => new Date(a.due) - new Date(b.due));
-    const unread = s.messages.filter(m => m.unread).length;
-    const last = s.agents.uni.last ? 'Canvas · ' + C.relDay(s.agents.uni.last).toLowerCase() + ' ' + C.hhmm(s.agents.uni.last) : 'Canvas · sin revisar';
+    const unread = s.messages.filter(m => m.unread).length, nTask = s.tasks.filter(t => t.status !== 'sent').length;
     let body = '';
     if (uniTab === 'tareas') {
-      const [ft, ...rest] = tasks;
-      body = ft ? `<div class="cd" style="margin-top:16px;padding:18px;background:linear-gradient(160deg,#211d38,#16161b 70%);border-color:rgba(139,123,255,.3)">
-          <div class="row" style="justify-content:space-between"><span class="pill" style="background:color-mix(in srgb,${subj(ft.subject).color} 18%,transparent);color:${subj(ft.subject).color}">${esc(subj(ft.subject).name)}</span><span class="pill ${C.urgency(ft.due) ? 'p-' + (C.urgency(ft.due) === 'late' ? 'r' : C.urgency(ft.due)) : ''}">${I('clock', 12)}${esc(C.dueLabel(ft.due))}</span></div>
-          <b style="display:block;font:700 21px/1.25 var(--fd);letter-spacing:-.4px;margin:14px 0 6px">${esc(ft.title)}</b>
-          <div class="mu" style="font-size:13.5px">${esc(ft.format)}</div>${V.orig('task', ft)}
-          ${ft.tags.length ? `<div class="row" style="gap:6px;margin-top:14px;flex-wrap:wrap">${ft.tags.map(t => `<span class="pill">${esc(t)}</span>`).join('')}</div>` : ''}
-          ${ft.status === 'working' ? `<div class="btn full" style="margin-top:14px;background:rgba(139,123,255,.18);color:#c9c0ff"><span class="pulse" style="--c:#8b7bff"></span>La IA está haciendo la tarea · te aviso</div>` : ft.status === 'review' ? `<a class="btn full" style="margin-top:14px;background:var(--fin);color:#05210f" href="#/tarea/${ft.id}">${I('check', 18)}Hecha · ver revisión y nota</a>`
-            : `<button class="btn full ai-g" style="margin-top:14px" data-act="doTask" data-id="${ft.id}">${I('spark', 17)}Hacer la tarea con IA</button><div class="mu xs" style="text-align:center;margin-top:9px">Te la enseño con nota estimada antes de entregarla</div>`}
-        </div>
-        ${rest.length ? `<div class="cd list" style="margin-top:12px">${rest.map(t => `<div class="li tap" data-act="${t.status === 'review' ? '' : 'doTask'}" data-go="${t.status === 'review' ? '#/tarea/' + t.id : ''}" data-id="${t.id}"><span class="ico" style="--c:${subj(t.subject).color}">${I(t.icon || 'doc', 18)}</span><div class="t"><b>${esc(t.title)}</b><span>${esc(subj(t.subject).name)} · ${esc((t.format || '').split('·')[0])}</span>${V.orig('task', t)}</div><span class="pill ${C.urgency(t.due) === 'a' ? 'p-a' : C.urgency(t.due) === 'r' ? 'p-r' : ''}">${esc(C.relDay(t.due))}</span></div>`).join('')}</div>` : ''}`
-        : `<div class="cd empty" style="margin-top:16px">${I('check', 28)}<b>Sin tareas pendientes</b>Cuando aparezca una en Canvas, la verás aquí.</div>`;
+      body = tasks.length ? tasks.map(taskCard).join('') : `<div class="cd ok">${I('check', 20)}<div><b>${name ? 'Nada pendiente aquí' : 'Todo entregado'}</b><span>Cuando un profesor ponga una tarea, saldrá aquí</span></div></div>`;
+      const exam = V.upcoming().find(e => e.type === 'exam');
+      if (exam) body += `<a class="cd tap row one" href="#/estudio"><span class="ico s" style="--c:var(--cal)">${I('cards', 17)}</span><div class="grow"><b>${esc(exam.title)}</b><span>${esc(C.daysBetween(new Date(), exam.start) === 0 ? 'Es hoy' : 'Quedan ' + C.daysBetween(new Date(), exam.start) + ' días')}</span></div><span class="ch">${I('chev', 15)}</span></a>`;
       const sent = s.tasks.filter(t => t.status === 'sent' && f(t) && t.result);
-      if (sent.length) body += `<div class="sec">Entregadas<span>Pon la nota real y afino la estimación</span></div><div class="cd list">${sent.map(t => `<div class="li"><span class="ico s" style="--c:${subj(t.subject).color}">${I('check', 16)}</span><div class="t"><b>${esc(t.title)}</b><span>Estimada ${String(t.result.grade).replace('.', ',')}${t.real != null ? ' · real ' + String(t.real).replace('.', ',') : ''}</span></div>${t.real != null ? `<span class="pill ${t.real >= t.result.grade ? 'p-g' : 'p-a'}">${t.real >= t.result.grade ? '+' : ''}${String(Math.round((t.real - t.result.grade) * 10) / 10).replace('.', ',')}</span>` : `<button class="pill p-v" data-act="realGrade" data-id="${t.id}">Nota real</button>`}</div>`).join('')}</div>`;
-      body += `<a class="cd tap row" style="margin-top:12px;padding:13px 14px" href="#/estudio"><span class="ico" style="--c:#5ac8fa">${I('cards', 18)}</span><div class="grow"><b style="font:600 15px var(--f)">Plan de estudio</b><div class="mu sm">Tarjetas, test y bloques según tus exámenes</div></div>${I('chev', 16)}</a>`;
-    } else if (uniTab === 'material') {
-      const mats = s.materials.filter(f);
-      body = `<div class="cd list" style="margin-top:16px">${mats.map(m => `<div class="li"><span class="ico" style="--c:${subj(m.subject).color}">${I('doc', 18)}</span><div class="t"><b>${esc(m.title)}</b><span>${esc(subj(m.subject).name)} · ${esc(m.kind)} · ${m.pages} págs${m.isNew ? ' · nuevo' : ''}</span></div>${m.notes ? `<a class="pill p-g" href="#/apuntes/${m.id}">Ver apuntes</a>` : m.working ? '<span class="pill p-v">Creando…</span>' : `<button class="pill p-v" data-act="makeNotes" data-id="${m.id}">${I('spark', 11)}Crear apuntes</button>`}</div>`).join('') || '<div class="empty">Sin material</div>'}</div>`;
-    } else {
+      if (sent.length) body += `<div class="sec">Entregadas</div><div class="cd list">${sent.map(t => `<div class="li tap" data-go="#/tarea/${esc(t.id)}"><i class="vbar" style="background:${subj(t.subject).color}"></i><div class="t"><b>${esc(t.title)}</b><span>Estimada ${String(t.result.grade).replace('.', ',')}${t.real != null ? ' · real ' + String(t.real).replace('.', ',') : ''}</span></div>${t.real != null ? `<span class="pill ${t.real >= t.result.grade ? 'p-g' : 'p-a'}">${t.real >= t.result.grade ? '+' : ''}${String(Math.round((t.real - t.result.grade) * 10) / 10).replace('.', ',')}</span>` : `<button class="pill p-v" data-act="realGrade" data-id="${esc(t.id)}">Poner nota</button>`}</div>`).join('')}</div>`;
+    } else if (uniTab === 'material') body = V.files(uniSubj);
+    else {
       const msgs = s.messages.filter(f);
-      body = `<div class="cd list" style="margin-top:16px">${msgs.map(m => `<div class="li tap" style="align-items:flex-start" data-act="replyMsg" data-id="${m.id}"><span class="ico" style="--c:${subj(m.subject).color}">${I('user', 18)}</span><div class="t"><div class="row" style="justify-content:space-between"><b>${esc(m.from)}</b><span class="mu xs">${esc(m.time)}</span></div><span style="white-space:normal;color:#d1d1d6;font-size:14px">${esc(m.text)}</span>${m.unread ? '<span class="pill p-v" style="margin-top:6px">Sin responder</span>' : ''}${V.orig('msg', m)}</div></div>`).join('') || '<div class="empty">Sin mensajes</div>'}</div>`;
+      body = msgs.length ? `<div class="cd list">${msgs.map(m => `<div class="li top-a" data-key="${esc(m.id)}"><i class="vbar" style="background:${subj(m.subject).color}"></i><div class="t"><div class="row"><b class="grow">${esc(m.from)}</b><span class="mu xs">${esc(V.when(m.time))}</span></div>${m.subject && uniSubj === 'all' ? `<span class="l1">${esc(subj(m.subject).name)}</span>` : ''}<span class="l3">${esc(m.text)}</span><div class="row wrap">${V.orig('msg', m)}${m.conversationId ? `<button class="orig-t" data-act="replyMsg" data-id="${esc(m.id)}">${I('send', 13)}Responder</button>` : ''}</div></div></div>`).join('')}</div>`
+        : `<div class="cd empty">${I('mail', 26)}<b>Sin mensajes</b>Aquí salen los avisos y mensajes de tus profesores.</div>`;
     }
-    return `<div class="view" style="padding-bottom:calc(var(--sbm) + 250px)">
-      <div class="top"><div><div class="kick"><span class="dot" style="background:${s.agents.uni.on ? 'var(--fin)' : '#55555c'}"></span>${esc(last)}</div><div class="lt">Universidad</div></div><button class="circ" style="color:var(--uni)${s.agents.uni.on ? ';background:rgba(139,123,255,.2)' : ''}" data-act="agent" data-k="uni" aria-label="Agente">${I('power', 18)}</button></div>
-      <div class="seg" style="margin-top:16px">${[['tareas', 'Tareas'], ['material', 'Material'], ['mensajes', 'Mensajes' + (unread ? ` <b style="color:var(--uni)">${unread}</b>` : '')]].map(([v, t]) => `<button class="${uniTab === v ? 'on' : ''}" data-act="uniTab" data-v="${v}">${t}</button>`).join('')}</div>
-      <div class="chips" style="margin-top:14px"><button class="chip ${uniSubj === 'all' ? 'on' : ''}" data-act="uniSubj" data-v="all">Todas</button>${s.subjects.map(x => `<button class="chip ${uniSubj === x.id ? 'on' : ''}" data-act="uniSubj" data-v="${x.id}"><span class="dot" style="background:${x.color}"></span>${esc(x.name)}</button>`).join('')}</div>
-      ${body}
+    const rec = s.materials.find(m => m.isNew && f(m)) || s.materials.find(f);
+    const tips = [tasks[0] ? `¿Qué me piden en «${tasks[0].title}»?` : '¿Qué tengo que entregar?', rec && `Resúmeme «${rec.title.replace(/\.\w+$/, '')}»`, `Hazme 5 preguntas de examen${name ? ' de ' + name : ''}`].filter(Boolean);
+    return `<div class="view chatty">
+      ${V.head(V.fresh('uni'), 'Universidad', V.refresh('uni'))}
+      <div class="seg">${[['tareas', 'Tareas', nTask], ['material', 'Archivos', 0], ['mensajes', 'Avisos', unread]].map(([v, t, n]) => `<button class="${uniTab === v ? 'on' : ''}" data-act="uniTab" data-v="${v}" aria-pressed="${uniTab === v}">${t}${n ? `<i>${n}</i>` : ''}</button>`).join('')}</div>
+      ${s.subjects.length ? `<div class="chips"><button class="chip ${uniSubj === 'all' ? 'on' : ''}" data-act="uniSubj" data-v="all">Todas</button>${s.subjects.map(x => { const j = subj(x.id); return `<button class="chip ${uniSubj === x.id ? 'on' : ''}" data-act="uniSubj" data-v="${esc(x.id)}"><span class="dot" style="background:${j.color}"></span><span class="nm">${esc(j.name)}</span></button>`; }).join('')}</div>` : ''}
+      <div class="stack">${body}</div>
       ${V.chatThread('uni')}
-      ${V.chatBar('uni', ['¿Qué tengo que entregar esta semana?', 'Explícame el último tema de Ética', 'Hazme un esquema en Word del tema 3'])}</div>`;
+      ${V.chatBar('uni', tips)}</div>`;
   };
   A.doTask = async el => {
     const id = el.dataset.id, t = S().tasks.find(x => x.id === id); if (!t) return;
-    if (t.status === 'working') return UI.toast('Ya la está haciendo. Te aviso al terminar', 'spark', 'var(--uni)');
-    const mode = await G.Cloud.run('task', { name: 'Tarea', color: 'var(--uni)', steps: ['Leyendo el enunciado y la rúbrica', 'Buscando en tus apuntes y el temario', 'Redactando el trabajo', 'Un segundo revisor lo corrige', 'Preparando el PDF'] }, { task: id, courseId: t.courseId, assignmentId: t.assignmentId }, t.title);
+    if (t.status === 'working') return UI.toast('Ya está con ella. Te aviso al terminar', 'clock', 'var(--uni)');
+    UI.close();
+    if (!(await UI.confirmSheet({ icon: 'spark', color: 'var(--uni)', title: '¿Que la haga la IA?', sub: t.title, note: 'Leerá los archivos de la asignatura. No se entrega nada hasta que tú lo confirmes.', ok: 'Sí, que la haga' }))) return;
+    await new Promise(r => setTimeout(r, 380));
+    const mode = await G.Cloud.run('task', { name: 'Tarea', wait: 'Leyendo el enunciado y los archivos. Tarda unos minutos', color: 'var(--uni)', steps: ['Leyendo el enunciado y la rúbrica', 'Buscando en tus apuntes y el temario', 'Redactando el trabajo', 'Un segundo revisor lo corrige', 'Preparando el PDF'] }, { task: id, courseId: t.courseId, assignmentId: t.assignmentId }, t.title);
     if (mode === 'queued') { Store.update(s => (s.tasks.find(k => k.id === id).status = 'working')); return App.render(); }
     Store.update(s => { const x = s.tasks.find(k => k.id === id); x.status = 'review';
       if (!x.result) x.result = { grade: 8.1, label: 'Notable', rubric: [['Contenido', 3.3, 4], ['Estructura', 2.4, 3], ['Presentación', 1.6, 2], ['Fuentes', .8, 1]],
@@ -260,8 +226,8 @@
     location.hash = '#/tarea/' + id;
   };
   A.makeNotes = async el => {
-    const id = el.dataset.id, m = S().materials.find(x => x.id === id);
-    const mode = await G.Cloud.run('notes', { name: 'Apuntes', color: 'var(--uni)', steps: ['Leyendo el documento entero', 'Sacando las ideas clave', 'Creando esquemas y ejemplos', 'Generando tarjetas y test'] }, { material: id, fileId: m.fileId, courseId: m.subject }, m.title);
+    const id = el.dataset.id, m = S().materials.find(x => x.id === id); if (!m) return;
+    const mode = await G.Cloud.run('notes', { name: 'Apuntes', wait: 'Leyendo el archivo entero para hacer los apuntes', color: 'var(--uni)', steps: ['Leyendo el documento entero', 'Sacando las ideas clave', 'Creando esquemas y ejemplos', 'Generando tarjetas y test'] }, { material: id, fileId: m.fileId, courseId: m.courseId || +m.subject }, m.title);
     if (mode === 'queued') { Store.update(s => (s.materials.find(x => x.id === id).working = true)); return App.render(); }
     Store.update(s => { s.materials.find(x => x.id === id).notes = true; });
     UI.toast('Apuntes creados'); App.render();
@@ -286,7 +252,7 @@
     const r = Object.assign({}, t.result, { grade: Learn.adjustGrade(S(), t.result.grade) }), bias = Learn.gradeBias(S()), pct = r.grade / 10, circ = 2 * Math.PI * 42;
     const okN = r.reqs.filter(q => q[2]).length;
     return `<div class="view sub" style="padding-bottom:calc(var(--sbm) + 110px)">${nav('Uni', '#/uni', 'Revisión')}
-      <div class="mu sm" style="margin:6px 4px 10px">${esc(subj(t.subject).name)} · ${esc(t.title)} · ${esc(C.dueLabel(t.due))}</div>
+      <div class="mu sm" style="margin:6px 4px 10px">${esc(subj(t.subject).name)}${t.status === 'sent' ? ' · entregada' : ' · ' + esc(C.dueLabel(t.due))}</div><h1 class="h2">${esc(t.title)}</h1>
       <div class="cd" style="padding:18px">
         <div class="row" style="gap:18px"><svg width="100" height="100" viewBox="0 0 100 100" class="svg"><defs><linearGradient id="gr" x1="0" x2="1"><stop offset="0" stop-color="#30d158"/><stop offset="1" stop-color="#7ff0c0"/></linearGradient></defs><circle cx="50" cy="50" r="42" fill="none" stroke="#2a2a31" stroke-width="9"/><circle cx="50" cy="50" r="42" fill="none" stroke="url(#gr)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(circ * pct).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="55" text-anchor="middle" font-size="27" font-weight="700" fill="#fff" font-family="-apple-system,Segoe UI">${String(r.grade).replace('.', ',')}</text><text x="50" y="72" text-anchor="middle" font-size="11" fill="#8e8e93" font-family="-apple-system,Segoe UI">de 10</text></svg>
         <div><div class="kick" style="font-size:11.5px">Nota estimada</div><b style="font:700 20px var(--fd)">${esc(r.label)}</b><p class="mu" style="font-size:12.5px;line-height:1.4;margin:4px 0 8px">${bias ? `Ajustada con tus notas reales (${bias > 0 ? '+' : ''}${String(bias).replace('.', ',')}).` : 'Un segundo revisor la corrige con la rúbrica de Canvas.'}</p><span class="pill p-a">No es la nota oficial</span></div></div>
@@ -297,10 +263,11 @@
       <div class="cd" style="padding:12px 14px">${V.orig('task', t)}</div>
       <div class="sec">Lo que ha hecho</div>
       <div class="cd" style="font-size:14.5px;line-height:1.5;color:#d1d1d6">${esc(r.done)}</div>
-      <div class="cd" style="margin-top:12px;padding:12px 14px"><div class="row tap" style="gap:13px" data-act="previewDoc" data-id="${t.id}">${V.kindBadge(r.file)}<div class="grow" style="min-width:0"><b style="font:600 15px var(--f);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.file.name)}</b><div class="mu sm">${esc(V.kindName(r.file))}${r.file.slides ? ` · ${r.file.slides} diapositivas` : r.file.pages ? ` · ${r.file.pages} páginas` : ''}${r.file.words ? ` · ${Number(r.file.words).toLocaleString('es-ES')} palabras` : ''}</div></div></div>
+      ${(t.result.sources || []).length ? `<div class="sec">Archivos que ha leído<span>${t.result.sources.length}</span></div><div class="cd list">${t.result.sources.map(x => `<div class="li tap" data-act="fileSheet" data-id="${esc(x.id)}"><span class="ico s" style="--c:var(--uni)">${I('doc', 16)}</span><div class="t"><b>${esc(x.title)}</b><span class="l2">${esc(x.use || '')}</span></div><span class="ch">${I('chev', 15)}</span></div>`).join('')}</div>` : ''}
+      <div class="sec">El documento</div>
+      <div class="cd" style="padding:12px 14px"><div class="row tap" style="gap:13px" data-act="previewDoc" data-id="${t.id}">${V.kindBadge(r.file)}<div class="grow" style="min-width:0"><b style="font:600 15px var(--f);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.file.name)}</b><div class="mu sm">${esc(V.kindName(r.file))}${r.file.slides ? ` · ${r.file.slides} diapositivas` : r.file.pages ? ` · ${r.file.pages} páginas` : ''}${r.file.words ? ` · ${Number(r.file.words).toLocaleString('es-ES')} palabras` : ''}</div></div></div>
         <div class="row" style="gap:8px;margin-top:12px"><button class="btn full" style="flex:1;height:44px;font-size:14.5px" data-act="previewDoc" data-id="${t.id}">${I('doc', 16)}Vista previa</button><button class="btn full" style="flex:1;height:44px;font-size:14.5px" data-act="openDoc" data-id="${t.id}">${I('share', 16)}Abrir en ${esc(V.kindName(r.file))}</button></div></div>
-      <div style="position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;padding:14px 16px calc(var(--sbm) + 16px);background:rgba(14,14,18,.86);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:.5px solid var(--hl);display:flex;gap:10px;z-index:30">
-        <button class="btn full" style="flex:1;font-size:15.5px" data-act="improveTask" data-id="${t.id}">Mejorar</button><button class="btn full ai-g" style="flex:1.6;font-size:15.5px" data-act="submitTask" data-id="${t.id}">${I('send', 17)}Revisar y entregar</button></div></div>`;
+      ${t.status === 'sent' ? '' : `<div class="dock"><button class="btn full" style="flex:1" data-act="improveTask" data-id="${t.id}">Mejorar</button><button class="btn full pri" style="flex:1.6" data-act="submitTask" data-id="${t.id}">Entregar en Canvas</button></div>`}</div>`;
   };
   A.previewDoc = async el => {
     const t = S().tasks.find(x => x.id === el.dataset.id);
@@ -379,23 +346,33 @@
   A.print = () => window.print();
 
   /* ---------------- PLAN DE ESTUDIO ---------------- */
+  A.planStudy = () => V.askChat('cal', 'Hazme un plan de estudio para mi próximo examen usando los huecos libres de mi agenda');
   V.estudio = () => {
     const s = S(), st = s.study;
     const exam = s.events.filter(e => e.type === 'exam' && new Date(e.start) > new Date()).sort((a, b) => new Date(a.start) - new Date(b.start))[0];
-    if (!exam) return `<div class="view sub">${nav('Uni', '#/uni', 'Plan de estudio')}<div class="cd empty" style="margin-top:12px">${I('cal', 28)}<b>Sin exámenes a la vista</b>Añade un examen en la agenda (o díselo por voz) y te preparo el plan.</div></div>`;
+    if (!st.topics.length) {
+      const exs = V.upcoming().filter(e => e.type === 'exam'), bl = V.upcoming().filter(e => e.type === 'study').slice(0, 5), now = new Date();
+      return `<div class="view sub">${nav('Uni', '#/uni', 'Estudio')}
+        ${exs.length ? `<div class="sec">Exámenes</div><div class="cd list">${exs.map(e => { const n = C.daysBetween(now, e.start); return `<div class="li tap" data-act="evDetail" data-id="${esc(e.id)}"><span class="day"><small>${n === 0 ? 'hoy' : 'días'}</small><b>${n === 0 ? '!' : n}</b></span><div class="t"><b class="w2">${esc(e.title)}</b><span>${esc(C.dayMonth(e.start))} · ${esc(V.evTime(e))}</span></div></div>`; }).join('')}</div>`
+          : `<div class="cd empty">${I('cal', 28)}<b>Sin exámenes a la vista</b>Cuando tengas uno en la agenda, saldrá aquí con la cuenta atrás.</div>`}
+        ${bl.length ? `<div class="sec">Tus ratos de estudio</div><div class="cd list">${bl.map(e => `<div class="li tap" data-act="evDetail" data-id="${esc(e.id)}"><i class="vbar" style="background:${V.evColor(e)}"></i><div class="t"><b>${esc(e.title)}</b><span>${esc(C.relDay(e.start))} · ${esc(V.evTime(e))}</span></div></div>`).join('')}</div>` : ''}
+        <div class="sec">Repasar</div><div class="cd list">
+          <a class="li tap" href="#/tarjetas"><span class="ico s" style="--c:var(--uni)">${I('cards', 17)}</span><div class="t"><b>Tarjetas</b><span>${s.cards.length ? s.cards.length + ' para repasar' : 'Se crean solas al hacer apuntes de un archivo'}</span></div><span class="ch">${I('chev', 15)}</span></a>
+          <button class="li tap" data-act="planStudy"><span class="ico s" style="--c:var(--cal)">${I('cal', 17)}</span><span class="t"><b>Hazme un plan de estudio</b><span>Mira tus huecos y propone los días</span></span><span class="ch">${I('chev', 15)}</span></button></div></div>`;
+    }
+    if (!exam) return `<div class="view sub">${nav('Uni', '#/uni', 'Estudio')}<div class="cd empty">${I('cal', 28)}<b>Sin exámenes a la vista</b>Añade uno en la agenda y te preparo el plan.</div></div>`;
     const ok = st.topics.filter(t => t === 'ok').length, pct = st.topics.length ? Math.round((ok + st.topics.filter(t => t === 'weak').length * .4) / st.topics.length * 100) : 0;
     const col = { ok: '#30d158', weak: '#ffb340', new: '#3a3a42' };
     const mins = st.today.reduce((a, x) => a + (+(x.sub.match(/(\d+) min/) || [0, 0])[1]), 0);
     return `<div class="view sub">${nav('Uni', '#/uni', 'Plan de estudio')}
-      <div class="cd" style="margin-top:8px;padding:18px;background:linear-gradient(150deg,#1b2b3a,#16161b 70%);border-color:rgba(90,200,250,.3)">
+      <div class="cd" style="margin-top:8px;padding:18px;">
         <div class="row" style="justify-content:space-between"><span class="pill" style="background:rgba(90,200,250,.16);color:#7fd6ff">${esc(exam.title.replace(/^Examen de /, ''))} · ${esc(C.dayMonth(exam.start))}</span><span class="mu sm">${C.daysBetween(new Date(), exam.start)} días</span></div>
         <div class="row" style="align-items:flex-end;margin:14px 0 8px"><b style="font:700 40px/1 var(--fd);letter-spacing:-1.4px">${pct} %</b><span class="mu" style="font-size:13.5px;padding-bottom:5px">preparado · ${pct >= 60 ? 'vas bien' : 'hay que apretar'}</span></div>
-        <div class="bar" style="height:8px"><i style="width:${pct}%;background:linear-gradient(90deg,#5ac8fa,#30d158)"></i></div>
+        <div class="bar" style="height:8px"><i style="width:${pct}%;background:var(--fin)"></i></div>
         <div class="row" style="gap:4px;margin-top:14px">${st.topics.map((t, i) => `<div style="flex:1;text-align:center"><div style="height:26px;border-radius:7px;background:${col[t]}"></div><span class="xs mu">T${i + 1}</span></div>`).join('')}</div>
         <div class="mu xs" style="margin-top:8px">Verde: dominado · ámbar: flojo · gris: sin ver</div></div>
       <div class="sec">Hoy · ${Math.floor(mins / 60)} h ${mins % 60} min<span>${st.today.length} sesiones</span></div>
       <div style="display:grid;gap:10px">${st.today.map((x, i) => `<a class="cd tap row" style="padding:13px 14px;gap:12px" href="${x.go}"><span class="ico" style="--c:${x.color}">${I(x.icon, 18)}</span><div class="grow"><b style="font:600 14.5px var(--f)">${esc(x.title)}</b><div class="mu xs" style="font-size:12.5px">${esc(x.sub)}</div></div>${i === 0 ? '<span class="btn w sm">Empezar</span>' : `<span class="pill">${esc(x.time)}</span>`}</a>`).join('')}</div>
-      <div class="cd row" style="margin-top:12px;padding:13px 14px;gap:12px"><span class="ico" style="--c:var(--uni)">${I('spark', 18)}</span><div class="grow" style="font-size:13.5px;line-height:1.4"><b>Consejo:</b> los temas 5 y 7 te cuestan más. Hoy tienes más tarjetas de esos temas.</div></div>
     </div>`;
   };
 
@@ -406,7 +383,7 @@
     if (!cards.length) return `<div class="view sub">${nav('', '#/estudio', 'Tarjetas')}<div class="cd empty" style="margin-top:12px">${I('cards', 28)}<b>Aún no hay tarjetas</b>Se crean solas al hacer apuntes de un tema.</div></div>`;
     if (ci >= cards.length) return `<div class="view sub">${nav('', '#/estudio', 'Tarjetas')}<div class="cd empty" style="margin-top:20px;padding:40px 20px"><div style="font:700 48px var(--fd);color:var(--fin)">${score.ok}/${cards.length}</div><b>Sesión terminada</b>Las que fallaste volverán antes. ¡Buen trabajo!<div style="margin-top:20px"><button class="btn w" data-act="cardsAgain">Repetir</button> <a class="btn" href="#/estudio">Volver al plan</a></div></div></div>`;
     const c = cards[ci];
-    return `<div class="view sub">${nav('', '#/estudio', 'Tarjetas · Tema 7', `<span class="mu" style="font:500 15px var(--f)">${ci + 1} / ${cards.length}</span>`)}
+    return `<div class="view sub">${nav('', '#/estudio', 'Tarjetas', `<span class="mu" style="font:500 15px var(--f)">${ci + 1} / ${cards.length}</span>`)}
       <div class="bar" style="margin:6px 4px 0"><i style="width:${ci / cards.length * 100}%;background:var(--uni)"></i></div>
       <div class="flash" data-act="flip"><div class="back1"></div><div class="back2"></div><div class="front">
         <span class="pill p-v" style="align-self:flex-start">Pregunta</span>

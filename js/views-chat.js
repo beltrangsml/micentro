@@ -4,7 +4,7 @@
   'use strict';
   const { I, esc } = UI, C = Core, V = G.Views, A = G.Act;
   const S = () => Store.s;
-  const SEC = { mail: { agent: 'correo', color: 'var(--mail)', name: 'Correo' }, uni: { agent: 'uni', color: 'var(--uni)', name: 'Uni' }, cal: { agent: 'agenda', color: 'var(--cal)', name: 'Agenda' } };
+  const SEC = { mail: { busy: 'Mirando tu correo…', agent: 'correo', color: 'var(--mail)', name: 'Correo' }, uni: { busy: 'Leyendo tus archivos…', agent: 'uni', color: 'var(--uni)', name: 'Uni' }, cal: { busy: 'Mirando tu agenda…', agent: 'agenda', color: 'var(--cal)', name: 'Agenda' } };
   const att = { mail: [], uni: [], cal: [] };   // adjuntos elegidos y aún no enviados (solo en memoria)
   const MAX = 15 * 1024 * 1024;
 
@@ -21,7 +21,7 @@
     const fr = sh.querySelector('iframe');
     const o = sh.querySelector('[data-k=open]'); if (o) o.onclick = () => V.openFile(f);
     if (!G.Cloud.ready()) { fr.srcdoc = '<body style="font:15px -apple-system;padding:20px;color:#555">En modo demostración no hay documento real.</body>'; return; }
-    try { fr.srcdoc = await G.Cloud.file(previewPath(f)) || '<body style="font:15px -apple-system;padding:20px;color:#555">Esta entrega no tiene vista previa. Usa «Abrir» para verla en su app.</body>'; }
+    try { const h = await G.Cloud.file(previewPath(f)); fr.srcdoc = h ? V.safeDoc(h) : '<body style="font:15px -apple-system;padding:20px;color:#555">Esta entrega no tiene vista previa. Usa «Abrir» para verla en su app.</body>'; }
     catch (e) { UI.toast('No pude abrir la vista previa', 'x', 'var(--red)'); }
   };
   /* el archivo real: el iPhone lo abre en Word/PowerPoint/Excel/Archivos con el menú de compartir */
@@ -40,6 +40,16 @@
   /* ---------- chat ---------- */
   const findMsg = (sec, id) => ((S().chats || {})[sec] || []).find(m => m.ai && m.id === id);
   const fileIcon = f => /^image\//.test(f.type) ? 'map' : 'doc';
+  let openBar = false;   // las sugerencias solo salen al ir a escribir
+  document.addEventListener('focusin', e => { const b = e.target.closest && e.target.closest('.chatbar'); if (b && e.target.name === 'q') { openBar = true; b.classList.add('open'); } });
+  document.addEventListener('focusout', e => { if (e.target.name === 'q') setTimeout(() => { if (document.activeElement && document.activeElement.name === 'q') return; openBar = false; document.querySelectorAll('.chatbar').forEach(b => b.classList.remove('open')); }, 220); });
+  /* preguntar desde otra pantalla */
+  const focusChat = (sec, text) => setTimeout(() => { const f = document.querySelector(`form[data-act=chatSend][data-s="${sec}"] [name=q]`); if (!f) return; if (text) f.value = text; f.focus(); grow(f); }, 60);
+  V.askChat = (sec, text) => { const h = { mail: '#/correo', uni: '#/uni', cal: '#/agenda' }[sec]; if (location.hash !== h) location.hash = h; focusChat(sec, text); };
+  V.askAbout = m => { if (!att.uni.some(f => f.mat === m.id)) att.uni.push({ mat: m.id, name: m.title, type: '', thumb: '' }); if (location.hash === '#/uni') App.render(); else location.hash = '#/uni'; focusChat('uni', ''); };
+  const grow = t => { t.style.height = 'auto'; t.style.height = Math.min(120, t.scrollHeight) + 'px'; };
+  document.addEventListener('input', e => { if (e.target.name === 'q' && e.target.nodeName === 'TEXTAREA') grow(e.target); });
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.name === 'q' && matchMedia('(hover:hover)').matches) { e.preventDefault(); e.target.form.requestSubmit(); } });
   const bubbleFiles = fs => fs && fs.length ? `<div class="chf">${fs.map(f => f.thumb ? `<img src="${f.thumb}" alt="${esc(f.name)}">` : `<span class="pill">${I(fileIcon(f), 12)}${esc(f.name)}</span>`).join('')}</div>` : '';
   V.chatThread = sec => {
     const c = (S().chats || {})[sec] || [], pend = (S().pending || []).filter(p => p.chat === sec);
@@ -53,17 +63,17 @@
             ${m.det ? `<a class="pill p-a" href="#/agenda">${I('cal', 11)}${m.det} fecha${m.det > 1 ? 's' : ''} para revisar en Agenda</a>` : ''}
             <span class="mu xs">${esc(C.hhmm(m.at))}</span></div></div>`
         : `<div class="msg me"><div>${m.text ? `<p>${esc(m.text).replace(/\n/g, '<br>')}</p>` : ''}${bubbleFiles(m.files)}<span class="mu xs">${esc(C.hhmm(m.at))}</span></div></div>`).join('')}
-        ${pend.map(() => `<div class="msg ai"><span class="aib ai-g">${I('spark', 13)}</span><div><p class="row" style="gap:8px"><span class="pulse" style="--c:#8b7bff"></span>Pensando en la nube…</p></div></div>`).join('')}</div>`;
+        ${pend.map(() => `<div class="msg ai"><span class="aib ai-g">${I('spark', 13)}</span><div><p class="row"><span class="spin"></span>${cfg.busy}</p></div></div>`).join('')}</div>`;
   };
   V.chatBar = (sec, chips) => {
     const a = att[sec], cfg = SEC[sec];
-    return `<div class="chatbar">
+    return `<div class="chatbar${openBar ? ' open' : ''}">
       ${a.length ? `<div class="chips cha">${a.map((f, i) => `<span class="chip on">${f.thumb ? `<img src="${f.thumb}" alt="">` : I(fileIcon(f), 13)}${esc(f.name.length > 18 ? f.name.slice(0, 16) + '…' : f.name)}<button data-act="chatUnattach" data-s="${sec}" data-i="${i}" aria-label="Quitar">${I('x', 12)}</button></span>`).join('')}</div>`
-        : `<div class="chips" style="margin:0 0 10px;padding:0">${chips.map(q => `<button class="chip" data-act="chatChip" data-s="${sec}" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}
-      <form class="row" style="gap:8px" data-act="chatSend" data-s="${sec}">
-        <button type="button" class="circ" style="width:46px;height:46px;flex:none" data-act="chatAttach" data-s="${sec}" aria-label="Adjuntar foto o archivo">${I('plus', 20)}</button>
-        <input name="q" placeholder="Pregunta o pide algo a la IA…" autocomplete="off" style="flex:1;min-width:0;height:46px;border-radius:23px;background:var(--s2);border:.5px solid var(--hl);padding:0 18px;font-size:16px;outline:none">
-        <button class="ai-g" style="width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none" aria-label="Enviar">${I('up', 20, 2.2)}</button></form></div>`;
+        : `<div class="chips tips">${chips.map(q => `<button class="chip" data-act="chatChip" data-s="${sec}" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}
+      <form data-act="chatSend" data-s="${sec}">
+        <button type="button" class="cb-a" data-act="chatAttach" data-s="${sec}" aria-label="Adjuntar foto o archivo">${I('plus', 20)}</button>
+        <textarea name="q" rows="1" placeholder="${{ mail: 'Pregunta por tu correo', uni: 'Pregunta por tus clases', cal: 'Pregunta o apunta algo' }[sec]}" autocomplete="off" aria-label="Mensaje para la IA"></textarea>
+        <button class="cb-s" aria-label="Enviar">${I('up', 20, 2.2)}</button></form></div>`;
   };
 
   /* miniatura pequeña (se guarda en el chat) y foto reducida para subir */
@@ -90,28 +100,28 @@
     inp.click();
   };
   A.chatUnattach = el => { att[el.dataset.s].splice(+el.dataset.i, 1); App.render(); };
-  A.chatChip = el => { const f = document.querySelector(`form[data-act=chatSend][data-s="${el.dataset.s}"] input`); if (f) { f.value = el.dataset.q; f.focus(); } };
+  A.chatChip = el => { const f = document.querySelector(`form[data-act=chatSend][data-s="${el.dataset.s}"] [name=q]`); if (f) { f.value = el.dataset.q; f.focus(); grow(f); } };
   A.chatClear = async el => { if (await UI.confirmSheet({ icon: 'x', color: 'var(--g)', title: '¿Borrar la conversación?', sub: 'Solo se borra de este iPhone', ok: 'Borrar', danger: true })) { Store.update(s => { (s.chats = s.chats || {})[el.dataset.s] = []; }); App.render(); } };
   let sending = false;
   A.chatSend = async form => {
-    const sec = form.dataset.s, q = form.querySelector('input').value.trim(), files = att[sec].slice();
+    const sec = form.dataset.s, q = form.querySelector('[name=q]').value.trim(), files = att[sec].slice();
     if ((!q && !files.length) || sending) return;
     sending = true;
     const at = new Date().toISOString();
     Store.update(s => { const c = (s.chats = s.chats || {})[sec] = (s.chats[sec] || []); c.push({ me: true, text: q, files: files.map(f => ({ name: f.name, type: f.type, thumb: f.thumb })), at }); });
-    att[sec] = []; form.reset(); App.render();
+    att[sec] = []; form.reset(); form.querySelector('[name=q]').style.height = ''; App.render();
     try {
       if (!G.Cloud.ready()) {
         await new Promise(r => setTimeout(r, 900));
         Store.update(s => s.chats[sec].push({ ai: true, id: 'demo' + Date.now(), text: 'Estás en modo demostración. Con la nube conectada leo tu ' + (sec === 'mail' ? 'Gmail' : sec === 'uni' ? 'Canvas' : 'calendario') + (files.length ? ' y los archivos que me mandes' : '') + ' y te respondo aquí.', ok: true, at: new Date().toISOString() }));
       } else {
-        const up = [];
-        if (files.length) UI.toast(`Subiendo ${files.length} archivo${files.length > 1 ? 's' : ''}…`, 'up', 'var(--uni)');
-        for (const f of files) up.push({ path: await G.Cloud.upload(f.file), name: f.name, type: f.type });
-        await G.Cloud.request(SEC[sec].agent, { chat: sec, pregunta: q || 'Mira lo que te adjunto', files: up, label: (q || files.map(f => f.name).join(', ')).slice(0, 80) });
+        const up = [], mats = files.filter(f => f.mat).map(f => f.mat), local = files.filter(f => !f.mat);
+        if (local.length) UI.toast(`Subiendo ${local.length} archivo${local.length > 1 ? 's' : ''}…`, 'up', 'var(--uni)');
+        for (const f of local) up.push({ path: await G.Cloud.upload(f.file), name: f.name, type: f.type });
+        await G.Cloud.request(SEC[sec].agent, { chat: sec, pregunta: q || (mats.length ? 'Resúmeme este archivo' : 'Mira lo que te adjunto'), files: up, materials: mats, label: (q || files.map(f => f.name).join(', ')).slice(0, 80) });
       }
     } catch (e) {
-      Store.update(s => s.chats[sec].push({ ai: true, id: 'err' + Date.now(), text: e.status === 401 ? 'Tu token de GitHub no vale. Revísalo en Ajustes → Nube.' : 'No he podido enviarlo a la nube. Prueba otra vez en un rato.', ok: false, at: new Date().toISOString() }));
+      Store.update(s => s.chats[sec].push({ ai: true, id: 'err' + Date.now(), text: e && e.status === 401 ? 'Tu token de GitHub no vale. Revísalo en Ajustes → Nube.' : 'No he podido enviarlo a la nube. Prueba otra vez en un rato.', ok: false, at: new Date().toISOString() }));
     }
     sending = false; App.render();
     setTimeout(() => { const t = document.getElementById('chat-' + sec); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120);

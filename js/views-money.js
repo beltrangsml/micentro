@@ -17,12 +17,13 @@
       d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`; }
     const up = hist[hist.length - 1] >= hist[0], c = up ? '#30d158' : '#ff6b57', c2 = up ? '#7ff0c0' : '#ffb340', l = pts[pts.length - 1];
     return `<div data-scrub='${JSON.stringify(hist)}' style="position:relative;touch-action:pan-y"><div class="scrub-tip" style="opacity:0"></div>
-      <svg viewBox="0 0 ${W} ${H + 8}" style="width:100%;display:block;overflow:visible" class="svg"><defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".38"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient><linearGradient id="fs" x1="0" x2="1"><stop offset="0" stop-color="${c}" stop-opacity=".5"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
+      <svg viewBox="0 0 ${W} ${H + 8}" style="width:100%;display:block;overflow:visible" class="svg"><defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".22"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient><linearGradient id="fs" x1="0" x2="1"><stop offset="0" stop-color="${c}" stop-opacity=".5"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
       ${[.25, .5, .75].map(y => `<line x1="0" x2="${W}" y1="${(H * y).toFixed(0)}" y2="${(H * y).toFixed(0)}" stroke="#fff" stroke-opacity=".05" stroke-dasharray="2 5"/>`).join('')}
-      <path d="${d} L${W} ${H + 8} L0 ${H + 8}Z" fill="url(#fg)"/><path d="${d}" fill="none" stroke="url(#fs)" stroke-width="3" stroke-linecap="round" style="filter:drop-shadow(0 4px 10px ${c}66)"/>
+      <path d="${d} L${W} ${H + 8} L0 ${H + 8}Z" fill="url(#fg)"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round"/>
       <line class="sx" x1="0" x2="0" y1="0" y2="${H + 8}" stroke="#fff" stroke-opacity="0" stroke-width="1"/><circle class="sd" cx="${l[0]}" cy="${l[1].toFixed(1)}" r="5.5" fill="${c2}" stroke="#101014" stroke-width="3"/></svg></div>`;
   }
   V.initScrub = () => document.querySelectorAll('[data-scrub]').forEach(box => {
+    if (box.__s === box.dataset.scrub) return; const again = '__s' in box; box.__s = box.dataset.scrub; if (again) { const n = box.cloneNode(true); n.__s = box.__s; box.replaceWith(n); box = n; }
     const h = JSON.parse(box.dataset.scrub), svg = box.querySelector('svg'), tip = box.querySelector('.scrub-tip'), dot = svg.querySelector('.sd'), ln = svg.querySelector('.sx');
     const min = Math.min(...h), max = Math.max(...h), W = 330, H = 110, pad = 12, last = [dot.getAttribute('cx'), dot.getAttribute('cy')];
     const move = e => { const r = svg.getBoundingClientRect(), x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), i = Math.round(x * (h.length - 1));
@@ -41,21 +42,14 @@
     const subsTotal = m.subs.reduce((a, x) => a + x.amount, 0);
     const nextSub = [...m.subs].sort((a, b) => C.nextCharge(a.day) - C.nextCharge(b.day))[0];
     const budget = m.budgets.reduce((a, b) => a + b.limit, 0), spent = m.budgets.reduce((a, b) => a + b.spent, 0);
-    const bankOk = true;  /* Dinero es manual: el saldo lo pones tú */
     const [e, c] = C.money(m.balance).split(',');
     return `<div class="view">
-      <div class="top"><div><div class="kick">${I('lock', 12)}Solo en tu iPhone${m.updated ? ' · saldo puesto ' + esc(C.relDay(m.updated).toLowerCase()) + ' ' + C.hhmm(m.updated) : ''}</div><div class="lt">Dinero</div></div><button class="circ" data-act="editBalance" aria-label="Poner el saldo">${I('edit', 18)}</button></div>
-      ${bankOk ? `<div style="margin-top:18px;padding:0 4px"><div class="mu row" style="font-size:14px;gap:6px">Disponible en tu cuenta</div>
-        <div class="tap" data-act="editBalance" data-count="${m.balance}" data-fmt="big" style="font:800 46px var(--fd);letter-spacing:-1.8px;line-height:1.15;font-variant-numeric:tabular-nums">${e}<span style="font-size:28px;color:#aeaeb2">,${c}</span></div>
-        ${m.history.length > 1 ? `<span class="pill ${m.balance >= m.history[0] ? 'p-g' : 'p-r'}" style="margin-top:4px">${I(m.balance >= m.history[0] ? 'up' : 'down', 11)}${C.money(Math.abs(m.balance - m.history[0]))} este mes</span>` : ''}</div>
-      <button class="pill" style="margin-top:10px" data-act="editBalance">${I('edit', 12)}${m.updated ? 'Corregir saldo' : 'Pon tu saldo actual'}</button>
-      ${m.history.length > 1 ? `<div class="cd" style="margin-top:16px;padding:14px 14px 12px">${chart(m.history)}<div class="row mu xs" style="justify-content:space-between;margin-top:8px"><span>Hace 30 días</span><span>Desliza el dedo para ver cada día</span><span>Hoy</span></div></div>` : ''}`
-      : ''}
-
-      <div class="cd" style="margin-top:12px;padding:16px;background:linear-gradient(150deg,#102a1c,#16161b 70%);border-color:rgba(48,209,88,.28)">
-        <div class="kick" style="font-size:11.5px">Previsión a fin de mes</div>
-        <div class="row" style="align-items:baseline;gap:10px;margin-top:4px"><b style="font:700 28px var(--fd);letter-spacing:-.8px">${C.money(f.end)}</b>${owed ? `<span class="sm" style="color:#5fe07f">${C.money(f.withOwed)} si te pagan</span>` : ''}</div>
-        <div class="mu xs" style="margin-top:6px;line-height:1.5">Saldo − suscripciones (${C.money(f.subs)}) − gastos previstos (${C.money(f.fut)})${owed ? ` · pendiente de cobro ${C.money(owed)}` : ''}</div></div>
+      ${V.head(m.updated ? `Saldo puesto ${C.relDay(m.updated).toLowerCase()} ${C.hhmm(m.updated)}` : 'Solo lo ves tú', 'Dinero', `<button class="circ pri" data-act="addMove" aria-label="Apuntar gasto o ingreso">${I('plus', 20)}</button>`)}
+      <button class="bal tap" data-act="editBalance"><span class="mu sm">${m.updated ? 'Disponible' : 'Toca para poner tu saldo'} ${I('edit', 13)}</span><span class="big xl" data-count="${m.balance}" data-fmt="big">${e}<small>,${c}</small></span>
+        ${m.history.length > 1 && m.balance !== m.history[0] ? `<span class="pill ${m.balance >= m.history[0] ? 'p-g' : 'p-r'}">${I(m.balance >= m.history[0] ? 'up' : 'down', 11)}${C.money(Math.abs(m.balance - m.history[0]))} en ${m.history.length} días</span>` : ''}</button>
+      ${m.history.length > 2 ? `<div class="cd" style="padding:14px 14px 12px">${chart(m.history)}</div>` : ''}
+      <div class="cd fc"><div class="row"><div class="grow"><span class="mu sm">Llegas a fin de mes con</span><div class="big">${C.money(f.end)}</div></div>${owed ? `<div class="r"><span class="mu sm">Si te pagan</span><b style="color:var(--fin2)">${C.money(f.withOwed)}</b></div>` : ''}</div>
+        ${f.subs + f.fut ? `<p class="mu sm">Ya descuenta ${[f.subs && C.money(f.subs) + ' de suscripciones', f.fut && C.money(f.fut) + ' de gastos previstos'].filter(Boolean).join(' y ')}.</p>` : ''}</div>
 
       <div class="grid2" style="margin-top:12px">
         <a class="cd tap" style="padding:14px" href="#/deben"><span class="ico s" style="--c:var(--fin)">${I('user', 17)}</span><div class="mu sm" style="margin-top:10px">Me deben</div><b style="font:700 21px var(--fd);color:#5fe07f">${C.money(owed)}</b><div class="mu xs">${M().owed.length} alumno${M().owed.length === 1 ? '' : 's'}</div></a>
@@ -64,12 +58,12 @@
 
       <a class="cd tap" style="margin-top:12px;padding:15px 16px;display:block" href="#/limites">
         <div class="row sm" style="justify-content:space-between"><b style="font-weight:600;font-size:14.5px">Límites de ${C.MESES[new Date().getMonth()]}</b><span class="mu">${C.money(spent, { cents: false })} / ${C.money(budget, { cents: false })}</span></div>
-        <div class="row" style="gap:3px;height:9px;margin:11px 0 10px">${m.budgets.map(b => `<i style="width:${b.spent / Math.max(budget, spent) * 100}%;background:${b.color};border-radius:5px;height:9px"></i>`).join('')}<i style="flex:1;background:#2a2a31;border-radius:5px;height:9px"></i></div>
+        <div class="row" style="gap:3px;height:9px;margin:11px 0 10px">${m.budgets.filter(b => b.spent > 0).map(b => `<i style="width:${b.spent / Math.max(budget, spent) * 100}%;background:${b.color};border-radius:5px;height:9px"></i>`).join('')}<i style="flex:1;background:var(--s3);border-radius:5px;height:9px"></i></div>
         <div class="row xs" style="gap:12px;color:#aeaeb2;flex-wrap:wrap">${m.budgets.map(b => `<span><b style="color:${b.color}">●</b> ${esc(b.name)}</span>`).join('')}</div></a>
 
       <a class="cd tap row" style="margin-top:12px;padding:12px 14px;gap:12px" href="#/limites"><span class="ico" style="--c:var(--cal)">${I('repeat', 18)}</span><div class="grow"><b style="font:600 14.5px var(--f)">${m.subs.length} suscripciones · ${C.money(subsTotal)}/mes</b><div class="mu" style="font-size:12.5px">${nextSub ? `${esc(nextSub.name)} se cobra ${C.relDay(C.nextCharge(nextSub.day)).toLowerCase()} · ${C.money(nextSub.amount)}` : 'Añade las tuyas'}</div></div>${I('chev', 16)}</a>
 
-      ${m.movements.length ? `<div class="sec">Movimientos<span>apuntados por ti</span></div><div class="cd list">${m.movements.slice(0, movAll ? 500 : 8).map(x => `<div class="li tap" data-act="recat" data-id="${x.id}"><span class="ico s" style="--c:${cat(x.cat)[1]}">${I(cat(x.cat)[2], 16)}</span><div class="t"><b>${esc(x.name)}</b><span>${esc(cat(x.cat)[0])} · ${esc(C.relDay(x.date))}</span></div><b style="font-weight:600;color:${x.amount > 0 ? '#5fe07f' : 'inherit'}">${C.money(x.amount, { sign: true })}</b></div>`).join('')}${m.movements.length > 8 ? `<button class="li tap" style="justify-content:center;width:100%;color:var(--fin);font:500 14.5px var(--f)" data-act="movAll">${movAll ? 'Ver menos' : `Ver todos (${m.movements.length})`}</button>` : ''}</div><div class="mu xs" style="text-align:center;margin-top:8px">Toca un movimiento para cambiarlo o borrarlo</div>` : ''}
+      ${m.movements.length ? `<div class="sec">Movimientos</div><div class="cd list">${m.movements.slice(0, movAll ? 500 : 8).map(x => `<div class="li tap" data-act="recat" data-id="${x.id}"><span class="ico s" style="--c:${cat(x.cat)[1]}">${I(cat(x.cat)[2], 16)}</span><div class="t"><b>${esc(x.name)}</b><span>${esc(cat(x.cat)[0])} · ${esc(C.relDay(x.date))}</span></div><b style="font-weight:600;color:${x.amount > 0 ? '#5fe07f' : 'inherit'}">${C.money(x.amount, { sign: true })}</b></div>`).join('')}${m.movements.length > 8 ? `<button class="li tap" style="justify-content:center;width:100%;color:var(--fin);font:500 14.5px var(--f)" data-act="movAll">${movAll ? 'Ver menos' : `Ver todos (${m.movements.length})`}</button>` : ''}</div><div class="mu xs" style="text-align:center;margin-top:8px">Toca un movimiento para cambiarlo o borrarlo</div>` : ''}
       <button class="btn full" style="margin-top:14px" data-act="addMove">${I('plus', 18)}Apuntar un gasto o ingreso</button>
     </div>`;
   };
@@ -154,7 +148,7 @@
         const pend = st.classes.filter(c => !c.paid).sort((a, b) => new Date(a.date) - new Date(b.date)), debt = C.owedTotal(st);
         const hrs = pend.reduce((a, c) => a + c.hours, 0);
         return `<div class="cd" style="margin-top:14px;padding:16px">
-          <div class="row" style="gap:12px"><span style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#30d158,#0a9e5c);display:grid;place-items:center;font:700 16px var(--f);flex:none">${esc(st.student.charAt(0))}</span>
+          <div class="row" style="gap:12px"><span class="av" style="--c:var(--fin)">${esc(st.student.charAt(0))}</span>
             <div class="grow"><b style="font:600 17px var(--fd)">${esc(st.student)}</b><div class="mu sm">${esc(st.subject)} · ${C.money(st.rate, { cents: st.rate % 1 !== 0 })}/h</div></div>
             <div style="text-align:right"><b style="font:700 19px var(--fd);color:${debt ? '#5fe07f' : 'var(--g)'}">${C.money(debt)}</b><div class="mu xs">${pend.length} clase${pend.length === 1 ? '' : 's'} · ${String(hrs).replace('.', ',')} h</div></div></div>
           ${pend.length ? `<div style="margin-top:12px;border-top:.5px solid var(--hl)">${pend.map(c => `<div class="li tap" style="min-height:44px;padding:9px 0" data-act="togglePaid" data-s="${st.id}" data-c="${c.id}"><span style="width:22px;height:22px;border-radius:50%;border:2px solid #48484f;flex:none"></span><div class="t"><b style="font:500 14.5px var(--f)">${esc(C.longDate(c.date))}</b></div><span class="mu sm">${String(c.hours).replace('.', ',')} h · ${C.money(c.hours * st.rate)}</span></div>`).join('')}</div>` : '<div class="mu sm" style="margin-top:12px">Todo cobrado ✓</div>'}
@@ -259,7 +253,7 @@
     const warn = m.budgets.filter(b => b.limit && b.spent / b.limit >= .85).sort((a, b) => b.spent / b.limit - a.spent / a.limit)[0];
     const subsT = m.subs.reduce((a, x) => a + x.amount, 0);
     return `<div class="view sub">${V.nav('Dinero', '#/dinero', 'Límites', '', 'var(--fin)')}
-      ${warn ? `<div class="cd row" style="margin-top:8px;padding:14px 16px;gap:12px;background:linear-gradient(150deg,#33240f,#17161b 70%);border-color:rgba(255,179,64,.35)"><span class="ico" style="--c:var(--cal)">${I('bell', 18)}</span><div class="grow" style="font-size:13.5px;line-height:1.4"><b>${esc(warn.name)} va al ${Math.round(warn.spent / warn.limit * 100)} %</b> y quedan ${left} días de mes. ${warn.spent < warn.limit ? `Te quedan ${C.money(warn.limit - warn.spent)} hasta el límite.` : `Te has pasado ${C.money(warn.spent - warn.limit)}.`}</div></div>` : ''}
+      ${warn ? `<div class="cd row" style="margin-top:8px;padding:14px 16px;gap:12px;"><span class="ico" style="--c:var(--cal)">${I('bell', 18)}</span><div class="grow" style="font-size:13.5px;line-height:1.4"><b>${esc(warn.name)} va al ${Math.round(warn.spent / warn.limit * 100)} %</b> y quedan ${left} días de mes. ${warn.spent < warn.limit ? `Te quedan ${C.money(warn.limit - warn.spent)} hasta el límite.` : `Te has pasado ${C.money(warn.spent - warn.limit)}.`}</div></div>` : ''}
       <div class="sec" style="text-transform:capitalize">${C.MESES[now.getMonth()]}<span>${C.money(m.budgets.reduce((a, b) => a + b.spent, 0), { cents: false })} / ${C.money(m.budgets.reduce((a, b) => a + b.limit, 0), { cents: false })}</span></div>
       <div class="cd list">${m.budgets.map(b => { const p = b.limit ? Math.min(100, Math.round(b.spent / b.limit * 100)) : 0; return `<div class="li tap" style="display:block;padding:13px 0" data-act="editLimit" data-id="${b.id}"><div class="row" style="justify-content:space-between;font-size:14.5px"><span class="row" style="gap:8px"><i style="width:9px;height:9px;border-radius:3px;background:${b.color}"></i>${esc(b.name)}</span><span><b style="font-weight:600">${C.money(b.spent, { cents: false })}</b><span class="mu"> / ${C.money(b.limit, { cents: false })}</span></span></div><div class="bar" style="margin-top:8px"><i style="width:${p}%;background:${p >= 85 ? '#ffb340' : b.color}"></i></div></div>`; }).join('')}</div>
       <div class="mu xs" style="text-align:center;margin-top:8px">Toca una categoría para cambiar su límite</div>

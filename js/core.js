@@ -167,6 +167,40 @@
 
   /* ---------- búsqueda de importes en voz: "me deben 30 euros de lucia" (futuro) ---------- */
 
-  G.Core = { money, parseMoney, startOfDay, daysBetween, hhmm, dayMonth, longDate, relDay, dueLabel, urgency, nextCharge,
+  /* "Estrategias De Internacionalización(Ir1 Inglés)" -> "Estrategias de Internacionalización" */
+  function tidy(name) {
+    let s = String(name || '').replace(/\s*\([^()]*\)\s*$/, '').replace(/\s+/g, ' ').trim() || String(name || '');
+    s = s.replace(/(\S) (De|Del|La|Las|Los|El|En|Y|E|Para|Por|Con|A|Al)(?= )/g, (_, a, w) => a + ' ' + w.toLowerCase());
+    s = s.replace(/(\S) (De|Del|La|Las|Los|El|En|Y|E|Para|Por|Con|A|Al)(?= )/g, (_, a, w) => a + ' ' + w.toLowerCase());
+    return s.replace(/ (I{1,3}|Iv|Vi{0,3}|i{2,3})$/i, r => r.toUpperCase());
+  }
+  /* "TEMA 6.- ÉTICA EN LOS NEGOCIOS" -> "Tema 6.- Ética en los negocios" */
+  function calm(t) {
+    t = String(t || '').trim(); const L = t.replace(/[^A-Za-zÀ-ÿ]/g, ''), up = L.replace(/[^A-ZÀ-Þ]/g, '').length;
+    if (L.length < 9 || up / L.length < .8) return t;
+    return t.toLowerCase().replace(/(^[^a-zà-ÿ]*|[.:?!]\s*[-–]?\s*[¿¡]?)([a-zà-ÿ])/g, (_, a, b) => a + b.toUpperCase()).replace(/\b(ii|iii|iv|vi|vii|viii|ix|xx|xxi)\b/g, r => r.toUpperCase());
+  }
+  /* cambio de día y de mes en el dinero: histórico diario y límites a cero cada mes */
+  function rollMoney(m, now = new Date()) {
+    const ym = d => { d = new Date(d); return d.getFullYear() + '-' + pad(d.getMonth() + 1); }, cur = ym(now), day = cur + '-' + pad(now.getDate());
+    let ch = false;
+    if (!m.month) { m.month = cur; ch = true; }
+    else if (m.month !== cur) {
+      const mv = m.movements.filter(x => ym(x.date) === cur), sum = f => Math.round(mv.filter(f).reduce((a, x) => a + Math.abs(x.amount), 0) * 100) / 100;
+      m.budgets.forEach(b => (b.spent = sum(x => x.amount < 0 && x.cat === b.id)));
+      m.spent = sum(x => x.amount < 0); m.income = sum(x => x.amount > 0); m.month = cur; ch = true;
+    }
+    if (m.updated) {
+      const h = m.history || (m.history = []);
+      if (m.histDay !== day) {
+        const gap = m.histDay ? Math.min(29, Math.max(1, daysBetween(m.histDay + 'T12:00:00', now))) : 1, last = h.length ? h[h.length - 1] : m.balance;
+        if (m.histDay || !h.length) { for (let i = 1; i < gap; i++) h.push(last); h.push(m.balance); }
+        m.history = h.slice(-30); m.histDay = day; ch = true;
+      } else if (h[h.length - 1] !== m.balance) { h[h.length - 1] = m.balance; ch = true; }
+    }
+    return ch;
+  }
+
+  G.Core = { calm, tidy, rollMoney, money, parseMoney, startOfDay, daysBetween, hhmm, dayMonth, longDate, relDay, dueLabel, urgency, nextCharge,
     owedTotal, monthForecast, parseEvent, MESES, MES3, DIAS, DIA3, DAY, pad, cap };
 })(typeof window !== 'undefined' ? window : globalThis);

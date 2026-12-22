@@ -8,7 +8,8 @@
 (function (G) {
   'use strict';
   const API = 'https://api.github.com';
-  const AGENT = { mail: 'correo', uni: 'uni', money: 'dinero', cal: 'agenda', task: 'tarea', notes: 'apuntes' };
+  const AGENT = { mail: 'correo', uni: 'uni', money: 'dinero', cal: 'agenda', task: 'tarea', notes: 'apuntes', file: 'archivo' };
+  const PRO = ['tarea', 'apuntes'];   // los hace la tarea en la nube con Opus
   const S = () => G.Store.s;
 
   /* ---------- fusión de resultados (pura) ---------- */
@@ -23,12 +24,13 @@
       s.events = s.events.filter(e => !srcs.has(e.source)).concat(patch.events);
     }
     if (patch.tasks) {
-      const old = byId(s.tasks), full = patch.tasks.some(t => t.title);  // lista completa (uni) o cambio puntual (tarea)
+      const old = byId(s.tasks), full = !patch.tasks.length || patch.tasks.some(t => t.title);  // lista completa (uni) o cambio puntual (tarea)
       const next = patch.tasks.map(t => { const o = old.get(t.id) || {}; return Object.assign({}, o, t, { status: t.status === 'review' || !o.status ? t.status || 'todo' : o.status, result: t.result || o.result }); });
-      s.tasks = full ? next.concat(s.tasks.filter(t => !patch.tasks.some(p => p.id === t.id) && t.status === 'sent')) : s.tasks.map(t => next.find(n => n.id === t.id) || t);
+      /* lo que ya no sale en Canvas como pendiente está entregado: si lo hizo la IA se guarda en Entregadas */
+      s.tasks = full ? next.concat(s.tasks.filter(t => !patch.tasks.some(p => p.id === t.id) && (t.status === 'sent' || t.result)).map(t => Object.assign({}, t, { status: 'sent' }))) : s.tasks.map(t => next.find(n => n.id === t.id) || t);
     }
     if (patch.materials) {
-      const old = byId(s.materials), full = patch.materials.some(m => m.title);
+      const old = byId(s.materials), full = patch.materials.some(m => m.title);  // nunca se vacía por una lectura fallida
       const next = patch.materials.map(m => Object.assign({}, old.get(m.id) || {}, m));
       s.materials = full ? next : s.materials.map(m => next.find(n => n.id === m.id) || m);
     }
@@ -105,8 +107,8 @@
   }
   async function send(agent, payload, key) {
     const id = rid(), body = { id, agent, payload, memory: G.Learn ? G.Learn.forAgent(S(), Object.keys(AGENT).find(k => AGENT[k] === agent) || agent) : [], now: new Date().toISOString() };
-    const issue = await gh(`/repos/${cfg().repo}/issues`, { method: 'POST', body: JSON.stringify({ title: `micentro: ${agent}`, body: 'Encargo de la app MiCentro.\n\n```json\n' + JSON.stringify(body, null, 2) + '\n```' }) });
-    G.Store.update(s => { (s.pending = s.pending || []).push({ id, agent, key, issue: issue && issue.number, at: body.now, label: payload.label || '', chat: payload.chat || '' }); });
+    const issue = await gh(`/repos/${cfg().repo}/issues`, { method: 'POST', body: JSON.stringify({ title: `${PRO.includes(agent) ? 'micentro-pro' : 'micentro'}: ${agent}`, body: 'Encargo de la app MiCentro.\n\n```json\n' + JSON.stringify(body, null, 2) + '\n```' }) });
+    G.Store.update(s => { (s.pending = s.pending || []).push({ id, agent, key, issue: issue && issue.number, at: body.now, label: payload.label || '', chat: payload.chat || '', ref: payload.task || payload.material || '' }); });
     poll();
     return id;
   }
@@ -128,6 +130,9 @@
                      : { ai: true, id: p.id, text: 'No me ha llegado respuesta de la nube. Prueba otra vez en un rato.', ok: false, at: new Date().toISOString() });
           s.chats[p.chat] = c.slice(-40);
         } else if (res && res.ok !== false) { merge(s, res.patch, G.Learn); if (p.agent === 'correo' || p.agent === 'uni' || p.agent === 'agenda') { const k = Object.keys(AGENT).find(k => AGENT[k] === p.agent); if (s.agents[k]) s.agents[k].last = res.at || new Date().toISOString(); } }
+        /* si un trabajo falla o no llega, no se queda "haciéndose" para siempre */
+        const t = p.ref && s.tasks.find(x => x.id === p.ref); if (t && t.status === 'working') t.status = t.result ? 'review' : 'todo';
+        const mt = p.ref && s.materials.find(x => x.id === p.ref); if (mt) { if (p.agent === 'apuntes') delete mt.working; if (p.agent === 'archivo') delete mt.bringing; }
         (s.cloudLog = s.cloudLog || []).unshift({ id: p.id, agent: p.agent, ok: !!(res && res.ok !== false), at: new Date().toISOString(), summary: res ? res.summary || '' : 'No ha respondido en 30 min', log: res ? res.log || [] : [] });
         s.cloudLog = s.cloudLog.slice(0, 30);
       });
@@ -156,7 +161,7 @@
       if (!ready()) { await G.UI.runSteps(ag.name === 'Tarea' ? 'Haciendo la tarea' : `Agente de ${ag.name.toLowerCase()}`, ag.color, ag.steps, sub || 'Demostración'); return 'demo'; }
       try { await request(AGENT[agent] || agent, Object.assign({ label: sub }, payload)); }
       catch (e) { G.UI.toast(e.status === 401 ? 'Token de GitHub no válido' : 'No llego a la nube. Prueba en un rato', 'x', 'var(--red)'); throw e; }
-      G.UI.toast(`Encargo enviado a ${ag.name}. Te aviso al terminar (1-3 min)`, 'spark', 'var(--uni)');
+      G.UI.toast(ag.wait || `${ag.name}: en marcha. Te aviso al terminar`, 'spark', 'var(--uni)');
       return 'queued';
     },
     /* Acciones que envían algo: solo se llaman tras tu confirmación en pantalla */
