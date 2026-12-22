@@ -5,7 +5,7 @@
 
 
   const routes = [
-    [/^\/(?:panel|inicio|hoy)$/, () => V.panel(), 0], [/^\/correo$/, () => V.correo(), 1], [/^\/uni$/, () => V.uni(), 2],
+    [/^\/(?:panel|inicio|hoy)$/, () => V.panel(), 0], [/^\/correo$/, () => V.correo(), 1], [/^\/limpiar$/, () => V.limpiar(), 1], [/^\/uni$/, () => V.uni(), 2],
     [/^\/tarea\/([\w-]+)$/, m => V.tarea(m[1]), 2, true], [/^\/apuntes\/([\w-]+)$/, m => V.apuntes(m[1]), 2, true],
     [/^\/notas\/([\w-]+)$/, m => V.notas(m[1]), 2],
     [/^\/estudio$/, () => V.estudio(), 2], [/^\/tarjetas$/, () => V.tarjetas(), 2, true],
@@ -100,14 +100,15 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
   /* resultados de la nube: se fusionan solos y te avisa */
-  const NAMES = { correo: 'Correo', uni: 'Universidad', agenda: 'Agenda', dinero: 'Dinero', tarea: 'Tarea', apuntes: 'Apuntes', accion: 'Envío', manana: 'Briefing', archivo: 'Archivo', notas: 'Notas' };
-  const GO = { correo: '#/correo', uni: '#/uni', agenda: '#/agenda', tarea: '#/uni', apuntes: '#/uni', notas: '#/uni', manana: '#/panel' };
+  const NAMES = { correo: 'Correo', uni: 'Universidad', agenda: 'Agenda', dinero: 'Dinero', tarea: 'Tarea', apuntes: 'Apuntes', accion: 'Envío', manana: 'Briefing', archivo: 'Archivo', notas: 'Notas', limpiar: 'Correo' };
+  const GO = { correo: '#/correo', uni: '#/uni', agenda: '#/agenda', tarea: '#/uni', apuntes: '#/uni', notas: '#/uni', limpiar: '#/limpiar', manana: '#/panel' };
   Cloud.on((p, res) => {
-    const ok = res && res.ok !== false, n = NAMES[p.agent] || 'Agente';
+    const ok = res && res.ok !== false, n = /^mail\.(un)?trash$/.test(p.label) ? 'Correo' : NAMES[p.agent] || 'Agente';
     render();
     if (V.fileArrived && p.agent === 'archivo' && V.fileArrived(p, res)) return;
     if (p.agent === 'notas' && ok && V.showGrades) V.showGrades();
     if (p.agent === 'manana') return;   // el resumen ya se ve en Inicio
+    if (p.agent === 'limpiar' && ok && location.hash === '#/limpiar') return;   // ya lo estás viendo
     if (p.chat && document.getElementById('chat-' + p.chat)) return;   // la respuesta ya se ve en la conversación
     const msg = p.chat ? 'La IA te ha contestado' : ok ? (res.summary || 'Listo') : (res && res.log && res.log[0]) || 'No ha podido terminar';
     const go = p.chat ? { mail: '#/correo', uni: '#/uni', cal: '#/agenda' }[p.chat] : p.agent === 'tarea' && ok && p.ref ? '#/tarea/' + p.ref : p.agent === 'apuntes' && ok && p.ref ? '#/apuntes/' + p.ref : GO[p.agent];

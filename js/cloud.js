@@ -8,7 +8,7 @@
 (function (G) {
   'use strict';
   const API = 'https://api.github.com';
-  const AGENT = { mail: 'correo', uni: 'uni', money: 'dinero', cal: 'agenda', task: 'tarea', notes: 'apuntes', file: 'archivo', grades: 'notas' };
+  const AGENT = { mail: 'correo', uni: 'uni', money: 'dinero', cal: 'agenda', task: 'tarea', notes: 'apuntes', file: 'archivo', grades: 'notas', clean: 'limpiar' };
   const PRO = ['tarea', 'apuntes'];   // los hace la tarea en la nube con Opus
   const S = () => G.Store.s;
 
@@ -17,6 +17,7 @@
     if (!patch) return s;
     const byId = a => new Map((a || []).map(x => [x.id, x]));
     if (patch.mail) s.mail = Object.assign({ unread: 0, urgent: [], fyi: [], ignorable: 0 }, patch.mail);
+    if (patch.clean && G.Clean) s.clean = G.Clean.norm(patch.clean);
     if (patch.subjects) s.subjects = patch.subjects;
     if (patch.messages) s.messages = patch.messages;
     if (patch.events) {
@@ -131,10 +132,11 @@
         if (p.chat) {  /* respuesta del chat: solo texto, borrador, archivo y fechas detectadas */
           if (res && res.ok !== false && res.patch && res.patch.detected) merge(s, { detected: res.patch.detected }, G.Learn);
           const c = (s.chats = s.chats || {})[p.chat] = (s.chats[p.chat] || []);
-          c.push(res ? { ai: true, id: p.id, text: res.reply || res.summary || 'Hecho.', draft: res.draft || null, file: res.file || null, det: (res.patch && res.patch.detected || []).length, ok: res.ok !== false, at: res.at || new Date().toISOString() }
+          c.push(res ? { ai: true, id: p.id, text: res.reply || res.summary || 'Hecho.', draft: res.draft || null, file: res.file || null, clean: G.Clean && res.clean ? G.Clean.norm(res.clean) : null, det: (res.patch && res.patch.detected || []).length, ok: res.ok !== false, at: res.at || new Date().toISOString() }
                      : { ai: true, id: p.id, text: 'No me ha llegado respuesta de la nube. Prueba otra vez en un rato.', ok: false, at: new Date().toISOString() });
           s.chats[p.chat] = c.slice(-40);
-        } else if (res && res.ok !== false) { merge(s, res.patch, G.Learn); if (p.agent === 'correo' || p.agent === 'uni' || p.agent === 'agenda') { const k = Object.keys(AGENT).find(k => AGENT[k] === p.agent); if (s.agents[k]) s.agents[k].last = res.at || new Date().toISOString(); } }
+        } else if (p.agent === 'accion') { if (G.Clean) G.Clean.result(s, p.id, res); }
+        else if (res && res.ok !== false) { merge(s, res.patch, G.Learn); if (p.agent === 'correo' || p.agent === 'uni' || p.agent === 'agenda') { const k = Object.keys(AGENT).find(k => AGENT[k] === p.agent); if (s.agents[k]) s.agents[k].last = res.at || new Date().toISOString(); } }
         /* si un trabajo falla o no llega, no se queda "haciéndose" para siempre */
         const t = p.ref && s.tasks.find(x => x.id === p.ref); if (t && t.status === 'working') t.status = t.result ? 'review' : 'todo';
         const mt = p.ref && s.materials.find(x => x.id === p.ref); if (mt) { if (p.agent === 'apuntes') delete mt.working; if (p.agent === 'archivo') delete mt.bringing; }
@@ -177,8 +179,7 @@
     /* Acciones que envían algo: solo se llaman tras tu confirmación en pantalla */
     async action(name, data) {
       if (!ready()) return false;
-      await request('accion', { name, data, label: name });
-      return true;
+      return request('accion', { name, data, label: name });   // id del encargo
     },
     ask(agent, q) {
       if (ready()) return request(AGENT[agent] || agent, { pregunta: q, label: q }).then(() => G.UI.toast('Pedido al agente', 'spark', 'var(--uni)'));

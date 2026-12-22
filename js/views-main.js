@@ -15,7 +15,7 @@
   V.refresh = k => busy(k) ? `<span class="circ" role="status" aria-label="Actualizando"><span class="spin"></span></span>` : `<button class="circ" data-act="refresh" data-k="${k}" aria-label="Actualizar">${I('refresh', 18)}</button>`;
   V.fresh = k => { const l = S().agents[k].last; return busy(k) ? 'Actualizando…' : l ? `Actualizado ${C.relDay(l).toLowerCase()} ${C.hhmm(l)}` : 'Sin actualizar'; };
   /* trabajos largos en marcha */
-  V.working = () => { const N = { tarea: 'Haciendo tu trabajo', apuntes: 'Creando apuntes', uni: 'Leyendo Canvas', correo: 'Leyendo tu correo', agenda: 'Leyendo tu calendario', archivo: 'Trayendo un archivo', notas: 'Leyendo tus notas', accion: 'Enviando' }, P = (S().pending || []).filter(p => !p.chat);
+  V.working = () => { const N = { tarea: 'Haciendo tu trabajo', apuntes: 'Creando apuntes', uni: 'Leyendo Canvas', correo: 'Leyendo tu correo', agenda: 'Leyendo tu calendario', archivo: 'Trayendo un archivo', notas: 'Leyendo tus notas', accion: 'Haciendo lo que has confirmado', limpiar: 'Buscando correos que sobran' }, P = (S().pending || []).filter(p => !p.chat);
     return P.length ? `<a class="cd row one busy" href="#/nube"><span class="spin"></span><div class="grow"><b>${esc(N[P[0].agent] || 'Trabajando')}${P.length > 1 ? ` y ${P.length - 1} más` : ''}</b><span>${esc(P[0].label && !/\./.test(P[0].label) ? P[0].label : 'Te aviso al terminar')}</span></div></a>` : ''; };
   /* agenda: lo que queda por venir (los eventos de todo el día de hoy también cuentan) */
   V.upcoming = () => { const now = new Date(); return S().events.filter(e => { const st = new Date(e.start), allDay = C.hhmm(st) === '00:00'; return allDay ? C.daysBetween(now, st) >= 0 : new Date(e.end || e.start) >= now; }).sort((a, b) => new Date(a.start) - new Date(b.start)); };
@@ -131,16 +131,16 @@
     const s = S(), m = s.mail;
     if (!s.demo && !s.connections.gmail) return `<div class="view">${V.head('', 'Correo')}${V.connectEmpty('gmail')}</div>`;
     const learned = Learn.rules(s).filter(x => x.agent === 'mail');
-    const tips = [m.urgent[0] && `¿Qué le contesto a ${m.urgent[0].from.split(' ')[0]}?`, 'Resume lo importante de esta semana', 'Escribe un correo a un profesor', 'Busca un correo'].filter(Boolean);
+    const tips = [m.urgent[0] && `¿Qué le contesto a ${m.urgent[0].from.split(' ')[0]}?`, 'Borra la publicidad', 'Escribe un correo a un profesor', 'Resume lo importante de esta semana', 'Busca un correo'].filter(Boolean);
     return `<div class="view chatty">
-      ${V.head(V.fresh('mail'), 'Correo', V.refresh('mail'))}
+      ${V.head(V.fresh('mail'), 'Correo', `<button class="circ" data-act="compose" aria-label="Escribir un correo">${I('edit', 18)}</button>${V.refresh('mail')}`)}
       ${m.urgent.length ? `<div class="sec">Te esperan<span>${m.urgent.length}</span></div><div class="cd list">${m.urgent.map(x => `<div class="li tap top-a" data-act="openDraft" data-id="${esc(x.id)}" data-key="${esc(x.id)}">
         <span class="av" style="--c:${x.hue ? x.hue[0] : '#ff6b57'}">${esc(x.ini || x.from.slice(0, 1))}</span>
         <div class="t"><div class="row"><b class="grow">${esc(x.from)}</b><span class="mu xs">${esc(V.when(x.time))}</span></div><span class="l1">${esc(x.subject)}</span><span class="l2">${esc(x.preview)}</span>
         <div class="row wrap"><span class="pill p-m">${I('check', 11)}Respuesta lista</span>${V.orig('mail', x)}</div></div></div>`).join('')}</div>`
         : `<div class="cd ok">${I('check', 20)}<div><b>Nadie espera respuesta</b><span>${m.unread ? `Tienes ${m.unread} sin leer, ninguno urgente` : 'Bandeja al día'}</span></div></div>`}
-      ${m.fyi.length ? `<div class="sec">Para que lo sepas</div><div class="cd list">${m.fyi.map(f => `<div class="li top-a" data-key="${esc(f.id || f.title)}"><span class="ico s" style="--c:${f.color}">${I(f.icon, 17)}</span><div class="t"><b class="w2">${esc(f.title)}</b><span class="l2">${esc(f.sub)}</span>${V.orig('mail', Object.assign({}, f, { id: f.id || f.title }))}</div></div>`).join('')}</div>` : ''}
-      ${m.ignorable ? `<p class="note">${m.ignorable} de publicidad y boletines que puedes ignorar</p>` : ''}
+      ${V.cleanCard()}
+      ${m.fyi.length ? `<div class="sec">Para que lo sepas</div><div class="cd list">${m.fyi.map(f => `<div class="li top-a" data-key="${esc(f.id || f.title)}"><span class="ico s" style="--c:${f.color}">${I(f.icon, 17)}</span><div class="t"><b class="w2">${esc(f.title)}</b><span class="l2">${esc(f.sub)}</span>${V.orig('mail', Object.assign({}, f, { id: f.id || f.title }))}</div><button class="tb" data-act="mailTrash" data-id="${esc(f.id || f.title)}" aria-label="Borrar">${I('trash', 17)}</button></div>`).join('')}</div>` : ''}
       ${learned.length ? `<a class="cd tap row one" href="#/memoria"><span class="ico s" style="--c:var(--uni)">${I('spark', 17)}</span><div class="grow"><b>He aprendido ${learned.length} cosa${learned.length > 1 ? 's' : ''} de ti</b><span>${esc(learned[0].text)}</span></div><span class="ch">${I('chev', 15)}</span></a>` : ''}
       ${V.chatThread('mail')}
       ${V.chatBar('mail', tips)}
@@ -154,18 +154,16 @@
       <label class="field"><span>Mensaje</span><textarea name="body">${esc(x.draft)}</textarea></label>
       <button class="btn full" style="background:var(--mail);color:#fff" data-k="send">${I('send', 18)}Revisar y enviar</button>
       <div class="row" style="gap:10px;margin-top:10px"><button class="btn full" style="flex:1;height:48px;font-size:15px" data-k="later">Dejar para luego</button><button class="btn full" style="flex:1;height:48px;font-size:15px;color:#ff9a8a" data-k="meh">No es importante</button></div>
+      <button class="btn full" style="margin-top:10px;height:48px;font-size:15px;color:#ff9a8a" data-k="del">${I('trash', 16)}Borrar el correo</button>
       <div class="mu xs" style="text-align:center;margin-top:10px">${I('spark', 11)} Lo que cambies aquí le enseña a escribir como tú</div>`);
+    sh.querySelector('[data-k=del]').onclick = async () => { UI.close(); await new Promise(r => setTimeout(r, 380)); A.mailTrash({ dataset: { id: x.id } }); };
     sh.querySelector('[data-k=later]').onclick = () => UI.close();
     sh.querySelector('[data-k=meh]').onclick = () => { let l; Store.update(s => { l = Learn.notImportant(s, x); Learn.triage(s); }); UI.close(); UI.toast('Apartado de urgentes', 'tray', 'var(--g)'); V.learned(l); App.render(); };
     sh.querySelector('[data-k=send]').onclick = async () => {
       const body = sh.querySelector('[name=body]').value, to = sh.querySelector('[name=to]').value, sub = sh.querySelector('[name=sub]').value;
-      UI.close();
-      await new Promise(r => setTimeout(r, 380));
-      const ok = await UI.confirmSheet({ title: '¿Envío este correo?', sub: `A ${x.from} · desde tu Gmail`, quote: body, note: 'Nada sale sin que pulses Enviar', ok: 'Enviar ahora' });
-      if (!ok) return UI.toast('No se ha enviado', 'x', 'var(--g)');
-      const sent = await G.Cloud.action('mail.send', { to, subject: sub, body, threadId: x.threadId || x.id });
+      if (!(await V.sendMail({ to, subject: sub, body, threadId: x.threadId || x.id }))) return;
       let l; Store.update(s => { l = Learn.draftSent(s, x, x.draft, body); s.mail.urgent = s.mail.urgent.filter(m => m.id !== x.id); Learn.triage(s); });
-      UI.toast(sent ? 'Enviando desde tu Gmail…' : 'Enviado (demostración)'); V.learned(l); App.render();
+      V.learned(l); App.render();
     };
   };
 

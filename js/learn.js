@@ -60,6 +60,8 @@
     m.senders[k] = Math.min(0, m.senders[k] || 0) - MIN;
     return [`Los correos de ${mail.from} no son urgentes`];
   }
+  /* remitentes que has salvado al limpiar: no se vuelven a proponer */
+  function keepSender(s, i) { const m = init(s).mail; (m.keep = m.keep || {})[i.email.toLowerCase()] = i.from; }
   const muted = (s, from) => (init(s).mail.senders[norm(from)] || 0) <= -MIN;
   const prefersShort = s => { const r = init(s).mail.ratios; if (r.length < MIN) return false; return r.reduce((a, x) => a + x, 0) / r.length < .8; };
   /* Ajusta un borrador nuevo a tu estilo (solo con lo visto al menos MIN veces) */
@@ -131,6 +133,7 @@
       if (v >= MIN) out.push({ key: 'mail.sender:' + k, agent: 'mail', text: `Respondes siempre a ${cap(k)}: va primero`, n: v, on: true });
       if (v <= -MIN) out.push({ key: 'mail.sender:' + k, agent: 'mail', text: `Lo de ${cap(k)} no es urgente`, n: 1, on: true });
     });
+    Object.entries(m.mail.keep || {}).forEach(([k, v]) => out.push({ key: 'mail.keep:' + k, agent: 'mail', text: `No borres nada de ${v} (${k})`, n: 1, on: true }));
     Object.entries(m.money.cats).forEach(([k, v]) => { out.push({ key: 'money.cat:' + k, agent: 'money', text: `«${v.label}» va en ${catName(v.cat)}`, n: v.n, on: true }); });
     Object.entries(m.cal.reject).forEach(([k, v]) => { if (v >= 1) out.push({ key: 'cal.reject:' + k, agent: 'cal', text: `No te interesan los avisos de «${m.cal.labels[k] || k}»`, n: v, on: v >= MIN }); });
     const b = gradeBias(s);
@@ -144,15 +147,16 @@
     else if (kind === 'mail.greet') m.mail.greet = {};
     else if (kind === 'mail.sign') m.mail.sign = {};
     else if (kind === 'mail.short') m.mail.ratios = [];
+    else if (kind === 'mail.keep') delete (m.mail.keep || {})[arg];
     else if (kind === 'mail.sender') delete m.mail.senders[arg];
     else if (kind === 'money.cat') delete m.money.cats[arg];
     else if (kind === 'cal.reject') delete m.cal.reject[arg];
     else if (kind === 'uni.grade') m.uni.grades = [];
   }
   /* Lo que se manda a la nube con cada encargo: frases claras que el agente debe seguir */
-  const forAgent = (s, agent) => rules(s).filter(r => r.on && (r.agent === agent || (agent === 'task' || agent === 'notes') && r.agent === 'uni')).map(r => r.text);
+  const forAgent = (s, agent) => rules(s).filter(r => r.on && (r.agent === agent || (agent === 'task' || agent === 'notes') && r.agent === 'uni' || agent === 'clean' && r.agent === 'mail')).map(r => r.text);
   const cap = k => k.replace(/\b\w/g, c => c.toUpperCase());
 
-  G.Learn = { MIN, AGENTS, init, norm, merchantKey, titleKey, greetOf, signOf, draftSent, notImportant, muted, prefersShort, styleDraft, triage,
+  G.Learn = { MIN, AGENTS, init, norm, merchantKey, titleKey, greetOf, signOf, draftSent, notImportant, keepSender, muted, prefersShort, styleDraft, triage,
     catFor, teachCat, detected, skipDetected, cleanDetected, realGrade, gradeBias, adjustGrade, addRule, rules, forget, forAgent };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -59,6 +59,7 @@
       <div class="cd chat" style="--c:${cfg.color}">${c.slice(-14).map(m => m.ai
         ? `<div class="msg ai${m.ok === false ? ' err' : ''}"><span class="aib ai-g">${I('spark', 13)}</span><div><p>${esc(m.text).replace(/\n/g, '<br>')}</p>
             ${m.draft ? `<button class="pill p-m" data-act="chatDraft" data-s="${sec}" data-id="${m.id}">${I('edit', 11)}Revisar borrador y enviar</button>` : ''}
+            ${m.clean && Clean.count(m.clean) ? `<button class="pill p-m" data-act="chatClean" data-id="${m.id}">${I('trash', 11)}Revisar y borrar ${Clean.count(m.clean)}</button>` : ''}
             ${m.file ? `<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">${V.kindBadge(m.file)}<button class="pill" data-act="chatFile" data-s="${sec}" data-id="${m.id}">Vista previa</button><button class="pill" data-act="chatFile" data-k="open" data-s="${sec}" data-id="${m.id}">${I('share', 11)}Abrir</button></div>` : ''}
             ${m.det ? `<a class="pill p-a" href="#/agenda">${I('cal', 11)}${m.det} fecha${m.det > 1 ? 's' : ''} para revisar en Agenda</a>` : ''}
             <span class="mu xs">${esc(C.hhmm(m.at))}</span></div></div>`
@@ -108,6 +109,8 @@
     if ((!q && !files.length) || sending) return;
     sending = true;
     const at = new Date().toISOString();
+    /* los últimos mensajes, para que entienda «borra esos» o «mándaselo a ella» */
+    const previo = ((S().chats || {})[sec] || []).slice(-6).filter(m => m.text).map(m => ({ de: m.ai ? 'ia' : 'yo', texto: m.text.slice(0, 600) }));
     Store.update(s => { const c = (s.chats = s.chats || {})[sec] = (s.chats[sec] || []); c.push({ me: true, text: q, files: files.map(f => ({ name: f.name, type: f.type, thumb: f.thumb })), at }); });
     att[sec] = []; form.reset(); form.querySelector('[name=q]').style.height = ''; App.render();
     try {
@@ -118,7 +121,7 @@
         const up = [], mats = files.filter(f => f.mat).map(f => f.mat), local = files.filter(f => !f.mat);
         if (local.length) UI.toast(`Subiendo ${local.length} archivo${local.length > 1 ? 's' : ''}…`, 'up', 'var(--uni)');
         for (const f of local) up.push({ path: await G.Cloud.upload(f.file), name: f.name, type: f.type });
-        await G.Cloud.request(SEC[sec].agent, { chat: sec, pregunta: q || (mats.length ? 'Resúmeme este archivo' : 'Mira lo que te adjunto'), files: up, materials: mats, label: (q || files.map(f => f.name).join(', ')).slice(0, 80) });
+        await G.Cloud.request(SEC[sec].agent, { chat: sec, previo, pregunta: q || (mats.length ? 'Resúmeme este archivo' : 'Mira lo que te adjunto'), files: up, materials: mats, label: (q || files.map(f => f.name).join(', ')).slice(0, 80) });
       }
     } catch (e) {
       Store.update(s => s.chats[sec].push({ ai: true, id: 'err' + Date.now(), text: e && e.status === 401 ? 'Tu token de GitHub no vale. Revísalo en Ajustes → Nube.' : 'No he podido enviarlo a la nube. Prueba otra vez en un rato.', ok: false, at: new Date().toISOString() }));
@@ -137,11 +140,7 @@
       <button class="btn full" style="background:var(--mail);color:#fff" data-k="send">${I('send', 18)}Revisar y enviar</button>`);
     sh.querySelector('[data-k=send]').onclick = async () => {
       const to = sh.querySelector('[name=to]').value.trim(), sub = sh.querySelector('[name=sub]').value, body = sh.querySelector('[name=body]').value;
-      if (!to) return UI.toast('Falta el destinatario', 'x', 'var(--red)');
-      UI.close(); await new Promise(r => setTimeout(r, 380));
-      if (!(await UI.confirmSheet({ title: '¿Envío este correo?', sub: `A ${to} · desde tu Gmail`, quote: body, note: 'Nada sale sin que pulses Enviar', ok: 'Enviar ahora' }))) return UI.toast('No se ha enviado', 'x', 'var(--g)');
-      const sent = await G.Cloud.action('mail.send', { to, subject: sub, body, threadId: d.threadId || '' });
-      UI.toast(sent ? 'Enviando desde tu Gmail…' : 'Enviado (demostración)');
+      if (await V.sendMail({ to, subject: sub, body, threadId: d.threadId || '' })) App.render();
     };
   };
 })(window);

@@ -23,9 +23,9 @@
             draft: 'Buenos días:\n\nGracias por el aviso. Adjunto el justificante de pago de la matrícula. Si necesitan algo más, quedo a su disposición.\n\nUn saludo' },
         ],
         fyi: [
-          { icon: 'cal', color: 'var(--cal)', title: 'Cambio de aula · Estadística', sub: 'Ya está en tu agenda' },
-          { icon: 'doc', color: 'var(--fin)', title: 'Extracto de noviembre', sub: 'Banco' },
-          { icon: 'bell', color: 'var(--uni)', title: 'Horario de Navidad de la biblioteca', sub: 'Universidad' },
+          { icon: 'cal', color: 'var(--cal)', id: 'demo-f1', title: 'Cambio de aula · Estadística', sub: 'Ya está en tu agenda' },
+          { icon: 'doc', color: 'var(--fin)', id: 'demo-f2', title: 'Extracto de noviembre', sub: 'Banco' },
+          { icon: 'bell', color: 'var(--uni)', id: 'demo-f3', title: 'Horario de Navidad de la biblioteca', sub: 'Universidad' },
         ],
         ignorable: 10,
       },
@@ -127,6 +127,7 @@
     const d = demo();
     d.demo = false;
     d.mail = { unread: 0, urgent: [], fyi: [], ignorable: 0 };
+    d.clean = null; d.trash = []; d.contacts = [];
     d.grades = []; d.gradeEdit = {}; d.gradeNews = []; d.subjects = []; d.tasks = []; d.materials = []; d.messages = []; d.cards = []; d.detected = [];
     d.study = { exam: null, topics: [], today: [] };
     d.events = [];
