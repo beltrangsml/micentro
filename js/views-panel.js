@@ -22,6 +22,7 @@
     if (!s.demo && !s.cloud.token) todo.push([`data-go="#/nube"`, 'cloud', 'var(--uni)', 'Conecta tu nube', 'Pega tu token para leer correo, Canvas y calendario']);
     tasks.filter(t => t.status === 'review').forEach(t => todo.push([`data-go="#/tarea/${esc(t.id)}"`, 'check', 'var(--fin)', 'Trabajo listo para revisar', t.title, `${String(t.result.grade).replace('.', ',')}`]));
     tasks.filter(t => t.status !== 'review' && C.daysBetween(now, t.due) <= 7).slice(0, 3).forEach(t => todo.push([`data-act="taskSheet" data-id="${esc(t.id)}"`, 'cap', V.subj(t.subject).color, t.title, V.subj(t.subject).name, C.relDay(t.due), C.urgency(t.due)]));
+    (s.gradeNews || []).slice(0, 3).forEach(n => todo.push([`data-go="#/notas/${esc(n.course)}"`, 'chart', V.subj(n.course).color, 'Nota nueva: ' + G.Grades.show(n.grade, 2), `${C.calm(n.name)} · ${V.subj(n.course).name}`]));
     s.mail.urgent.slice(0, 3).forEach(x => todo.push([`data-act="openDraft" data-id="${esc(x.id)}"`, 'mail', 'var(--mail)', x.from, x.subject, 'Responder']));
     if (s.detected.length) todo.push([`data-go="#/agenda"`, 'cal', 'var(--cal)', s.detected.length === 1 ? s.detected[0].title : `${s.detected.length} fechas detectadas`, '¿Lo añado a tu agenda?']);
     m.subs.filter(x => C.daysBetween(now, C.nextCharge(x.day)) <= 1).forEach(x => todo.push([`data-go="#/limites"`, 'repeat', 'var(--fin)', `${x.name} se cobra ${C.relDay(C.nextCharge(x.day)).toLowerCase()}`, 'Suscripción', C.money(x.amount)]));

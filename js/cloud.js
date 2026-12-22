@@ -8,7 +8,7 @@
 (function (G) {
   'use strict';
   const API = 'https://api.github.com';
-  const AGENT = { mail: 'correo', uni: 'uni', money: 'dinero', cal: 'agenda', task: 'tarea', notes: 'apuntes', file: 'archivo' };
+  const AGENT = { mail: 'correo', uni: 'uni', money: 'dinero', cal: 'agenda', task: 'tarea', notes: 'apuntes', file: 'archivo', grades: 'notas' };
   const PRO = ['tarea', 'apuntes'];   // los hace la tarea en la nube con Opus
   const S = () => G.Store.s;
 
@@ -33,6 +33,11 @@
       const old = byId(s.materials), full = patch.materials.some(m => m.title);  // nunca se vacía por una lectura fallida
       const next = patch.materials.map(m => Object.assign({}, old.get(m.id) || {}, m));
       s.materials = full ? next : s.materials.map(m => next.find(n => n.id === m.id) || m);
+    }
+    if (patch.grades && patch.grades.length && G.Grades) {
+      const r = G.Grades.mergeGrades(s.grades, patch.grades);
+      s.grades = r.grades; s.gradesAt = new Date().toISOString();
+      s.gradeNews = r.news.concat((s.gradeNews || []).filter(o => !r.news.some(n => n.id === o.id))).slice(0, 6);
     }
     if (patch.cards) { const have = new Set(s.cards.map(c => c.q)); s.cards = s.cards.concat(patch.cards.filter(c => !have.has(c.q))); }
     if (patch.detected) {
@@ -150,6 +155,11 @@
       const t = await file('respuestas/ultimo-manana.json'); if (!t) return;
       const r = JSON.parse(t), seen = S().cloudSeen || {};
       if (r.ok !== false && r.id + r.at !== seen.manana) { G.Store.update(s => { merge(s, r.patch, G.Learn); s.cloudSeen = Object.assign({}, seen, { manana: r.id + r.at }); s.brief = { text: r.summary, at: r.at }; }); listeners.forEach(f => f({ agent: 'manana', id: r.id }, r)); }
+    } catch (e) {}
+    /* las notas tienen su propio archivo: así salen al abrir aunque no haya resumen nuevo */
+    try {
+      const t = await file('notas/notas.json'), d = t && JSON.parse(t);
+      if (d && d.at && d.at !== (S().cloudSeen || {}).notas) { G.Store.update(s => { merge(s, { grades: d.grades }, G.Learn); s.cloudSeen = Object.assign({}, s.cloudSeen, { notas: d.at }); s.gradesAt = d.at; }); listeners.forEach(f => f({ agent: 'manana' }, { ok: true })); }
     } catch (e) {}
   }
 

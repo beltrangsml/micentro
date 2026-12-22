@@ -15,7 +15,7 @@
   V.refresh = k => busy(k) ? `<span class="circ" role="status" aria-label="Actualizando"><span class="spin"></span></span>` : `<button class="circ" data-act="refresh" data-k="${k}" aria-label="Actualizar">${I('refresh', 18)}</button>`;
   V.fresh = k => { const l = S().agents[k].last; return busy(k) ? 'Actualizando…' : l ? `Actualizado ${C.relDay(l).toLowerCase()} ${C.hhmm(l)}` : 'Sin actualizar'; };
   /* trabajos largos en marcha */
-  V.working = () => { const N = { tarea: 'Haciendo tu trabajo', apuntes: 'Creando apuntes', uni: 'Leyendo Canvas', correo: 'Leyendo tu correo', agenda: 'Leyendo tu calendario', archivo: 'Trayendo un archivo', accion: 'Enviando' }, P = (S().pending || []).filter(p => !p.chat);
+  V.working = () => { const N = { tarea: 'Haciendo tu trabajo', apuntes: 'Creando apuntes', uni: 'Leyendo Canvas', correo: 'Leyendo tu correo', agenda: 'Leyendo tu calendario', archivo: 'Trayendo un archivo', notas: 'Leyendo tus notas', accion: 'Enviando' }, P = (S().pending || []).filter(p => !p.chat);
     return P.length ? `<a class="cd row one busy" href="#/nube"><span class="spin"></span><div class="grow"><b>${esc(N[P[0].agent] || 'Trabajando')}${P.length > 1 ? ` y ${P.length - 1} más` : ''}</b><span>${esc(P[0].label && !/\./.test(P[0].label) ? P[0].label : 'Te aviso al terminar')}</span></div></a>` : ''; };
   /* agenda: lo que queda por venir (los eventos de todo el día de hoy también cuentan) */
   V.upcoming = () => { const now = new Date(); return S().events.filter(e => { const st = new Date(e.start), allDay = C.hhmm(st) === '00:00'; return allDay ? C.daysBetween(now, st) >= 0 : new Date(e.end || e.start) >= now; }).sort((a, b) => new Date(a.start) - new Date(b.start)); };
@@ -173,6 +173,7 @@
   let uniTab = 'tareas', uniSubj = 'all';
   A.uniTab = el => { uniTab = el.dataset.v; App.render(); };
   A.uniSubj = el => { uniSubj = el.dataset.v; App.render(); window.scrollTo({ top: 0 }); };
+  V.showGrades = () => { uniTab = 'notas'; };
   A.uniFiles = () => { uniTab = 'material'; uniSubj = 'all'; if (location.hash === '#/uni') App.render(); else location.hash = '#/uni'; };
   const due = t => { const u = C.urgency(t.due); return `<span class="pill ${u === 'late' || u === 'r' ? 'p-r' : u === 'a' ? 'p-a' : ''}">${u === 'late' ? 'Vencida' : esc(C.dueLabel(t.due))}</span>`; };
   const taskCard = t => `<div class="cd tk" data-key="${esc(t.id)}" style="--c:${subj(t.subject).color}">
@@ -196,7 +197,8 @@
       if (exam) body += `<a class="cd tap row one" href="#/estudio"><span class="ico s" style="--c:var(--cal)">${I('cards', 17)}</span><div class="grow"><b>${esc(exam.title)}</b><span>${esc(C.daysBetween(new Date(), exam.start) === 0 ? 'Es hoy' : 'Quedan ' + C.daysBetween(new Date(), exam.start) + ' días')}</span></div><span class="ch">${I('chev', 15)}</span></a>`;
       const sent = s.tasks.filter(t => t.status === 'sent' && f(t) && t.result);
       if (sent.length) body += `<div class="sec">Entregadas</div><div class="cd list">${sent.map(t => `<div class="li tap" data-go="#/tarea/${esc(t.id)}"><i class="vbar" style="background:${subj(t.subject).color}"></i><div class="t"><b>${esc(t.title)}</b><span>Estimada ${String(t.result.grade).replace('.', ',')}${t.real != null ? ' · real ' + String(t.real).replace('.', ',') : ''}</span></div>${t.real != null ? `<span class="pill ${t.real >= t.result.grade ? 'p-g' : 'p-a'}">${t.real >= t.result.grade ? '+' : ''}${String(Math.round((t.real - t.result.grade) * 10) / 10).replace('.', ',')}</span>` : `<button class="pill p-v" data-act="realGrade" data-id="${esc(t.id)}">Poner nota</button>`}</div>`).join('')}</div>`;
-    } else if (uniTab === 'material') body = V.files(uniSubj);
+    } else if (uniTab === 'notas') body = V.grades();
+    else if (uniTab === 'material') body = V.files(uniSubj);
     else {
       const msgs = s.messages.filter(f);
       body = msgs.length ? `<div class="cd list">${msgs.map(m => `<div class="li top-a" data-key="${esc(m.id)}"><i class="vbar" style="background:${subj(m.subject).color}"></i><div class="t"><div class="row"><b class="grow">${esc(m.from)}</b><span class="mu xs">${esc(V.when(m.time))}</span></div>${m.subject && uniSubj === 'all' ? `<span class="l1">${esc(subj(m.subject).name)}</span>` : ''}<span class="l3">${esc(m.text)}</span><div class="row wrap">${V.orig('msg', m)}${m.conversationId ? `<button class="orig-t" data-act="replyMsg" data-id="${esc(m.id)}">${I('send', 13)}Responder</button>` : ''}</div></div></div>`).join('')}</div>`
@@ -206,8 +208,8 @@
     const tips = [tasks[0] ? `¿Qué me piden en «${tasks[0].title}»?` : '¿Qué tengo que entregar?', rec && `Resúmeme «${rec.title.replace(/\.\w+$/, '')}»`, `Hazme 5 preguntas de examen${name ? ' de ' + name : ''}`].filter(Boolean);
     return `<div class="view chatty">
       ${V.head(V.fresh('uni'), 'Universidad', V.refresh('uni'))}
-      <div class="seg">${[['tareas', 'Tareas', nTask], ['material', 'Archivos', 0], ['mensajes', 'Avisos', unread]].map(([v, t, n]) => `<button class="${uniTab === v ? 'on' : ''}" data-act="uniTab" data-v="${v}" aria-pressed="${uniTab === v}">${t}${n ? `<i>${n}</i>` : ''}</button>`).join('')}</div>
-      ${s.subjects.length ? `<div class="chips"><button class="chip ${uniSubj === 'all' ? 'on' : ''}" data-act="uniSubj" data-v="all">Todas</button>${s.subjects.map(x => { const j = subj(x.id); return `<button class="chip ${uniSubj === x.id ? 'on' : ''}" data-act="uniSubj" data-v="${esc(x.id)}"><span class="dot" style="background:${j.color}"></span><span class="nm">${esc(j.name)}</span></button>`; }).join('')}</div>` : ''}
+      <div class="seg">${[['tareas', 'Tareas', nTask], ['notas', 'Notas', (s.gradeNews || []).length], ['material', 'Archivos', 0], ['mensajes', 'Avisos', unread]].map(([v, t, n]) => `<button class="${uniTab === v ? 'on' : ''}" data-act="uniTab" data-v="${v}" aria-pressed="${uniTab === v}">${t}${n ? `<i>${n}</i>` : ''}</button>`).join('')}</div>
+      ${s.subjects.length && uniTab !== 'notas' ? `<div class="chips"><button class="chip ${uniSubj === 'all' ? 'on' : ''}" data-act="uniSubj" data-v="all">Todas</button>${s.subjects.map(x => { const j = subj(x.id); return `<button class="chip ${uniSubj === x.id ? 'on' : ''}" data-act="uniSubj" data-v="${esc(x.id)}"><span class="dot" style="background:${j.color}"></span><span class="nm">${esc(j.name)}</span></button>`; }).join('')}</div>` : ''}
       <div class="stack">${body}</div>
       ${V.chatThread('uni')}
       ${V.chatBar('uni', tips)}</div>`;

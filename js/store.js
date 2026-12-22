@@ -36,6 +36,13 @@
         { id: 'eco', name: 'Economía', color: '#ffd60a', progress: 55 },
         { id: 'der', name: 'Derecho', color: '#bf5af2', progress: 91 },
       ],
+      grades: [
+        { id: 'est', ects: 6, from: 'guia', source: { title: 'Guía docente de Estadística', page: 'pág. 6' }, quote: 'Examen final 50%, prácticas 30%, parcial 20%', note: 'Hace falta un 5 en el examen final para hacer media.',
+          parts: [{ id: 'ex', name: 'Examen final', weight: 50, min: 5 }, { id: 'pr', name: 'Prácticas', weight: 30, count: 3 }, { id: 'pa', name: 'Parcial', weight: 20 }],
+          items: [{ id: 'g1', name: 'Práctica 1', grade: 7.5, part: 'pr' }, { id: 'g2', name: 'Práctica 2', grade: 8.2, part: 'pr' }, { id: 'g3', name: 'Parcial temas 1 a 4', grade: 6.4, part: 'pa' }] },
+        { id: 'mkt', ects: 6, from: 'guia', source: { title: 'Guía docente de Marketing' }, parts: [{ id: 'ex', name: 'Examen final', weight: 40 }, { id: 'tr', name: 'Plan de marketing', weight: 40 }, { id: 'ex2', name: 'Exposición', weight: 20 }], items: [{ id: 'g4', name: 'Exposición', grade: 9, part: 'ex2' }] },
+        { id: 'eco', ects: 6, from: 'guia', source: { title: 'Guía docente de Economía' }, parts: [{ id: 'ex', name: 'Examen final', weight: 70, min: 4 }, { id: 'co', name: 'Evaluación continua', weight: 30 }], items: [] },
+      ],
       tasks: [
         { id: 't1', subject: 'mkt', title: 'Plan de segmentación de mercado', due: at(1, 23, 59), format: 'PDF · máx. 4 páginas · rúbrica de 10 puntos', tags: ['3 segmentos', 'Público objetivo', 'APA'], status: 'todo', icon: 'doc',
           result: { grade: 8.4, label: 'Notable alto',
@@ -120,7 +127,7 @@
     const d = demo();
     d.demo = false;
     d.mail = { unread: 0, urgent: [], fyi: [], ignorable: 0 };
-    d.subjects = []; d.tasks = []; d.materials = []; d.messages = []; d.cards = []; d.detected = [];
+    d.grades = []; d.gradeEdit = {}; d.gradeNews = []; d.subjects = []; d.tasks = []; d.materials = []; d.messages = []; d.cards = []; d.detected = [];
     d.study = { exam: null, topics: [], today: [] };
     d.events = [];
     d.agents.uni.last = null;

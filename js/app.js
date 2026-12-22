@@ -7,6 +7,7 @@
   const routes = [
     [/^\/(?:panel|inicio|hoy)$/, () => V.panel(), 0], [/^\/correo$/, () => V.correo(), 1], [/^\/uni$/, () => V.uni(), 2],
     [/^\/tarea\/([\w-]+)$/, m => V.tarea(m[1]), 2, true], [/^\/apuntes\/([\w-]+)$/, m => V.apuntes(m[1]), 2, true],
+    [/^\/notas\/([\w-]+)$/, m => V.notas(m[1]), 2],
     [/^\/estudio$/, () => V.estudio(), 2], [/^\/tarjetas$/, () => V.tarjetas(), 2, true],
     [/^\/dinero$/, () => V.dinero(), 3], [/^\/deben$/, () => V.deben(), 3], [/^\/futuros$/, () => V.futuros(), 3], [/^\/limites$/, () => V.limites(), 3],
     [/^\/agenda$/, () => V.agenda(), 4], [/^\/ajustes$/, () => V.ajustes(), -1], [/^\/memoria$/, () => V.memoria(), -1], [/^\/nube$/, () => V.nube(), -1],
@@ -99,12 +100,13 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
   /* resultados de la nube: se fusionan solos y te avisa */
-  const NAMES = { correo: 'Correo', uni: 'Universidad', agenda: 'Agenda', dinero: 'Dinero', tarea: 'Tarea', apuntes: 'Apuntes', accion: 'Envío', manana: 'Briefing', archivo: 'Archivo' };
-  const GO = { correo: '#/correo', uni: '#/uni', agenda: '#/agenda', tarea: '#/uni', apuntes: '#/uni', manana: '#/panel' };
+  const NAMES = { correo: 'Correo', uni: 'Universidad', agenda: 'Agenda', dinero: 'Dinero', tarea: 'Tarea', apuntes: 'Apuntes', accion: 'Envío', manana: 'Briefing', archivo: 'Archivo', notas: 'Notas' };
+  const GO = { correo: '#/correo', uni: '#/uni', agenda: '#/agenda', tarea: '#/uni', apuntes: '#/uni', notas: '#/uni', manana: '#/panel' };
   Cloud.on((p, res) => {
     const ok = res && res.ok !== false, n = NAMES[p.agent] || 'Agente';
     render();
     if (V.fileArrived && p.agent === 'archivo' && V.fileArrived(p, res)) return;
+    if (p.agent === 'notas' && ok && V.showGrades) V.showGrades();
     if (p.agent === 'manana') return;   // el resumen ya se ve en Inicio
     if (p.chat && document.getElementById('chat-' + p.chat)) return;   // la respuesta ya se ve en la conversación
     const msg = p.chat ? 'La IA te ha contestado' : ok ? (res.summary || 'Listo') : (res && res.log && res.log[0]) || 'No ha podido terminar';
