@@ -3,7 +3,7 @@
   'use strict';
   const { I, esc } = UI, C = Core, V = G.Views, A = G.Act;
   const S = () => Store.s;
-  const TYPE = { exam: ['Examen', 'var(--red)'], deadline: ['Entrega', 'var(--red)'], talk: ['Presentación', '#ffd60a'], class: ['Clase', '#5ac8fa'], study: ['Estudio', '#8b7bff'], personal: ['Personal', 'var(--cal)'] };
+  const TYPE = { exam: ['Examen', 'var(--red)'], deadline: ['Entrega', 'var(--red)'], talk: ['Presentación', UI.soft('#ffd60a')], class: ['Clase', UI.soft('#5ac8fa')], study: ['Estudio', UI.soft('#8b7bff')], personal: ['Personal', 'var(--cal)'] };
   V.typeName = t => (TYPE[t] || TYPE.personal)[0];
   V.evColor = e => UI.soft((TYPE[e.type] || TYPE.personal)[1]);
   V.notFound = () => `<div class="view sub">${V.nav('Inicio', '#/panel', '')}<div class="cd empty" style="margin-top:12px"><b>No encontrado</b>Puede que ya no exista.</div></div>`;
@@ -260,7 +260,7 @@
       <h1 class="lt">Memoria</h1>
       <div class="cd info"><div class="row">${I("spark", 17)}Aprenden contigo</div>
         <p style="font-size:15px">Los agentes se fijan en lo que <b>haces</b>: cómo cambias sus borradores, qué descartas, cómo clasificas tus gastos y qué nota sacas de verdad. Lo que ven ${Learn.MIN} veces lo aplican solos.</p>
-        <div class="row sm" style="gap:14px;position:relative;color:var(--tx2)"><span><b style="font:500 20px var(--fd);color:#fff">${on}</b> activas</span><span><b style="font:500 20px var(--fd);color:#fff">${R.length - on}</b> aprendiendo</span></div></div>
+        <div class="row sm" style="gap:14px;position:relative;color:var(--tx2)"><span><b style="font:500 20px var(--fd);color:var(--tx)">${on}</b> activas</span><span><b style="font:500 20px var(--fd);color:var(--tx)">${R.length - on}</b> aprendiendo</span></div></div>
       <div class="kick" style="margin:34px 0 4px">Enséñale algo</div>
       <form class="cd" style="padding:14px" data-act="addRuleForm">
         <div class="chips" style="margin:0 0 10px;padding:0">${Object.keys(Learn.AGENTS).map(k => `<button type="button" class="chip ${ruleAgent === k ? 'on' : ''}" data-act="ruleAgent" data-k="${k}"><span style="color:${AGC[k][1]}">${I(AGC[k][0], 13)}</span>${Learn.AGENTS[k]}</button>`).join('')}</div>

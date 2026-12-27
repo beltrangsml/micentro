@@ -7,8 +7,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#032f22",
-  "theme_color": "#032f22",
+  "background_color": "#04543a",
+  "theme_color": "#04543a",
   "icons": [
     {
       "src": "icons/esmeralda-192.png",

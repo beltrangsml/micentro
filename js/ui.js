@@ -9,9 +9,9 @@
   const soft = c => {
     const m = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m) return c;
     const [r, g, b] = [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16) / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
-    if (d < .08) return '#a3a2ad';
+    if (d < .08) return 'var(--g)';
     const h = (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
-    return `hsl(${Math.round(h)} 58% 74%)`;
+    return `hsl(${Math.round(h)} var(--ss) var(--sl))`;
   };
 
   /* hoja inferior: UI.sheet(html, {onOpen}) -> devuelve {el, close} */
@@ -25,11 +25,13 @@
     requestAnimationFrame(() => { scrim.classList.add('on'); el.classList.add('on'); });
     scrim.onclick = () => close();
     document.documentElement.classList.add('lock-scroll');
-    drag(el);
+    drag(el); segs(el); el.addEventListener('click', () => requestAnimationFrame(() => segs(el)));
     current = { el, scrim, onClose: opts.onClose };
     opts.onOpen && opts.onOpen(el);
     return { el, close };
   }
+  /* coloca la pastilla de los selectores en la opción elegida */
+  const segs = el => el.querySelectorAll('.seg').forEach(s => { const b = [...s.children]; s.style.setProperty('--n', b.length); s.style.setProperty('--i', Math.max(0, b.findIndex(x => x.classList.contains('on')))); });
   /* se cierra arrastrando hacia abajo, como en el iPhone */
   function drag(el) {
     let y0 = null, dy = 0, t0 = 0;

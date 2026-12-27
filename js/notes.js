@@ -71,10 +71,10 @@
     document.addEventListener('DOMContentLoaded', () => { setTimeout(() => { if (cfg.start) go(cfg.start); where(); post({ mc: 'ready' }); }, 60); });
   }
   /* lector de los apuntes por temas: marca lo que ya te sabes, tamaño y fondo */
-  function reader() {
+  function reader(claro) {
     let S; try { S = JSON.parse(localStorage.getItem('mc')) || {}; } catch (e) { S = {}; } S.known = S.known || {};
     const save = () => localStorage.setItem('mc', JSON.stringify(S)), root = document.documentElement;
-    const look = () => { root.classList.toggle('claro', !!S.claro); root.style.setProperty('--z', S.z || 1); };
+    const look = () => { root.classList.toggle('claro', S.claro == null ? claro : S.claro); root.style.setProperty('--z', S.z || 1); };
     look();
     document.addEventListener('DOMContentLoaded', () => {
       const L = [...document.querySelectorAll('section.sub[id]')];
@@ -88,9 +88,9 @@
       const bar = document.createElement('i'); bar.className = 'leido'; document.body.append(bar);
       addEventListener('scroll', () => { bar.style.width = 100 * scrollY / Math.max(1, root.scrollHeight - innerHeight) + '%'; }, { passive: true });
     });
-    addEventListener('message', e => { if (e.source !== parent || !e.data) return; if (e.data.mc === 'claro') { S.claro = !S.claro; save(); look(); } if (e.data.mc === 'z') { S.z = Math.min(1.3, Math.max(.9, Math.round(((S.z || 1) + e.data.d) * 100) / 100)); save(); look(); } });
+    addEventListener('message', e => { if (e.source !== parent || !e.data) return; if (e.data.mc === 'claro') { S.claro = !(S.claro == null ? claro : S.claro); save(); look(); } if (e.data.mc === 'z') { S.z = Math.min(1.3, Math.max(.9, Math.round(((S.z || 1) + e.data.d) * 100) / 100)); save(); look(); } });
   }
-  const CSS = `:root{--bg:#043223;--c:#06422f;--c2:#0b523c;--tx:#f3f6f4;--t2:#c6cfca;--g:#a3bdb2;--l:rgba(255,255,255,.13);--a:#4be3ab;--ok:#4fdca3;--no:#ff857c;--am:#f3c04d;--ro:#ff9d4f;--z:1}
+  const CSS = `:root{--bg:#0c0f0e;--c:#191e1c;--c2:#262d2a;--tx:#f3f6f4;--t2:#c6cfca;--g:#96a19b;--l:rgba(255,255,255,.1);--a:#3fd69b;--ok:#4fdca3;--no:#ff857c;--am:#f3c04d;--ro:#ff9d4f;--z:1}
 html.claro{--bg:#f4f8f6;--c:#fff;--c2:#eaf2ee;--tx:#14201b;--t2:#3f4d47;--g:#66756e;--l:rgba(10,50,35,.13);--a:#08734a;--ok:#08734a;--no:#b8322a;--am:#8a5a00;--ro:#b34a06}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%;background:var(--bg)}
 body{margin:0;padding:6px 18px 120px;color:var(--tx);background:var(--bg);font:calc(17px*var(--z))/1.62 -apple-system,"Segoe UI",system-ui,sans-serif;overflow-wrap:break-word}
@@ -108,8 +108,8 @@ h2{font-size:1.28em;line-height:1.25;letter-spacing:-.015em;margin:0 0 .2em}h3{f
 svg,img{max-width:100%;height:auto}figure{margin:16px 0}figcaption{font-size:.84em;color:var(--g);margin-top:6px}
 details{border-top:1px solid var(--l);padding:11px 0}summary{cursor:pointer;font-weight:600}details p{color:var(--t2)}
 .pie{display:flex;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--l)}.pie button{flex:1;min-height:44px;border:0;border-radius:12px;background:var(--c2);color:var(--t2);font:500 15px -apple-system,"Segoe UI",system-ui,sans-serif}.visto .se{color:var(--ok);animation:pop .4s cubic-bezier(.2,.8,.2,1)}.pie button:active{filter:brightness(1.25)}@keyframes pop{35%{transform:scale(.93)}70%{transform:scale(1.04)}}@media (prefers-reduced-motion:reduce){*{animation:none!important}}
-.leido{position:fixed;top:0;left:0;height:3px;width:0;background:var(--a)}a{color:var(--a)}`;
-  function doc(n, html, data, start) {
+.leido{position:fixed;top:0;left:0;height:3px;width:0;background:#f57a14}a{color:var(--a)}`;
+  function doc(n, html, data, start, claro) {
     const ids = subs(n).map(x => x.id), cfg = json({ data: data || {}, ids, start: start || '' }), nonce = 'n' + Math.random().toString(36).slice(2), kit = n.kind === 'kit';
     const csp = `default-src 'none'; img-src data: blob:; media-src data: blob:; font-src data:; style-src 'unsafe-inline'; script-src ${kit ? "'unsafe-inline'" : `'nonce-${nonce}'`}; form-action 'none'; base-uri 'none'`;
     const head = `<meta http-equiv="Content-Security-Policy" content="${csp}"><script nonce="${nonce}">(${shim})(${cfg});</script>`;
@@ -119,7 +119,7 @@ details{border-top:1px solid var(--l);padding:11px 0}summary{cursor:pointer;font
       return css ? (/<\/body>/i.test(h) ? h.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => css + '</body>') : h + css) : h;
     }
     const body = (/<body[^>]*>([\s\S]*)<\/body>/i.exec(html) || [0, html])[1];
-    return `<!doctype html><html lang="${/^[a-z]{2}$/.test(n.lang || '') ? n.lang : 'es'}"><head><meta charset="utf-8">${head}<meta name="viewport" content="width=device-width,initial-scale=1"><style>${CSS}</style><script nonce="${nonce}">(${reader})();</script></head><body>${body}</body></html>`;
+    return `<!doctype html><html lang="${/^[a-z]{2}$/.test(n.lang || '') ? n.lang : 'es'}"><head><meta charset="utf-8">${head}<meta name="viewport" content="width=device-width,initial-scale=1"><style>${CSS}</style><script nonce="${nonce}">(${reader})(${!!claro});</script></head><body>${body}</body></html>`;
   }
 
   G.Notes = { norm, merge, subs, ofSubject, progress, isKnown, setKnown, rate, every, due, doc, okPath };

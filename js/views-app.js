@@ -8,7 +8,7 @@
   const ST = { lista: ['Lista para ver', 'p-a'], publicada: ['Publicada', 'p-g'], descartada: ['Descartada', ''], deshecha: ['Deshecha', ''], fallo: ['No ha salido', 'p-r'] };
 
   V.cambios = () => {
-    const s = S(), l = s.appChanges || [], P = busy(), last = l.find(x => x.state === 'publicada'), color = (s.ui && s.ui.color) || 'esmeralda';
+    const s = S(), l = s.appChanges || [], P = busy(), last = l.find(x => x.state === 'publicada'), color = (s.ui && s.ui.color) || 'blanco';
     return `<div class="view sub">${V.nav('Ajustes', '#/ajustes', '')}
       <h1 class="lt">Cambiar la app</h1>
       <p class="lead">Dime qué quieres distinto. Lo preparo aparte, te enseño cómo queda y solo se publica si te gusta.</p>

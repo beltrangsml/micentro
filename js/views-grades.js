@@ -67,7 +67,7 @@
     return `<div class="view sub">${head}
       <div class="cd g-hero"><div class="row"><div class="grow"><span class="mu sm">${b.simmed ? 'Si sacas eso' : 'Tu media ahora'}</span><div class="big xl" style="color:${tone(st.avg)}">${sh1(st.avg, 2)}</div></div>
         ${b.simmed ? `<button class="btn sm" data-act="simOff" data-s="${esc(id)}">Volver a la real</button>` : ''}</div>
-        <div class="bar"><i style="width:${Math.min(100, st.done)}%;background:${j.color}"></i></div>
+        <div class="bar"><i style="width:${Math.min(100, st.done)}%"></i></div>
         <p class="mu sm">${b.simmed ? `${re.avg === null ? 'Aún no tienes notas reales' : `Tu media real es ${sh1(re.avg, 2)}`} · ` : ''}${st.avg === null ? 'Mueve las barras de abajo para probar notas' : st.pend ? `Cuenta el ${pct(st.done)} de la nota, falta el ${pct(st.pend)}` : 'Con todo evaluado, esta sería tu nota final'}</p></div>
       ${st.fails.length ? `<div class="cd g-warn">${I('flag', 18)}<p>${st.fails.map(f => `En <b>${esc(f.name)}</b> hace falta un ${sh1(f.min)} como mínimo${f.got === null ? ' y ya no se llega' : ` y llevas un ${sh1(f.got, 2)}`}.`).join(' ')} Aunque la media dé, suspenderías.</p></div>` : ''}
       <div class="cd g-need"><div class="row"><span class="grow">Quiero sacar un</span><button class="circ" data-act="target" data-s="${esc(id)}" data-d="-0.5" aria-label="Bajar el objetivo"${t <= 5 ? ' disabled' : ''}>−</button><b>${sh1(t)}</b><button class="circ" data-act="target" data-s="${esc(id)}" data-d="0.5" aria-label="Subir el objetivo"${t >= 10 ? ' disabled' : ''}>+</button></div>

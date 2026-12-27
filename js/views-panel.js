@@ -7,7 +7,7 @@
   let more = false;
   A.briefMore = () => { more = !more; App.render(); };
   /* cifra con icono, tendencia y flecha */
-  const tile = (href, ic, label, num, trend, tone = '', tic = '') => `<a class="cd tap tile" href="${href}"><span class="row"><span class="bdg">${I(ic, 16)}</span><span class="lb">${label}</span></span><b class="big">${num}</b><span class="tr ${tone}">${tic ? I(tic, 15, 2) : ''}${trend}</span></a>`;
+  const tile = (href, ic, label, num, trend, tone = '', tic = '') => `<a class="cd tap tile${label === 'Saldo' ? ' hero' : ''}" href="${href}"><span class="row"><span class="bdg">${I(ic, 16)}</span><span class="lb">${label}</span></span><b class="big">${num}</b><span class="tr ${tone}">${tic ? I(tic, 15, 2) : ''}${trend}</span></a>`;
 
   V.panel = () => {
     const s = S(), m = s.money, now = new Date(), next = V.upcoming().slice(0, 4);

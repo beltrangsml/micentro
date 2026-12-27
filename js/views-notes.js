@@ -72,7 +72,7 @@
     const d = data(id), p = N.progress(n, d), nc = S().cards.filter(c => c.note === id), due = N.due(nc, S().cardState).length, job = making().some(x => x.ref === id), R = 2 * Math.PI * 26;
     if (tema) setTimeout(() => { const t = document.getElementById('tema-' + tema); if (t && !t.dataset.seen) { t.dataset.seen = 1; t.scrollIntoView({ block: 'start' }); } }, 30);
     return `<div class="view sub">${V.nav('Uni', '#/uni', 'Apuntes', `<button data-act="noteMore" data-id="${esc(id)}" aria-label="Más opciones">${I('dots', 22)}</button>`)}
-      <div class="mu sm" style="color:${V.subj(n.subject).color}">${esc(V.subj(n.subject).name)}</div><h1 class="h2" style="margin:4px 0 16px">${esc(n.title)}</h1>
+      <div class="mu sm">${esc(V.subj(n.subject).name)}</div><h1 class="h2" style="margin:4px 0 16px">${esc(n.title)}</h1>
       ${job ? `<div class="cd row one busy"><span class="spin"></span><div class="grow"><b>Haciendo el cambio que has pedido</b><span>Puedes seguir estudiando mientras</span></div></div>` : ''}
       <div class="cd"><div class="row" style="gap:16px"><svg class="svg" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--s3)" stroke-width="6"/><circle class="ring" cx="32" cy="32" r="26" fill="none" stroke="var(--acc)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(R * p.pct / 100).toFixed(1)} ${R.toFixed(1)}" transform="rotate(-90 32 32)" ${p.pct ? '' : 'opacity="0"'}/><text x="32" y="37" text-anchor="middle" font-size="15" font-weight="600" fill="currentColor">${p.pct}%</text></svg>
         <div class="grow"><b style="font:600 17px var(--fd)">${p.done} de ${p.total} apartados</b><p class="mu sm" style="margin-top:2px">${p.next ? `Siguiente: ${esc([p.next.n, p.next.title].filter(Boolean).join(' '))}` : 'Te lo sabes entero'}</p></div></div>
@@ -152,7 +152,7 @@
       let h = null; try { h = await html(n); } catch (e) {}
       if (!f.isConnected) return; const w = document.getElementById('nota-w');
       if (!h) { if (w) w.innerHTML = `${I('cloud', 28)}<b>No he podido abrirlos</b><span class="mu">La primera vez hace falta conexión. Después los tienes también sin internet.</span>`; return; }
-      f.onload = () => { f.classList.add('on'); if (w) w.remove(); }; f.srcdoc = N.doc(n, h, data(id), sub);
+      f.onload = () => { f.classList.add('on'); if (w) w.remove(); }; f.srcdoc = N.doc(n, h, data(id), sub, !['noche', 'esmeralda'].includes((S().ui || {}).color));
     }, 0);
     return `<div class="view sub rd">${V.nav('', '#/cuaderno/' + esc(id), n.title, `<button data-act="noteIndex" data-id="${esc(id)}" aria-label="Índice">${I('list', 21)}</button><button data-act="noteHere" data-id="${esc(id)}" aria-label="Cambiar esta parte">${I('edit', 19)}</button>`)}
       <div class="rd-b" data-key="${esc(n.path + (n.at || ''))}"><div class="vw-w" id="nota-w"><span class="spin l"></span></div><iframe id="nota" title="${esc(n.title)}" sandbox="allow-scripts allow-modals"></iframe></div></div>`;
