@@ -57,6 +57,7 @@
   function say(text, { voice, rate } = {}) {
     if (!has()) return Promise.resolve(false);
     stop(); speaking = true;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) { /* sin control de audio */ }
     const v = voice || current(), parts = sentences(text);
     const r = rate || (G.Store && G.Store.s.settings.voiceRate) || 1;
     return new Promise(done => {

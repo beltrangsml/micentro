@@ -13,7 +13,7 @@
       <h1 class="lt">Cambiar la app</h1>
       <div class="sec">Colores</div>
       <div class="pals">${Object.entries(Ops.COLORS).map(([k, [n, d]]) => `<button class="pal ${k === color ? 'on' : ''}" data-act="appColor" data-k="${k}" data-color="${k}" aria-pressed="${k === color}">
-        <span class="p-v2" aria-hidden="true"><span class="p-h"><i></i><b>2.340<small>,55 €</small></b><svg viewBox="0 0 120 26" preserveAspectRatio="none"><path d="M0 22C12 23 16 17 28 18S44 11 56 13 76 6 88 8 108 2 120 3" fill="none" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg></span>
+        <span class="p-v2" aria-hidden="true"><span class="p-h"><i></i><b>2.340<small>,55 €</small></b></span>
           <span class="p-g2"><span><b>3</b><i class="r"></i></span><span><b>2</b><i></i></span></span><span class="p-bt"></span></span>
         <span class="p-n"><b>${n}</b><small>${d}</small><span class="p-c"><i style="background:var(--he)"></i><i style="background:var(--em)"></i><i style="background:var(--t2)"></i><i style="background:var(--bg)"></i></span></span><span class="p-k">${I('check', 14, 3)}</span></button>`).join('')}</div>
       <div class="sec">Pedir otra cosa</div>

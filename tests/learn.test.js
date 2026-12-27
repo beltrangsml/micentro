@@ -7,12 +7,12 @@ const fresh = () => ({ mail: { urgent: [], ignorable: 0 }, detected: [] });
 test('aprende la despedida y el saludo tras verlos dos veces', () => {
   const s = fresh(), m = { from: 'Laura Pérez' };
   const before = '¡Hola, Laura!\n\nSí, cuenta conmigo.\n\nUn abrazo';
-  const after = 'Hola Laura,\n\nSí, cuenta conmigo.\n\nAbrazo, Beltrán';
+  const after = 'Hola Laura,\n\nSí, cuenta conmigo.\n\nAbrazo, Marcos';
   assert.deepStrictEqual(L.draftSent(s, m, before, after), []);
   const learned = L.draftSent(s, { from: 'Marta' }, before.replace('Laura', 'Marta'), after.replace('Laura', 'Marta'));
-  assert.ok(learned.some(x => x.includes('Abrazo, Beltrán')));
+  assert.ok(learned.some(x => x.includes('Abrazo, Marcos')));
   const styled = L.styleDraft(s, '¡Hola, Pedro!\n\nVale, nos vemos.\n\nUn saludo');
-  assert.match(styled, /Abrazo, Beltrán$/);
+  assert.match(styled, /Abrazo, Marcos$/);
   assert.match(styled, /^Hola Pedro,/);
 });
 

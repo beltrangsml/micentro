@@ -11,7 +11,7 @@
     [/^\/notas\/([\w-]+)$/, m => V.notas(m[1]), 'uni'],
     [/^\/estudio$/, () => V.estudio(), 'uni'], [/^\/tarjetas(?:\/([\w-]+))?$/, m => V.tarjetas(m[1]), 'uni', true],
     [/^\/dinero$/, () => V.dinero(), 'dinero'], [/^\/deben$/, () => V.deben(), 'dinero'], [/^\/futuros$/, () => V.futuros(), 'dinero'], [/^\/limites$/, () => V.limites(), 'dinero'],
-    [/^\/agenda$/, () => V.agenda(), 'agenda'], [/^\/ajustes$/, () => V.ajustes(), ''], [/^\/memoria$/, () => V.memoria(), ''], [/^\/nube$/, () => V.nube(), ''], [/^\/cambios$/, () => V.cambios(), ''],
+    [/^\/agenda$/, () => V.agenda(), 'agenda'], [/^\/ajustes$/, () => V.ajustes(), ''], [/^\/memoria$/, () => V.memoria(), ''], [/^\/nube$/, () => V.nube(), ''], [/^\/avisos$/, () => V.avisos(), ''], [/^\/cambios$/, () => V.cambios(), ''],
   ];
   const ICON = { panel: 'home', correo: 'mail', uni: 'cap', dinero: 'wallet', agenda: 'cal' }, SECS = Object.keys(ICON);
   const tabs = () => (Store.s.ui && Store.s.ui.tabs) || SECS;
@@ -42,7 +42,7 @@
     t.content.querySelectorAll('.seg').forEach(s => { const b = [...s.children]; s.style.setProperty('--n', b.length); s.style.setProperty('--i', Math.max(0, b.findIndex(x => x.classList.contains('on')))); });
     return t.content;
   }
-  const depth = p => (/^\/(leer|tarjetas\/.+)/.test(p) ? 3 : /^\/(cuaderno|tarea|notas|nube|memoria|cambios|deben|futuros|limites|estudio|tarjetas|apuntes|limpiar)/.test(p) ? 2 : /^\/ajustes/.test(p) ? 1 : 0);
+  const depth = p => (/^\/(leer|tarjetas\/.+)/.test(p) ? 3 : /^\/(cuaderno|tarea|notas|nube|memoria|avisos|cambios|deben|futuros|limites|estudio|tarjetas|apuntes|limpiar)/.test(p) ? 2 : /^\/ajustes/.test(p) ? 1 : 0);
 
   function render() {
     const path = (location.hash || '#/panel').slice(1);
@@ -77,7 +77,7 @@
     let mini = document.querySelector('.mini'); const lt = app.querySelector('.lt');
     if (!mini) { mini = document.createElement('div'); mini.className = 'mini'; document.body.append(mini); }
     mini.textContent = lt ? lt.textContent : ''; mini.dataset.has = lt ? '1' : ''; { const tp = app.querySelector('.top'); hh = tp ? Math.max(64, tp.offsetHeight - mini.offsetHeight - 26) : 64; } document.body.classList.toggle('dockd', !hideTab && !!app.querySelector('.chatbar')); onScroll();
-    if (V.initScrub) V.initScrub();
+    if (G.Fondo) Fondo.sync(); if (V.initScrub) V.initScrub();
     if (changed) FX.enter(app); else FX.changed(app, nums);
   }
   let hh = 64;   // a partir de aquí la cabecera grande ya no se ve
@@ -99,7 +99,7 @@
       if (el.tagName === 'FORM') return;
       e.preventDefault(); e.stopPropagation();
       const done = DONE.includes(act) && !el.closest('.on,.done');
-      Promise.resolve().then(() => A[act](el)).then(() => { hit(el); if (done) FX.burst(); }, err => { hit(el); throw err; }).catch(err => { console.error(err); if (!err || !err.status) UI.toast('Algo ha fallado. Prueba otra vez', 'x', 'var(--red)'); });
+      Promise.resolve().then(() => A[act](el)).then(() => { hit(el); if (done) { FX.burst(); Sound.play('done'); } }, err => { hit(el); throw err; }).catch(err => { console.error(err); if (!err || !err.status) UI.toast('Algo ha fallado. Prueba otra vez', 'x', 'var(--red)'); });
       return;
     }
     if (el.dataset.go) { e.preventDefault(); location.hash = el.dataset.go; }
@@ -130,6 +130,7 @@
   if (!location.hash || (location.hash === '#/panel' && Store.s.ui && Store.s.ui.start)) { try { history.replaceState(null, '', '#/' + ((Store.s.ui && Store.s.ui.start) || 'panel')); } catch (e) {} }
   render();
   Cloud.sync();
+  Avisos.start();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) Cloud.sync(); else autoBackup(30); });
   /* copia automática en tu buzón privado: al salir de la app (cada 30 min como mucho) y al abrirla si hace más de 6 h */
   function autoBackup(min) { const s = Store.s; if (!Cloud.ready() || s.demo) return; if (s.backupAt && Date.now() - new Date(s.backupAt) < min * 60e3) return; Cloud.backup().catch(() => {}); }

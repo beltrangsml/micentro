@@ -193,9 +193,18 @@
     }
   }
 
+  /* crea o sustituye un JSON del buzón */
+  async function putJson(path, d) {
+    for (let i = 0; ; i++) {
+      const cur = await gh(`/repos/${cfg().repo}/contents/${path}?t=${Date.now()}`);
+      try { return await gh(`/repos/${cfg().repo}/contents/${path}`, { method: 'PUT', body: JSON.stringify(Object.assign({ message: 'micentro: ' + path, content: toB64(new TextEncoder().encode(JSON.stringify(d, null, 1))) }, cur && cur.sha ? { sha: cur.sha } : {})) }); }
+      catch (e) { if (e.status !== 409 || i > 1) throw e; }
+    }
+  }
+
   /* ---------- interfaz que usan las vistas ---------- */
   const Cloud = {
-    AGENT, merge, ready, test, check, editJson, onRun: null, file, blob, upload, backup, backupInfo, sync, request, on: f => listeners.push(f),
+    AGENT, merge, ready, test, check, editJson, putJson, onRun: null, file, blob, upload, backup, backupInfo, sync, request, on: f => listeners.push(f),
     /* Devuelve 'demo' (se simula) o 'queued' (encargo enviado a la nube) */
     async run(agent, ag, payload = {}, sub = '') {
       if (!ready()) { await G.UI.runSteps(ag.name === 'Tarea' ? 'Haciendo la tarea' : `Agente de ${ag.name.toLowerCase()}`, ag.color, ag.steps, sub || 'Demostración'); return 'demo'; }

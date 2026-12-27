@@ -9,7 +9,7 @@
     `<div class="nav" style="--c:${color}"><a class="bk" href="${href}">${back !== null ? I('back', 22) + esc(back) : ''}</a><span class="ttl">${esc(title)}</span><span class="r">${right}</span></div>`;
   V.nav = nav; V.subj = subj;
   /* cabecera de cada sección */
-  V.head = (kick, title, right = '', body = '', cls = '') => `<header class="top ${cls}"><div class="top-r"><div class="grow"><h1 class="lt">${esc(title)}</h1><div class="kick">${esc(kick)}</div></div><div class="row acr">${right}</div></div>${body}</header>`;
+  V.head = (kick, title, right = '', body = '', cls = '') => `<header class="top ${cls}">${G.Fondo ? Fondo.HTML : ''}<div class="top-r"><div class="grow"><h1 class="lt">${esc(title)}</h1><div class="kick">${esc(kick)}</div></div><div class="row acr">${right}</div></div>${body}</header>`;
   /* lo más importante de la sección, en grande y dentro de la cabecera */
   V.stat = (num, label, sub = '', side = '') => `<div class="stat"><b>${num}</b><div class="grow"><span>${esc(label)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</div>${side}</div>`;
   const CLOUD = { mail: 'correo', uni: 'uni', cal: 'agenda' };

@@ -44,3 +44,7 @@ test('el resumen para la nube no lleva el token y cabe en un encargo', () => {
   const s = base(); s.cloud = { token: 'SECRETO' }; for (let i = 0; i < 400; i++) s.events.push({ id: 'x' + i, title: 'Evento largo número ' + i, start: soon(3), source: 'gcal', place: 'Un sitio cualquiera de la ciudad' });
   const t = JSON.stringify(Ops.context(s)); assert.ok(t.length <= 42000); assert.ok(!t.includes('SECRETO')); assert.ok(t.includes('"m1"'));
 });
+test('las paletas nuevas se piden por su nombre o por su ambiente', () => {
+  const run = c => { const s = { ui: {} }; const r = Ops.apply(s, [{ op: 'app.color', color: c }]); return [s.ui.color, r.skip.length]; };
+  for (const [c, k] of [['invernal', 'invierno'], ['Volcánica', 'volcan'], ['otoñal', 'volcan'], ['cálida', 'atardecer'], ['Atardecer', 'atardecer'], ['noche', 'noche']]) assert.deepStrictEqual(run(c), [k, 0]);
+});
