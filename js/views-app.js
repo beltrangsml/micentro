@@ -8,9 +8,15 @@
   const ST = { lista: ['Lista para ver', 'p-a'], publicada: ['Publicada', 'p-g'], descartada: ['Descartada', ''], deshecha: ['Deshecha', ''], fallo: ['No ha salido', 'p-r'] };
 
   V.cambios = () => {
-    const s = S(), l = s.appChanges || [], P = busy(), last = l.find(x => x.state === 'publicada'), color = (s.ui && s.ui.color) || 'blanco';
+    const s = S(), l = s.appChanges || [], P = busy(), last = l.find(x => x.state === 'publicada'), color = Ops.COLORS[(s.ui || {}).color] ? s.ui.color : 'blanco';
     return `<div class="view sub">${V.nav('Ajustes', '#/ajustes', '')}
       <h1 class="lt">Cambiar la app</h1>
+      <div class="sec">Colores</div>
+      <div class="pals">${Object.entries(Ops.COLORS).map(([k, [n, d]]) => `<button class="pal ${k === color ? 'on' : ''}" data-act="appColor" data-k="${k}" data-color="${k}" aria-pressed="${k === color}">
+        <span class="p-v2" aria-hidden="true"><span class="p-h"><i></i><b>2.340<small>,55 €</small></b><svg viewBox="0 0 120 26" preserveAspectRatio="none"><path d="M0 22C12 23 16 17 28 18S44 11 56 13 76 6 88 8 108 2 120 3" fill="none" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg></span>
+          <span class="p-g2"><span><b>3</b><i class="r"></i></span><span><b>2</b><i></i></span></span><span class="p-bt"></span></span>
+        <span class="p-n"><b>${n}</b><small>${d}</small><span class="p-c"><i style="background:var(--he)"></i><i style="background:var(--em)"></i><i style="background:var(--t2)"></i><i style="background:var(--bg)"></i></span></span><span class="p-k">${I('check', 14, 3)}</span></button>`).join('')}</div>
+      <div class="sec">Pedir otra cosa</div>
       <p class="lead">Dime qué quieres distinto. Lo preparo aparte, te enseño cómo queda y solo se publica si te gusta.</p>
       <button class="btn full pri" data-act="appAsk">${I('spark', 18)}Pedir un cambio</button>
       ${P.map(p => `<div class="cd row one busy" data-key="${esc(p.id)}"><span class="spin"></span><div class="grow"><b>${esc(p.label || 'Preparando el cambio')}</b><span>Lo programo y lo pruebo. Puede tardar media hora</span></div></div>`).join('')}
@@ -20,10 +26,9 @@
           ${x.tests ? `<div class="mu sm row">${I('check', 15)}Pruebas: ${esc(x.tests)}</div>` : ''}
           ${w ? `<div class="btn full work"><span class="spin"></span>${w === 'volver' ? 'Deshaciendo' : 'Publicando'}</div>` : x.state === 'lista' ? `<div class="row two-b">${x.preview ? `<button class="btn" data-act="appSee" data-id="${esc(x.id)}">${I('eye', 17)}Ver cómo queda</button>` : ''}<button class="btn pri" data-act="appPublish" data-id="${esc(x.id)}">Publicar</button></div><button class="btn full lk" data-act="appDrop" data-id="${esc(x.id)}">No me convence</button>`
             : x === last ? `<button class="btn full" data-act="appBack" data-id="${esc(x.id)}">${I('refresh', 17)}Volver a como estaba antes</button>` : ''}</section>`; }).join('')}` : ''}
-      <div class="sec">Fondo y color</div><div class="cd row sws">${Object.keys(Ops.COLORS).map(k => `<button class="swc ${k === color ? 'on' : ''}" data-act="appColor" data-k="${k}" data-c="${k}" aria-label="${k}" aria-pressed="${k === color}"></button>`).join('')}</div>
       <div class="sec">Orden</div><div class="cd list"><div class="li"><div class="t"><b>Pestañas e Inicio</b><span class="l2">Pídelo en cualquier chat: «pon Dinero lo primero», «quita los archivos de Inicio»</span></div>${s.ui && (s.ui.tabs || s.ui.home || s.ui.hide || s.ui.start) ? '<button class="pill" data-act="appReset">Como al principio</button>' : ''}</div></div></div>`;
   };
-  A.appColor = el => { Store.update(s => { (s.ui = s.ui || {}).color = el.dataset.k; }); App.render(); };
+  A.appColor = el => { const k = el.dataset.k; if (document.documentElement.dataset.color === k) return; FX.wipe(getComputedStyle(el).getPropertyValue('--he'), () => { Store.update(s => { (s.ui = s.ui || {}).color = k; }); App.render(); }); };
   A.appReset = () => { Store.update(s => { const c = s.ui && s.ui.color; s.ui = c ? { color: c } : {}; }); UI.toast('Orden original'); App.render(); };
   A.appAsk = el => {
     const { el: sh } = UI.sheet(`<div class="sh-h"><div><b>Pedir un cambio</b><span class="mu sm">Cuéntalo como se lo dirías a una persona</span></div></div>

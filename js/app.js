@@ -52,6 +52,7 @@
     for (const [re, fn, t, h] of routes) { const m = path.match(re); if (m) { html = fn(m); tab = t; hideTab = !!h; break; } }
     if (!html) { location.replace('#/panel'); return; }
     const app = document.getElementById('app'), changed = path !== lastPath;
+    FX.settle(); const nums = changed ? [] : FX.read(app);
     if (changed) {
       app.replaceChildren(dress(html));
       const v = app.firstElementChild, T = tabs(), a = depth(lastPath), b = depth(path), ia = T.indexOf(document.body.dataset.sec), ib = T.indexOf(tab);
@@ -66,42 +67,30 @@
     const T = tabs(), key = T.join();
     if (tb.dataset.h !== key) { tb.innerHTML = T.map(k => `<a href="#/${k}" data-t="${k}">${I(ICON[k], 23)}<span>${Ops.TABS[k]}</span></a>`).join(''); tb.dataset.h = key; }
     tb.style.setProperty('--n', T.length); if (tab) tb.style.setProperty('--i', T.indexOf(tab)); tb.classList.toggle('none', !tab);
-    tb.querySelectorAll('a').forEach(a => { const k = a.dataset.t, on = k === tab; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); const b = a.querySelector('b'); if (k === 'correo' && urgent) { if (b) b.textContent = urgent; else a.insertAdjacentHTML('beforeend', `<b>${urgent}</b>`); } else if (b) b.remove(); });
+    tb.querySelectorAll('a').forEach(a => { const k = a.dataset.t, on = k === tab; if (on && !a.classList.contains('on') && lastPath) FX.tab(tb, a); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); const b = a.querySelector('b'); if (k === 'correo' && urgent) { if (b) b.textContent = urgent; else a.insertAdjacentHTML('beforeend', `<b>${urgent}</b>`); } else if (b) b.remove(); });
     tb.style.display = hideTab ? 'none' : '';
     document.body.classList.toggle('notab', !!hideTab);
     if (changed) { UI.close(); window.scrollTo(0, SECS.includes(path.slice(1)) ? scrolls[path] || 0 : 0); if (G.Voice) Voice.stop(); }
     lastPath = path;
-    document.body.dataset.sec = tab || 'ajustes'; document.documentElement.dataset.color = (c => Ops.COLORS && Ops.COLORS[c] ? c : 'blanco')(Store.s.ui && Store.s.ui.color); { const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = '#14233f'; }
+    document.body.dataset.sec = tab || 'ajustes'; document.documentElement.dataset.color = (c => Ops.COLORS && Ops.COLORS[c] ? c : 'blanco')(Store.s.ui && Store.s.ui.color); { const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--he').trim() || '#133b99'; }
     // cabecera compacta con el título grande
     let mini = document.querySelector('.mini'); const lt = app.querySelector('.lt');
     if (!mini) { mini = document.createElement('div'); mini.className = 'mini'; document.body.append(mini); }
     mini.textContent = lt ? lt.textContent : ''; mini.dataset.has = lt ? '1' : ''; { const tp = app.querySelector('.top'); hh = tp ? Math.max(64, tp.offsetHeight - mini.offsetHeight - 26) : 64; } document.body.classList.toggle('dockd', !hideTab && !!app.querySelector('.chatbar')); onScroll();
     if (V.initScrub) V.initScrub();
-    if (changed) countUp(app);
+    if (changed) FX.enter(app); else FX.changed(app, nums);
   }
   let hh = 64;   // a partir de aquí la cabecera grande ya no se ve
   function onScroll() { const m = document.querySelector('.mini'); if (m) m.classList.toggle('on', !!m.dataset.has && window.scrollY > hh); if (lastPath && lastPath === (location.hash || '#/panel').slice(1)) scrolls[lastPath] = window.scrollY; }
   window.addEventListener('scroll', onScroll, { passive: true });
-  function countUp(root) {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    root.querySelectorAll('[data-count]').forEach(el => {
-      const to = +el.dataset.count, big = el.dataset.fmt === 'big', t0 = performance.now(), dur = 900;
-      const paint = v => { if (big) { const [e, c] = Core.money(v).split(','); el.innerHTML = e + '<small>,' + c + '</small>'; } else el.textContent = Core.money(v); };
-      const step = t => { const k = Math.min(1, (t - t0) / dur), ease = 1 - Math.pow(1 - k, 4); paint(to * ease); if (k < 1) requestAnimationFrame(step); };
-      requestAnimationFrame(step);
-    });
-  }
   G.App = { render };
 
   /* delegación de eventos: data-act="nombre" llama a Act.nombre(el); data-go="#/ruta" navega */
   /* microinteracciones: marca lo que acabas de tocar para que el CSS lo anime, y enciende una luz bajo el dedo */
+  const DONE = ['togglePaid', 'futDone', 'noteKnown', 'mineDone'];
   const hit = el => { if (!el.isConnected) return; el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 720); };
   document.addEventListener('touchstart', () => {}, { passive: true });   // sin esto Safari no pinta :active
-  document.addEventListener('pointerdown', e => {
-    const el = e.target.closest('.cd.tap,.al-i,.acts>*,.btn'); if (!el || el.matches('.work,[disabled]')) return; const r = el.getBoundingClientRect();
-    el.style.setProperty('--px', (e.clientX - r.left).toFixed(0) + 'px'); el.style.setProperty('--py', (e.clientY - r.top).toFixed(0) + 'px');
-    el.classList.remove('lit'); void el.offsetWidth; el.classList.add('lit'); setTimeout(() => el.classList.remove('lit'), 650);
-  }, { passive: true });
+  document.addEventListener('pointerdown', e => { const el = e.target.closest('.cd.tap,.li.tap,.al-i,.acts>*,.btn,.chip'); if (!el || el.matches('.work,[disabled]')) return; const r = el.getBoundingClientRect(); el.style.setProperty('--px', (e.clientX - r.left).toFixed(0) + 'px'); el.style.setProperty('--py', (e.clientY - r.top).toFixed(0) + 'px'); el.classList.remove('lit'); void el.offsetWidth; el.classList.add('lit'); setTimeout(() => el.classList.remove('lit'), 650); }, { passive: true });
   document.addEventListener('click', e => { const a = e.target.closest('.tab a,.seg button,.chip,.circ,.cb-s'); if (a && !a.dataset.act) hit(a); }, true);
   document.addEventListener('click', e => {
     const el = e.target.closest('[data-act],[data-go]'); if (!el) return;
@@ -109,7 +98,8 @@
     if (act && A[act]) {
       if (el.tagName === 'FORM') return;
       e.preventDefault(); e.stopPropagation();
-      Promise.resolve().then(() => A[act](el)).then(() => hit(el), err => { hit(el); throw err; }).catch(err => { console.error(err); if (!err || !err.status) UI.toast('Algo ha fallado. Prueba otra vez', 'x', 'var(--red)'); });
+      const done = DONE.includes(act) && !el.closest('.on,.done');
+      Promise.resolve().then(() => A[act](el)).then(() => { hit(el); if (done) FX.burst(); }, err => { hit(el); throw err; }).catch(err => { console.error(err); if (!err || !err.status) UI.toast('Algo ha fallado. Prueba otra vez', 'x', 'var(--red)'); });
       return;
     }
     if (el.dataset.go) { e.preventDefault(); location.hash = el.dataset.go; }

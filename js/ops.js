@@ -44,8 +44,9 @@
   const mine = e => (['gcal', 'canvas', 'gmail'].includes(e.source) ? bad(`«${e.title}» viene de ${e.source === 'canvas' ? 'Canvas' : 'tu Google Calendar'}: cámbialo allí y aquí se actualiza solo`) : e);
   const student = (s, n) => { const w = flat(n), l = s.money.owed; return l.find(x => x.id === n) || l.find(x => flat(x.student) === w) || l.find(x => w && flat(x.student).startsWith(w)) || bad(`No tengo a «${n}» entre tus alumnos`); };
   const TABS = { panel: 'Inicio', correo: 'Correo', uni: 'Uni', dinero: 'Dinero', agenda: 'Agenda' };
-  const HOME = { resumen: 'Resumen', cifras: 'Cifras', hoy: 'Para hoy', proximo: 'Lo próximo', apuntes: 'Seguir estudiando', dinero: 'Dinero', archivos: 'Nuevo en Canvas' };
-  const COLORS = { blanco: 'blanco', noche: 'noche', azul: 'azul' };
+  const HOME = { resumen: 'Resumen', cifras: 'Cifras', proximo: 'Próximamente', hoy: 'Por hacer', apuntes: 'Seguir estudiando', dinero: 'Dinero', archivos: 'Nuevo en Canvas' };
+  /* paletas: clave, nombre y de qué está hecha. Los colores están en css/app.css */
+  const COLORS = { blanco: ['Océano', 'Azul, blanco y coral'], moca: ['Moca', 'Arena, verde moca y espresso'], esmeralda: ['Esmeralda', 'Esmeralda, blanco y tangerina'], arena: ['Arena', 'Arena suave, marrón y rojo'], burdeos: ['Burdeos', 'Burdeos, crema y oro viejo'], noche: ['Noche', 'Azul muy oscuro, para descansar la vista'] };
   const order = (v, all) => { const k = Object.keys(all), l = (Array.isArray(v) ? v : [v]).map(flat).filter((x, i, a) => k.includes(x) && a.indexOf(x) === i); return l.length ? l.concat(k.filter(x => !l.includes(x))) : bad('No reconozco esas secciones'); };
 
   /* cada una devuelve { text, undo: [...] } */
@@ -81,7 +82,7 @@
     'app.pestanas': (s, o) => { const l = order(o.orden, TABS); return { text: `Pestañas: ${l.map(x => TABS[x]).join(', ')}`, undo: [put(s, 'ui.tabs', l)] }; },
     'app.inicio': (s, o) => { const u = [], out = []; if (o.orden) { const l = order(o.orden, HOME); u.push(put(s, 'ui.home', l)); out.push(`primero ${HOME[l[0]]}`); } if (o.ocultar) { const h = [].concat(o.ocultar).map(flat).filter(x => HOME[x]); u.push(put(s, 'ui.hide', h)); out.push(h.length ? 'sin ' + h.map(x => HOME[x]).join(', ') : 'con todo a la vista'); } if (!u.length) bad('No me has dicho qué cambiar'); return { text: `Inicio: ${out.join(' y ')}`, undo: u }; },
     'app.arranque': (s, o) => { const k = flat(o.pestana); if (!TABS[k]) bad('No reconozco esa pestaña'); return { text: `La app se abrirá en ${TABS[k]}`, undo: [put(s, 'ui.start', k)] }; },
-    'app.color': (s, o) => { const c0 = flat(o.color), k = { claro: 'blanco', blanca: 'blanco', oscuro: 'noche', negro: 'noche', negra: 'noche', marino: 'azul', 'azul marino': 'azul', esmeralda: 'azul' }[c0] || c0; if (!COLORS[k]) bad(`Colores posibles: ${Object.keys(COLORS).join(', ')}`); return { text: `Color de la app: ${k}`, undo: [put(s, 'ui.color', k)] }; },
+    'app.color': (s, o) => { const c0 = flat(o.color), k = { claro: 'blanco', blanca: 'blanco', oscuro: 'noche', negro: 'noche', negra: 'noche', oceano: 'blanco', azul: 'blanco', coral: 'blanco', verde: 'esmeralda', tangerina: 'esmeralda', espresso: 'moca', marron: 'arena', rojo: 'arena', vino: 'burdeos' }[c0] || c0; if (!COLORS[k]) bad(`Colores posibles: ${Object.keys(COLORS).join(', ')}`); return { text: `Color de la app: ${COLORS[k][0]}`, undo: [put(s, 'ui.color', k)] }; },
   };
   const ASK = { 'evento.borrar': ['events', 'title'], 'tarea.borrar': ['tasks', 'title'], 'movimiento.borrar': ['money.movements', 'name'], 'suscripcion.borrar': ['money.subs', 'name'], 'futuro.borrar': ['money.future', 'name'], 'alumno.borrar': ['money.owed', 'student'] };
   const RUN = {
@@ -131,7 +132,7 @@
         alumnos: m.owed.map(x => ({ id: x.id, name: x.student, rate: x.rate, debe: r2(x.classes.filter(k => !k.paid).reduce((a, k) => a + k.hours * x.rate, 0)) })) },
       notas: (s.grades || []).map(g => ({ curso: g.id, pruebas: (g.items || []).map(i => ({ id: i.id, name: i.name, nota: i.grade })).concat((g.parts || []).filter(p => !(g.items || []).some(i => i.part === p.id)).map(p => ({ id: 'p:' + p.id, name: p.name }))) })),
       apuntes: (s.notes || []).map(n => ({ id: n.id, title: n.title, curso: n.subject, partes: sub ? n.temas.reduce((a, t) => a.concat(t.subs.map(x => ({ id: x.id, n: x.n, title: x.title }))), []) : undefined })),
-      app: { pestanas: (s.ui && s.ui.tabs) || Object.keys(TABS), inicio: (s.ui && s.ui.home) || Object.keys(HOME), ocultas: (s.ui && s.ui.hide) || [], color: (s.ui && s.ui.color) || 'blanco' },
+      app: { pestanas: (s.ui && s.ui.tabs) || Object.keys(TABS), inicio: (s.ui && s.ui.home) || Object.keys(HOME), ocultas: (s.ui && s.ui.hide) || ['resumen'], color: (s.ui && s.ui.color) || 'blanco' },
     });
     for (const [e, v, p] of [[80, 40, 1], [40, 20, 1], [25, 12, 0], [10, 5, 0]]) { const o = c(e, v, p); if (JSON.stringify(o).length <= max) return o; }
     return c(5, 3, 0);

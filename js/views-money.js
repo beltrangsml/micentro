@@ -8,28 +8,33 @@
   const totalOwed = () => M().owed.reduce((a, s) => a + C.owedTotal(s), 0);
 
   /* saldo real (color de la app) y, a partir de hoy, lo previsto hasta fin de mes (rosa) */
-  const W = 330, H = 120, PAD = 12;
-  function geo(hist, fc) { const all = hist.concat(fc.slice(1)), min = Math.min(...all), max = Math.max(...all), n = all.length - 1 || 1; return all.map((v, i) => [i / n * W, PAD + (1 - (v - min) / (max - min || 1)) * (H - PAD * 2)]); }
+  const W = 330, PAD = 12;
+  function geo(hist, fc, H = 120) { const all = hist.concat(fc.slice(1)), min = Math.min(...all), max = Math.max(...all), n = all.length - 1 || 1; return all.map((v, i) => [i / n * W, PAD + (1 - (v - min) / (max - min || 1)) * (H - PAD * 2)]); }
   const curve = pts => { let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`; for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2, k = 6; d += ` C${(p1[0] + (p2[0] - p0[0]) / k).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / k).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / k).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / k).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`; } return d; };
-  function chart(hist, fc) {
+  function chart(hist, fc, H = 120) {
+    const mini = H < 100;
     if (hist.length < 2) return '<div class="empty sm">Aún no hay historial</div>';
-    const P = geo(hist, fc), real = P.slice(0, hist.length), prev = P.slice(hist.length - 1), l = real[real.length - 1], d = curve(real);
+    const P = geo(hist, fc, H), real = P.slice(0, hist.length), prev = P.slice(hist.length - 1), l = real[real.length - 1], d = curve(real);
     const lab = [[0, C.dayMonth(Date.now() - (hist.length - 1) * C.DAY)], [l[0], 'Hoy']].concat(fc.length > 5 ? [[W, C.dayMonth(Date.now() + (fc.length - 1) * C.DAY)]] : []);
-    return `<div data-scrub='${JSON.stringify([hist, fc])}' style="position:relative;touch-action:pan-y"><div class="scrub-tip" style="opacity:0"></div>
-      <svg viewBox="0 0 ${W} ${H + 24}" style="width:100%;display:block;overflow:visible" class="svg" role="img" aria-label="Saldo de los últimos ${hist.length} días y previsión hasta fin de mes"><defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".34"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs>
+    return `<div class="${mini ? 'mch' : ''}" data-scrub='${JSON.stringify([hist, fc, H])}' style="position:relative;touch-action:pan-y"><div class="scrub-tip" style="opacity:0"></div>
+      <svg viewBox="0 0 ${W} ${mini ? H : H + 24}" style="width:100%;display:block;overflow:visible" class="svg" role="img" aria-label="Saldo de los últimos ${hist.length} días y previsión hasta fin de mes"><defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".34"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs>
       ${[0, .2, .4, .6, .8, 1].map(y => `<line x1="0" x2="${W}" y1="${(H * y).toFixed(0)}" y2="${(H * y).toFixed(0)}" stroke="currentColor" stroke-opacity=".055"/>`).join('')}
       <path class="ar" d="${d} L${l[0].toFixed(1)} ${H} L0 ${H}Z" fill="url(#fg)"/>${prev.length > 1 ? `<path class="ln p" pathLength="1" d="${curve(prev)}" fill="none" stroke="var(--pink)" stroke-width="2.4" stroke-linecap="round"/>` : ''}<path class="ln" pathLength="1" d="${d}" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round"/>
-      ${lab.map(([x, t], i) => `<text x="${x.toFixed(1)}" y="${H + 18}" text-anchor="${i === 0 ? 'start' : x > W - 24 ? 'end' : 'middle'}" font-size="11" fill="var(--g)">${esc(t)}</text>`).join('')}
-      <line class="sx" x1="0" x2="0" y1="0" y2="${H}" stroke="currentColor" stroke-opacity="0" stroke-width="1"/><circle class="sd" cx="${l[0].toFixed(1)}" cy="${l[1].toFixed(1)}" r="5" fill="var(--acc)" stroke="var(--p1)" stroke-width="3"/></svg></div>`;
+      ${mini ? '' : lab.map(([x, t], i) => `<text x="${x.toFixed(1)}" y="${H + 18}" text-anchor="${i === 0 ? 'start' : x > W - 24 ? 'end' : 'middle'}" font-size="11" fill="var(--g)">${esc(t)}</text>`).join('')}
+      <line class="sx" x1="0" x2="0" y1="0" y2="${H}" stroke="currentColor" stroke-opacity="0" stroke-width="1"/><circle class="sp" cx="${l[0].toFixed(1)}" cy="${l[1].toFixed(1)}" r="5"/><circle class="sd" cx="${l[0].toFixed(1)}" cy="${l[1].toFixed(1)}" r="5" fill="var(--acc)" stroke="var(--p1)" stroke-width="3"/></svg></div>`;
   }
+  V.chart = chart;
   V.moneyCard = () => { const m = M(), fc = C.forecastDays(m), f = C.monthForecast(m); return `<div class="hd"><div class="row"><b class="grow">Tu dinero</b><span class="lg"><i style="background:var(--acc)"></i>Saldo</span>${fc.length > 1 ? '<span class="lg"><i style="background:var(--pink)"></i>Previsto</span>' : ''}</div><span>A fin de mes llegas con ${C.money(f.end)}${f.owed ? `, o ${C.money(f.withOwed)} si te pagan` : ''}</span></div>${chart(m.history, fc)}`; };
   V.initScrub = () => document.querySelectorAll('[data-scrub]').forEach(box => {
     if (box.__s === box.dataset.scrub) return; const again = '__s' in box; box.__s = box.dataset.scrub; if (again) { const n = box.cloneNode(true); n.__s = box.__s; box.replaceWith(n); box = n; }
-    const [h, fc] = JSON.parse(box.dataset.scrub), all = h.concat(fc.slice(1)), P = geo(h, fc), svg = box.querySelector('svg'), tip = box.querySelector('.scrub-tip'), dot = svg.querySelector('.sd'), ln = svg.querySelector('.sx'), last = [dot.getAttribute('cx'), dot.getAttribute('cy')];
+    const [h, fc, hh] = JSON.parse(box.dataset.scrub), all = h.concat(fc.slice(1)), P = geo(h, fc, hh), svg = box.querySelector('svg'), tip = box.querySelector('.scrub-tip'), dot = svg.querySelector('.sd'), ln = svg.querySelector('.sx'), last = [dot.getAttribute('cx'), dot.getAttribute('cy')], top = box.closest('.top'), sp = svg.querySelector('.sp');
+    /* la cifra grande sigue al dedo */
+    const show = v => { const n = top && top.querySelector('[data-count]'); if (!n) return; if (G.FX) FX.settle(); const [e, c] = C.money(v).split(','); n.innerHTML = `${e}<small>,${c}</small>`; };
+    let at = -1;
     const move = e => { const r = svg.getBoundingClientRect(), x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), i = Math.round(x * (all.length - 1)), [px, py] = P[i], fut = i > h.length - 1;
       dot.setAttribute('cx', px); dot.setAttribute('cy', py); dot.setAttribute('fill', fut ? 'var(--pink)' : 'var(--acc)'); ln.setAttribute('x1', px); ln.setAttribute('x2', px); ln.setAttribute('stroke-opacity', '.3');
-      tip.innerHTML = `${C.money(all[i])}<small>${C.relDay(new Date(Date.now() - (h.length - 1 - i) * C.DAY))}${fut ? ', previsto' : ''}</small>`; tip.style.opacity = 1; tip.style.left = Math.max(0, Math.min(r.width - 96, px / W * r.width - 48)) + 'px'; };
-    const end = () => { dot.setAttribute('cx', last[0]); dot.setAttribute('cy', last[1]); dot.setAttribute('fill', 'var(--acc)'); ln.setAttribute('stroke-opacity', '0'); tip.style.opacity = 0; };
+      tip.innerHTML = `${C.money(all[i])}<small>${C.relDay(new Date(Date.now() - (h.length - 1 - i) * C.DAY))}${fut ? ', previsto' : ''}</small>`; tip.style.opacity = 1; if (i !== at) { if (at >= 0 && G.FX) FX.tick(); at = i; show(all[i]); } if (top) top.classList.add('sig'); sp.style.display = 'none'; tip.style.left = Math.max(0, Math.min(r.width - 96, px / W * r.width - 48)) + 'px'; };
+    const end = () => { if (at >= 0) { const n = top && top.querySelector('[data-count]'); if (n) show(+n.dataset.count); } at = -1; if (top) top.classList.remove('sig'); sp.style.display = ''; dot.setAttribute('cx', last[0]); dot.setAttribute('cy', last[1]); dot.setAttribute('fill', 'var(--acc)'); ln.setAttribute('stroke-opacity', '0'); tip.style.opacity = 0; };
     box.addEventListener('pointerdown', move); box.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') move(e); });
     box.addEventListener('pointerup', end); box.addEventListener('pointerleave', end); box.addEventListener('pointercancel', end);
   });

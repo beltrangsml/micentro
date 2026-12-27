@@ -25,7 +25,7 @@ Este repositorio es **público**. No lleva datos de nadie: los datos viven en el
 - Enviar, entregar, publicar y borrar siempre preguntan con `UI.confirmSheet`.
 - Los elementos que se repiten llevan `data-key`.
 - Ancho de referencia: 390 px. Zonas táctiles de 44 px. Textos cortos, en español.
-- Colores solo con las variables de `:root`; tiene que verse bien en los tres temas (blanco, noche y azul).
+- Colores solo con las variables de `:root`; tiene que verse bien en las seis paletas de `Ops.COLORS`.
 
 ## Publicar un cambio
 

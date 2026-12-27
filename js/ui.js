@@ -22,7 +22,7 @@
     const el = document.createElement('div'); el.className = 'sheet'; el.setAttribute('role', 'dialog');
     el.innerHTML = '<div class="grab"></div>' + html;
     document.body.append(scrim, el);
-    requestAnimationFrame(() => { scrim.classList.add('on'); el.classList.add('on'); });
+    requestAnimationFrame(() => { scrim.classList.add('on'); el.classList.add('on', 'pop'); setTimeout(() => el.classList.remove('pop'), 900); });
     scrim.onclick = () => close();
     document.documentElement.classList.add('lock-scroll');
     drag(el); segs(el); el.addEventListener('click', () => requestAnimationFrame(() => segs(el)));
