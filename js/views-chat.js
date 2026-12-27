@@ -1,11 +1,11 @@
-/* MiCentro · chat de IA (Correo, Uni, Agenda) con fotos y archivos,
+/* MiCentro · chat de IA (en las cinco pestañas) con fotos y archivos, que además cambia tus datos (ops.js),
    y documentos de la IA (Word, PowerPoint, Excel, PDF): vista previa y abrir el archivo real. */
 (function (G) {
   'use strict';
   const { I, esc } = UI, C = Core, V = G.Views, A = G.Act;
   const S = () => Store.s;
-  const SEC = { mail: { busy: 'Mirando tu correo…', agent: 'correo', color: 'var(--mail)', name: 'Correo' }, uni: { busy: 'Leyendo tus archivos…', agent: 'uni', color: 'var(--uni)', name: 'Uni' }, cal: { busy: 'Mirando tu agenda…', agent: 'agenda', color: 'var(--cal)', name: 'Agenda' } };
-  const att = { mail: [], uni: [], cal: [] };   // adjuntos elegidos y aún no enviados (solo en memoria)
+  const SEC = { mail: { busy: 'Mirando tu correo…', agent: 'correo', color: 'var(--mail)', name: 'Correo' }, uni: { busy: 'Leyendo tus archivos…', agent: 'uni', color: 'var(--uni)', name: 'Uni' }, cal: { busy: 'Mirando tu agenda…', agent: 'agenda', color: 'var(--cal)', name: 'Agenda' }, money: { busy: 'Mirando tus cuentas…', agent: 'dinero', name: 'Dinero' }, home: { busy: 'Pensando…', agent: 'asistente', name: 'Inicio' } };
+  const att = { mail: [], uni: [], cal: [], money: [], home: [] };   // adjuntos elegidos y aún no enviados (solo en memoria)
   const MAX = 15 * 1024 * 1024;
 
   /* ---------- documentos ---------- */
@@ -45,12 +45,26 @@
   document.addEventListener('focusout', e => { if (e.target.name === 'q') setTimeout(() => { if (document.activeElement && document.activeElement.name === 'q') return; openBar = false; document.querySelectorAll('.chatbar').forEach(b => b.classList.remove('open')); }, 220); });
   /* preguntar desde otra pantalla */
   const focusChat = (sec, text) => setTimeout(() => { const f = document.querySelector(`form[data-act=chatSend][data-s="${sec}"] [name=q]`); if (!f) return; if (text) f.value = text; f.focus(); grow(f); }, 60);
-  V.askChat = (sec, text) => { const h = { mail: '#/correo', uni: '#/uni', cal: '#/agenda' }[sec]; if (location.hash !== h) location.hash = h; focusChat(sec, text); };
+  V.CHATS = { mail: '#/correo', uni: '#/uni', cal: '#/agenda', money: '#/dinero', home: '#/panel' };
+  V.askChat = (sec, text) => { const h = V.CHATS[sec]; if (location.hash !== h) location.hash = h; focusChat(sec, text); };
   V.askAbout = m => { if (!att.uni.some(f => f.mat === m.id)) att.uni.push({ mat: m.id, name: m.title, type: '', thumb: '' }); if (location.hash === '#/uni') App.render(); else location.hash = '#/uni'; focusChat('uni', ''); };
   const grow = t => { t.style.height = 'auto'; t.style.height = Math.min(120, t.scrollHeight) + 'px'; };
   document.addEventListener('input', e => { if (e.target.name === 'q' && e.target.nodeName === 'TEXTAREA') grow(e.target); });
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.name === 'q' && matchMedia('(hover:hover)').matches) { e.preventDefault(); e.target.form.requestSubmit(); } });
   const bubbleFiles = fs => fs && fs.length ? `<div class="chf">${fs.map(f => f.thumb ? `<img src="${f.thumb}" alt="${esc(f.name)}">` : `<span class="pill">${I(fileIcon(f), 12)}${esc(f.name)}</span>`).join('')}</div>` : '';
+  /* lo que ha cambiado, lo que espera tu permiso y lo que no ha podido */
+  const opsHtml = (sec, m) => { const o = m.ops, at = `data-s="${sec}" data-id="${m.id}"`; return `<div class="ops${o.undone ? ' off' : ''}">
+      ${o.done.map(t => `<div class="op">${I(o.undone ? 'undo' : 'check', 15, 2.2)}<span>${esc(t)}</span></div>`).join('')}
+      ${o.run.map(t => `<div class="op">${I('spark', 15)}<span>${esc(t)}. Te aviso al terminar</span></div>`).join('')}
+      ${o.skip.map(t => `<div class="op no">${I('x', 15, 2.2)}<span>${esc(t)}</span></div>`).join('')}
+      ${o.ask.map((a, i) => `<div class="op"><span class="grow">¿Borro «${esc(a.text)}»?</span><button class="pill p-r" data-act="chatOp" ${at} data-i="${i}">Borrar</button></div>`).join('')}
+      ${o.undone ? '<span class="mu sm">Deshecho: está como antes</span>' : o.undo.length ? `<button class="pill" data-act="chatUndo" ${at}>${I('undo', 14)}Deshacer</button>` : ''}</div>`; };
+  A.chatUndo = el => { Store.update(s => { const m = s.chats[el.dataset.s].find(x => x.id === el.dataset.id); if (!m || !m.ops || m.ops.undone) return; Ops.undo(s, m.ops.undo); m.ops.undone = true; m.ops.undo = []; m.ops.ask = []; }); UI.toast('Deshecho', 'undo', 'var(--g)'); App.render(); };
+  A.chatOp = async el => {
+    const m = findMsg(el.dataset.s, el.dataset.id), a = m && m.ops.ask[+el.dataset.i]; if (!a) return;
+    if (!(await UI.confirmSheet({ icon: 'trash', color: 'var(--red)', title: `¿Borrar «${a.text}»?`, sub: 'Podrás deshacerlo desde la conversación', ok: 'Borrar', danger: true }))) return;
+    Store.update(s => { const x = s.chats[el.dataset.s].find(k => k.id === m.id), r = Ops.apply(s, [a.op], true); x.ops.ask = x.ops.ask.filter((_, i) => i !== +el.dataset.i); x.ops.done.push(...r.done); x.ops.skip.push(...r.skip); x.ops.undo = r.undo.concat(x.ops.undo); }); App.render();
+  };
   V.chatThread = sec => {
     const c = (S().chats || {})[sec] || [], pend = (S().pending || []).filter(p => p.chat === sec);
     if (!c.length && !pend.length) return '';
@@ -61,6 +75,7 @@
             ${m.draft ? `<button class="pill p-m" data-act="chatDraft" data-s="${sec}" data-id="${m.id}">${I('edit', 11)}Revisar borrador y enviar</button>` : ''}
             ${m.clean && Clean.count(m.clean) ? `<button class="pill p-m" data-act="chatClean" data-id="${m.id}">${I('trash', 11)}Revisar y borrar ${Clean.count(m.clean)}</button>` : ''}
             ${m.file ? `<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">${V.kindBadge(m.file)}<button class="pill" data-act="chatFile" data-s="${sec}" data-id="${m.id}">Vista previa</button><button class="pill" data-act="chatFile" data-k="open" data-s="${sec}" data-id="${m.id}">${I('share', 11)}Abrir</button></div>` : ''}
+            ${m.ops ? opsHtml(sec, m) : ''}
             ${m.det ? `<a class="pill p-a" href="#/agenda">${I('cal', 11)}${m.det} fecha${m.det > 1 ? 's' : ''} para revisar en Agenda</a>` : ''}
             <span class="mu xs">${esc(C.hhmm(m.at))}</span></div></div>`
         : `<div class="msg me"><div>${m.text ? `<p>${esc(m.text).replace(/\n/g, '<br>')}</p>` : ''}${bubbleFiles(m.files)}<span class="mu xs">${esc(C.hhmm(m.at))}</span></div></div>`).join('')}
@@ -73,7 +88,7 @@
         : `<div class="chips tips">${chips.map(q => `<button class="chip" data-act="chatChip" data-s="${sec}" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}
       <form data-act="chatSend" data-s="${sec}">
         <button type="button" class="cb-a" data-act="chatAttach" data-s="${sec}" aria-label="Adjuntar foto o archivo">${I('plus', 20)}</button>
-        <textarea name="q" rows="1" placeholder="${{ mail: 'Pregunta por tu correo', uni: 'Pregunta por tus clases', cal: 'Pregunta o apunta algo' }[sec]}" autocomplete="off" aria-label="Mensaje para la IA"></textarea>
+        <textarea name="q" rows="1" placeholder="${{ mail: 'Pregunta por tu correo', uni: 'Pregunta por tus clases', cal: 'Pregunta o apunta algo', money: 'Apunta un gasto o pregunta', home: 'Pide lo que quieras' }[sec]}" autocomplete="off" aria-label="Mensaje para la IA"></textarea>
         <button class="cb-s" aria-label="Enviar">${I('up', 20, 2.2)}</button></form></div>`;
   };
 
@@ -110,18 +125,18 @@
     sending = true;
     const at = new Date().toISOString();
     /* los últimos mensajes, para que entienda «borra esos» o «mándaselo a ella» */
-    const previo = ((S().chats || {})[sec] || []).slice(-6).filter(m => m.text).map(m => ({ de: m.ai ? 'ia' : 'yo', texto: m.text.slice(0, 600) }));
+    const previo = ((S().chats || {})[sec] || []).slice(-6).filter(m => m.text).map(m => Object.assign({ de: m.ai ? 'ia' : 'yo', texto: m.text.slice(0, 600) }, m.file ? { archivo: m.file.path } : {}, m.ops ? { hecho: m.ops.undone ? ['deshecho por él'] : m.ops.done.slice(0, 8) } : {}));
     Store.update(s => { const c = (s.chats = s.chats || {})[sec] = (s.chats[sec] || []); c.push({ me: true, text: q, files: files.map(f => ({ name: f.name, type: f.type, thumb: f.thumb })), at }); });
     att[sec] = []; form.reset(); form.querySelector('[name=q]').style.height = ''; App.render();
     try {
       if (!G.Cloud.ready()) {
         await new Promise(r => setTimeout(r, 900));
-        Store.update(s => s.chats[sec].push({ ai: true, id: 'demo' + Date.now(), text: 'Estás en modo demostración. Con la nube conectada leo tu ' + (sec === 'mail' ? 'Gmail' : sec === 'uni' ? 'Canvas' : 'calendario') + (files.length ? ' y los archivos que me mandes' : '') + ' y te respondo aquí.', ok: true, at: new Date().toISOString() }));
+        Store.update(s => s.chats[sec].push({ ai: true, id: 'demo' + Date.now(), text: 'Estás en modo demostración. Con la nube conectada te respondo aquí y, si me lo pides, cambio tus datos, tus trabajos o la propia app.', ok: true, at: new Date().toISOString() }));
       } else {
         const up = [], mats = files.filter(f => f.mat).map(f => f.mat), local = files.filter(f => !f.mat);
         if (local.length) UI.toast(`Subiendo ${local.length} archivo${local.length > 1 ? 's' : ''}…`, 'up', 'var(--uni)');
         for (const f of local) up.push({ path: await G.Cloud.upload(f.file), name: f.name, type: f.type });
-        await G.Cloud.request(SEC[sec].agent, { chat: sec, previo, pregunta: q || (mats.length ? 'Resúmeme este archivo' : 'Mira lo que te adjunto'), files: up, materials: mats, label: (q || files.map(f => f.name).join(', ')).slice(0, 80) });
+        await G.Cloud.request(SEC[sec].agent, { chat: sec, previo, pregunta: q || (mats.length ? 'Resúmeme este archivo' : 'Mira lo que te adjunto'), files: up, materials: mats, datos: Ops.context(S()), label: (q || files.map(f => f.name).join(', ')).slice(0, 80) });
       }
     } catch (e) {
       Store.update(s => s.chats[sec].push({ ai: true, id: 'err' + Date.now(), text: e && e.status === 401 ? 'Tu token de GitHub no vale. Revísalo en Ajustes → Nube.' : 'No he podido enviarlo a la nube. Prueba otra vez en un rato.', ok: false, at: new Date().toISOString() }));

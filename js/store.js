@@ -62,12 +62,17 @@
         { id: 'c1', from: 'Prof. García', subject: 'mkt', text: 'Recordad que el plan debe incluir un público objetivo justificado con datos.', time: 'Hoy 08:40', unread: true },
         { id: 'c2', from: 'Grupo Economía', subject: 'eco', text: '¿Quién se encarga de las conclusiones? Yo puedo hacer la intro.', time: 'Ayer', unread: true },
       ],
+      notes: [
+        { id: 'demo-est', subject: 'est', title: 'Inferencia estadística', kind: 'temas', path: 'apuntes/demo-est.html', at: at(-1), instr: 'Con ejemplos y sin fórmulas', lang: 'es', temas: [
+          { id: 't7', n: 7, title: 'Contraste de hipótesis', subs: [{ id: 's7-1', n: '7.1', title: 'La idea: un juicio con datos', page: 'págs. 2-5' }, { id: 's7-2', n: '7.2', title: 'Hipótesis nula y alternativa', page: 'págs. 6-9' }, { id: 's7-3', n: '7.3', title: 'Los dos errores posibles', page: 'págs. 10-14' }, { id: 's7-4', n: '7.4', title: 'El p-valor', page: 'págs. 15-21' }] }] },
+      ],
+      noteData: { 'demo-est': { mc: '{"known":{"s7-1":true,"s7-2":true}}' } }, cardState: {}, appChanges: [],
       cards: [
-        { q: '¿Qué es el error de tipo I?', a: 'Rechazar H₀ cuando en realidad es cierta. Su probabilidad es α.', src: 'Apuntes, apartado 2 · PDF pág. 6' },
-        { q: '¿Qué es el error de tipo II?', a: 'No rechazar H₀ cuando es falsa. Su probabilidad es β.', src: 'Apuntes, apartado 2 · PDF pág. 7' },
-        { q: '¿Qué mide el p-valor?', a: 'La probabilidad de obtener un resultado igual o más extremo que el observado si H₀ fuera cierta.', src: 'Apuntes, apartado 4 · PDF pág. 15' },
-        { q: 'Si p = 0,02 y α = 0,05, ¿qué haces?', a: 'Rechazas H₀, porque p < α.', src: 'Apuntes, apartado 4 · PDF pág. 17' },
-        { q: '¿Qué es la potencia de un contraste?', a: '1 − β: la probabilidad de rechazar H₀ cuando es falsa.', src: 'Apuntes, apartado 2 · PDF pág. 9' },
+        { q: '¿Qué es el error de tipo I?', a: 'Rechazar H₀ cuando en realidad es cierta. Su probabilidad es α.', src: 'Apuntes, apartado 2 · PDF pág. 6', note: 'demo-est' },
+        { q: '¿Qué es el error de tipo II?', a: 'No rechazar H₀ cuando es falsa. Su probabilidad es β.', src: 'Apuntes, apartado 2 · PDF pág. 7', note: 'demo-est' },
+        { q: '¿Qué mide el p-valor?', a: 'La probabilidad de obtener un resultado igual o más extremo que el observado si H₀ fuera cierta.', src: 'Apuntes, apartado 4 · PDF pág. 15', note: 'demo-est' },
+        { q: 'Si p = 0,02 y α = 0,05, ¿qué haces?', a: 'Rechazas H₀, porque p < α.', src: 'Apuntes, apartado 4 · PDF pág. 17', note: 'demo-est' },
+        { q: '¿Qué es la potencia de un contraste?', a: '1 − β: la probabilidad de rechazar H₀ cuando es falsa.', src: 'Apuntes, apartado 2 · PDF pág. 9', note: 'demo-est' },
       ],
       study: { exam: 'est', topics: ['ok', 'ok', 'ok', 'ok', 'weak', 'ok', 'weak', 'new', 'new'],
         today: [{ icon: 'cards', title: 'Repaso con tarjetas', sub: 'Tema 7 · 20 tarjetas · 25 min', time: null, color: 'var(--uni)', go: '#/tarjetas' },
@@ -128,6 +133,7 @@
     d.demo = false;
     d.mail = { unread: 0, urgent: [], fyi: [], ignorable: 0 };
     d.clean = null; d.trash = []; d.contacts = [];
+    d.notes = []; d.noteData = {}; d.cardState = {}; d.appChanges = []; d.chats = {};
     d.grades = []; d.gradeEdit = {}; d.gradeNews = []; d.subjects = []; d.tasks = []; d.materials = []; d.messages = []; d.cards = []; d.detected = [];
     d.study = { exam: null, topics: [], today: [] };
     d.events = [];

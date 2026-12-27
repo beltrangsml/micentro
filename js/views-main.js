@@ -1,4 +1,4 @@
-/* MiCentro · Hoy, Correo, Universidad, Tarea, Apuntes, Plan de estudio, Tarjetas */
+/* MiCentro · Hoy, Correo, Universidad, Tarea y Plan de estudio */
 (function (G) {
   'use strict';
   const { I, esc } = UI, C = Core;
@@ -15,8 +15,8 @@
   V.refresh = k => busy(k) ? `<span class="circ" role="status" aria-label="Actualizando"><span class="spin"></span></span>` : `<button class="circ" data-act="refresh" data-k="${k}" aria-label="Actualizar">${I('refresh', 18)}</button>`;
   V.fresh = k => { const l = S().agents[k].last; return busy(k) ? 'Actualizando…' : l ? `Actualizado ${C.relDay(l).toLowerCase()} ${C.hhmm(l)}` : 'Sin actualizar'; };
   /* trabajos largos en marcha */
-  V.working = () => { const N = { tarea: 'Haciendo tu trabajo', apuntes: 'Creando apuntes', uni: 'Leyendo Canvas', correo: 'Leyendo tu correo', agenda: 'Leyendo tu calendario', archivo: 'Trayendo un archivo', notas: 'Leyendo tus notas', accion: 'Haciendo lo que has confirmado', limpiar: 'Buscando correos que sobran' }, P = (S().pending || []).filter(p => !p.chat);
-    return P.length ? `<a class="cd row one busy" href="#/nube"><span class="spin"></span><div class="grow"><b>${esc(N[P[0].agent] || 'Trabajando')}${P.length > 1 ? ` y ${P.length - 1} más` : ''}</b><span>${esc(P[0].label && !/\./.test(P[0].label) ? P[0].label : 'Te aviso al terminar')}</span></div></a>` : ''; };
+  V.working = () => { const N = { tarea: 'Haciendo tu trabajo', apuntes: 'Creando apuntes', uni: 'Leyendo Canvas', correo: 'Leyendo tu correo', agenda: 'Leyendo tu calendario', archivo: 'Trayendo un archivo', notas: 'Leyendo tus notas', accion: 'Haciendo lo que has confirmado', limpiar: 'Buscando correos que sobran', app: 'Preparando un cambio en la app' }, P = (S().pending || []).filter(p => !p.chat);
+    return P.length ? `<a class="cd row one busy" href="#/nube"><span class="spin"></span><div class="grow"><b>${esc(N[P[0].agent] || 'Trabajando')}${P.length > 1 ? ` y ${P.length - 1} más` : ''}</b><span>${esc(P[0].label && !/^[a-z]+\.[a-z]+$/.test(P[0].label) ? P[0].label : 'Te aviso al terminar')}</span></div></a>` : ''; };
   /* agenda: lo que queda por venir (los eventos de todo el día de hoy también cuentan) */
   V.upcoming = () => { const now = new Date(); return S().events.filter(e => { const st = new Date(e.start), allDay = C.hhmm(st) === '00:00'; return allDay ? C.daysBetween(now, st) >= 0 : new Date(e.end || e.start) >= now; }).sort((a, b) => new Date(a.start) - new Date(b.start)); };
   /* la nube a veces manda la fecha en formato de máquina */
@@ -172,13 +172,15 @@
   A.uniTab = el => { uniTab = el.dataset.v; App.render(); };
   A.uniSubj = el => { uniSubj = el.dataset.v; App.render(); window.scrollTo({ top: 0 }); };
   V.showGrades = () => { uniTab = 'notas'; };
+  V.showNotes = sub => { uniTab = 'apuntes'; uniSubj = sub || 'all'; };
   A.uniFiles = () => { uniTab = 'material'; uniSubj = 'all'; if (location.hash === '#/uni') App.render(); else location.hash = '#/uni'; };
   const due = t => { const u = C.urgency(t.due); return `<span class="pill ${u === 'late' || u === 'r' ? 'p-r' : u === 'a' ? 'p-a' : ''}">${u === 'late' ? 'Vencida' : esc(C.dueLabel(t.due))}</span>`; };
   const taskCard = t => `<div class="cd tk" data-key="${esc(t.id)}" style="--c:${subj(t.subject).color}">
       <div class="row"><span class="sj grow">${esc(subj(t.subject).name)}</span>${due(t)}</div><b class="tt">${esc(t.title)}</b>
-      ${t.format ? `<div class="mu sm">${esc(t.format)}</div>` : ''}${V.orig('task', t)}
+      ${t.format ? `<div class="mu sm">${esc(t.format)}</div>` : ''}${t.mine ? '' : V.orig('task', t)}
       ${t.status === 'working' ? `<div class="btn full work"><span class="spin"></span>La IA está con ella. Te aviso</div>` : t.status === 'review' ? `<a class="btn full pri" href="#/tarea/${esc(t.id)}">${I('check', 18)}Lista. Revisar y entregar</a>`
-        : `<div class="row two-b"><button class="btn pri" data-act="doTask" data-id="${esc(t.id)}">Hacerla con IA</button><button class="btn" data-act="tutorTask" data-id="${esc(t.id)}">Ayúdame yo</button></div>`}</div>`;
+        : t.mine ? `<div class="row two-b"><button class="btn" data-act="mineDone" data-id="${esc(t.id)}">${I('check', 17)}Hecha</button><button class="btn" data-act="tutorTask" data-id="${esc(t.id)}">Ayúdame</button></div>` : `<div class="row two-b"><button class="btn pri" data-act="doTask" data-id="${esc(t.id)}">Hacerla con IA</button><button class="btn" data-act="tutorTask" data-id="${esc(t.id)}">Ayúdame yo</button></div>`}</div>`;
+  A.mineDone = el => { let u; UI.close(); Store.update(s => { u = Ops.apply(s, [{ op: 'tarea.hecha', id: el.dataset.id }]); }); UI.toast('Hecha'); App.render(); };
   A.taskSheet = el => { const t = S().tasks.find(x => x.id === el.dataset.id); if (t) UI.sheet(taskCard(t)); };
   A.tutorTask = el => { const t = S().tasks.find(x => x.id === el.dataset.id); if (!t) return; UI.close(); V.askChat('uni', `Quiero hacer yo la tarea «${t.title}» de ${subj(t.subject).name}. Explícame qué piden, hazme un esquema por pasos y dime qué archivos de clase me sirven. No me la hagas entera.`); };
   V.uni = () => {
@@ -193,9 +195,10 @@
       body = tasks.length ? tasks.map(taskCard).join('') : `<div class="cd ok">${I('check', 20)}<div><b>${name ? 'Nada pendiente aquí' : 'Todo entregado'}</b><span>Cuando un profesor ponga una tarea, saldrá aquí</span></div></div>`;
       const exam = V.upcoming().find(e => e.type === 'exam');
       if (exam) body += `<a class="cd tap row one" href="#/estudio"><span class="ico s" style="--c:var(--cal)">${I('cards', 17)}</span><div class="grow"><b>${esc(exam.title)}</b><span>${esc(C.daysBetween(new Date(), exam.start) === 0 ? 'Es hoy' : 'Quedan ' + C.daysBetween(new Date(), exam.start) + ' días')}</span></div><span class="ch">${I('chev', 15)}</span></a>`;
-      const sent = s.tasks.filter(t => t.status === 'sent' && f(t) && t.result);
-      if (sent.length) body += `<div class="sec">Entregadas</div><div class="cd list">${sent.map(t => `<div class="li tap" data-go="#/tarea/${esc(t.id)}"><i class="vbar" style="background:${subj(t.subject).color}"></i><div class="t"><b>${esc(t.title)}</b><span>Estimada ${String(t.result.grade).replace('.', ',')}${t.real != null ? ' · real ' + String(t.real).replace('.', ',') : ''}</span></div>${t.real != null ? `<span class="pill ${t.real >= t.result.grade ? 'p-g' : 'p-a'}">${t.real >= t.result.grade ? '+' : ''}${String(Math.round((t.real - t.result.grade) * 10) / 10).replace('.', ',')}</span>` : `<button class="pill p-v" data-act="realGrade" data-id="${esc(t.id)}">Poner nota</button>`}</div>`).join('')}</div>`;
+      const sent = s.tasks.filter(t => t.status === 'sent' && f(t) && (t.result || t.mine));
+      if (sent.length) body += `<div class="sec">Entregadas</div><div class="cd list">${sent.map(t => `${t.mine ? `<div class="li"><i class="vbar" style="background:${subj(t.subject).color}"></i><div class="t"><b>${esc(t.title)}</b><span>La apuntaste tú</span></div></div>` : `<div class="li tap" data-go="#/tarea/${esc(t.id)}"><i class="vbar" style="background:${subj(t.subject).color}"></i><div class="t"><b>${esc(t.title)}</b><span>Estimada ${String(t.result.grade).replace('.', ',')}${t.real != null ? ' · real ' + String(t.real).replace('.', ',') : ''}</span></div>${t.real != null ? `<span class="pill ${t.real >= t.result.grade ? 'p-g' : 'p-a'}">${t.real >= t.result.grade ? '+' : ''}${String(Math.round((t.real - t.result.grade) * 10) / 10).replace('.', ',')}</span>` : `<button class="pill p-v" data-act="realGrade" data-id="${esc(t.id)}">Poner nota</button>`}</div>`}`).join('')}</div>`;
     } else if (uniTab === 'notas') body = V.grades();
+    else if (uniTab === 'apuntes') body = V.notesTab(uniSubj);
     else if (uniTab === 'material') body = V.files(uniSubj);
     else {
       const msgs = s.messages.filter(f);
@@ -203,10 +206,10 @@
         : `<div class="cd empty">${I('mail', 26)}<b>Sin mensajes</b>Aquí salen los avisos y mensajes de tus profesores.</div>`;
     }
     const rec = s.materials.find(m => m.isNew && f(m)) || s.materials.find(f);
-    const tips = [tasks[0] ? `¿Qué me piden en «${tasks[0].title}»?` : '¿Qué tengo que entregar?', rec && `Resúmeme «${rec.title.replace(/\.\w+$/, '')}»`, `Hazme 5 preguntas de examen${name ? ' de ' + name : ''}`].filter(Boolean);
+    const tips = uniTab === 'apuntes' ? ['Hazme apuntes del tema 3 con ejemplos', (s.notes || [])[0] && 'Explícame mejor un apartado de mis apuntes', 'Hazme 5 preguntas de examen'].filter(Boolean) : [tasks[0] ? `¿Qué me piden en «${tasks[0].title}»?` : '¿Qué tengo que entregar?', rec && `Resúmeme «${rec.title.replace(/\.\w+$/, '')}»`, `Hazme 5 preguntas de examen${name ? ' de ' + name : ''}`].filter(Boolean);
     return `<div class="view chatty">
       ${V.head(V.fresh('uni'), 'Universidad', V.refresh('uni'))}
-      <div class="seg">${[['tareas', 'Tareas', nTask], ['notas', 'Notas', (s.gradeNews || []).length], ['material', 'Archivos', 0], ['mensajes', 'Avisos', unread]].map(([v, t, n]) => `<button class="${uniTab === v ? 'on' : ''}" data-act="uniTab" data-v="${v}" aria-pressed="${uniTab === v}">${t}${n ? `<i>${n}</i>` : ''}</button>`).join('')}</div>
+      <div class="seg">${[['tareas', 'Tareas', nTask], ['apuntes', 'Apuntes', 0], ['material', 'Archivos', 0], ['notas', 'Notas', (s.gradeNews || []).length], ['mensajes', 'Avisos', unread]].map(([v, t, n]) => `<button class="${uniTab === v ? 'on' : ''}" data-act="uniTab" data-v="${v}" aria-pressed="${uniTab === v}">${t}${n ? `<i>${n}</i>` : ''}</button>`).join('')}</div>
       ${s.subjects.length && uniTab !== 'notas' ? `<div class="chips"><button class="chip ${uniSubj === 'all' ? 'on' : ''}" data-act="uniSubj" data-v="all">Todas</button>${s.subjects.map(x => { const j = subj(x.id); return `<button class="chip ${uniSubj === x.id ? 'on' : ''}" data-act="uniSubj" data-v="${esc(x.id)}"><span class="dot" style="background:${j.color}"></span><span class="nm">${esc(j.name)}</span></button>`; }).join('')}</div>` : ''}
       <div class="stack">${body}</div>
       ${V.chatThread('uni')}
@@ -224,13 +227,6 @@
       if (!x.result) x.result = { grade: 8.1, label: 'Notable', rubric: [['Contenido', 3.3, 4], ['Estructura', 2.4, 3], ['Presentación', 1.6, 2], ['Fuentes', .8, 1]],
         reqs: [['Responde a todo el enunciado', 'Completo', true], ['Formato pedido', x.format.split('·')[0].trim(), true], ['Fuentes citadas', 'APA', true]], done: 'Trabajo completo siguiendo el enunciado y la rúbrica de Canvas.', file: { name: 'entrega.pdf', pages: 3, words: 980 } }; });
     location.hash = '#/tarea/' + id;
-  };
-  A.makeNotes = async el => {
-    const id = el.dataset.id, m = S().materials.find(x => x.id === id); if (!m) return;
-    const mode = await G.Cloud.run('notes', { name: 'Apuntes', wait: 'Leyendo el archivo entero para hacer los apuntes', color: 'var(--uni)', steps: ['Leyendo el documento entero', 'Sacando las ideas clave', 'Creando esquemas y ejemplos', 'Generando tarjetas y test'] }, { material: id, fileId: m.fileId, courseId: m.courseId || +m.subject }, m.title);
-    if (mode === 'queued') { Store.update(s => (s.materials.find(x => x.id === id).working = true)); return App.render(); }
-    Store.update(s => { s.materials.find(x => x.id === id).notes = true; });
-    UI.toast('Apuntes creados'); App.render();
   };
   A.replyMsg = el => {
     const m = S().messages.find(x => x.id === el.dataset.id);
@@ -267,21 +263,38 @@
       <div class="sec">El documento</div>
       <div class="cd" style="padding:12px 14px"><div class="row tap" style="gap:13px" data-act="previewDoc" data-id="${t.id}">${V.kindBadge(r.file)}<div class="grow" style="min-width:0"><b style="font:500 15px var(--f);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.file.name)}</b><div class="mu sm">${esc(V.kindName(r.file))}${r.file.slides ? ` · ${r.file.slides} diapositivas` : r.file.pages ? ` · ${r.file.pages} páginas` : ''}${r.file.words ? ` · ${Number(r.file.words).toLocaleString('es-ES')} palabras` : ''}</div></div></div>
         <div class="row" style="gap:8px;margin-top:12px"><button class="btn full" style="flex:1;height:44px;font-size:14.5px" data-act="previewDoc" data-id="${t.id}">${I('doc', 16)}Vista previa</button><button class="btn full" style="flex:1;height:44px;font-size:14.5px" data-act="openDoc" data-id="${t.id}">${I('share', 16)}Abrir en ${esc(V.kindName(r.file))}</button></div></div>
-      ${t.status === 'sent' ? '' : `<div class="dock"><button class="btn full" style="flex:1" data-act="improveTask" data-id="${t.id}">Mejorar</button><button class="btn full pri" style="flex:1.6" data-act="submitTask" data-id="${t.id}">Entregar en Canvas</button></div>`}</div>`;
+      ${(t.versions || []).length ? `<div class="sec">Versiones anteriores</div><div class="cd list">${t.versions.map((v, i) => `<div class="li"><div class="t tap" data-act="verDoc" data-id="${t.id}" data-i="${i}"><b>${esc(v.cambio || v.file.name)}</b><span>Nota estimada ${String(v.grade).replace('.', ',')} · toca para verla</span></div><button class="pill" data-act="taskBack" data-id="${t.id}" data-i="${i}">Volver a esta</button></div>`).join('')}</div>` : ''}
+      ${t.status === 'sent' ? '' : `<div class="dock"><button class="btn full" style="flex:1" data-act="improveTask" data-id="${t.id}">Cambiar algo</button><button class="btn full pri" style="flex:1.6" data-act="submitTask" data-id="${t.id}">Entregar en Canvas</button></div>`}</div>`;
   };
   A.previewDoc = async el => {
     const t = S().tasks.find(x => x.id === el.dataset.id);
     if (G.Cloud.ready() && t.result.file && t.result.file.path) return V.docSheet(t.result.file);
     UI.sheet(`<div style="background:#fff;color:#1c1c1e;border-radius:14px;padding:26px 22px;font:15px/1.6 Georgia,serif;min-height:420px"><h2 style="font:700 20px Georgia,serif;margin-bottom:12px">${esc(t.title)}</h2><b>1. Análisis del mercado</b><p style="margin:8px 0 14px">${esc(t.result.done)}</p>${'<p style="height:8px;background:#e5e5ea;margin:10px 0;border-radius:4px"></p>'.repeat(9)}<p class="mu xs" style="font-family:var(--f);margin-top:16px">Vista previa · el documento completo se abrirá aquí cuando la nube esté conectada</p></div>`);
   };
-  A.improveTask = async el => {
-    const id = el.dataset.id;
-    const t0 = S().tasks.find(x => x.id === id);
-    const mode = await G.Cloud.run('task', { name: 'Mejorando', color: 'var(--uni)', steps: ['Revisando lo que falta', 'Completando la referencia APA', 'Volviendo a corregir'] }, { task: id, improve: true, courseId: t0.courseId, assignmentId: t0.assignmentId });
-    if (mode === 'queued') { Store.update(s => (s.tasks.find(x => x.id === id).status = 'working')); location.hash = '#/uni'; return; }
-    Store.update(s => { const r = s.tasks.find(x => x.id === id).result; r.reqs.forEach(q => { q[2] = true; if (q[1] === '1 por completar') q[1] = 'Completo'; }); r.rubric[r.rubric.length - 1][1] = r.rubric[r.rubric.length - 1][2]; r.grade = Math.min(10, Math.round(r.rubric.reduce((a, x) => a + x[1], 0) * 10) / 10); r.label = r.grade >= 9 ? 'Sobresaliente' : r.grade >= 7 ? 'Notable alto' : 'Aprobado'; });
-    UI.toast('Tarea mejorada'); App.render();
+  /* rehacer un trabajo con lo que le pidas; la versión de ahora se guarda */
+  const REDO = ['Hazlo más corto', 'Cambia la introducción', 'Que suene más natural', 'Más fuentes', 'Sube la nota según la rúbrica'];
+  A.improveTask = el => {
+    const t = S().tasks.find(x => x.id === el.dataset.id); if (!t) return;
+    const { el: sh } = UI.sheet(`<div class="sh-h"><div><b>¿Qué le cambio?</b><span class="mu sm">La versión de ahora se guarda por si la prefieres</span></div></div>
+      <label class="field"><span>Dímelo con tus palabras</span><textarea name="i" style="min-height:110px" placeholder="Ej.: hazlo más corto y pon un ejemplo de una empresa española"></textarea></label>
+      <div class="chips" style="margin:-4px -22px 16px;padding:0 22px">${REDO.map(q => `<button type="button" class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+      <button class="btn full pri" data-k="ok">${I('spark', 18)}Rehacerlo así</button>`);
+    const x = sh.querySelector('textarea'); sh.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { x.value = x.value.trim() ? x.value.trim().replace(/\.$/, '') + '. ' + b.dataset.q : b.dataset.q; });
+    sh.querySelector('[data-k=ok]').onclick = async () => { UI.close(); await new Promise(r => setTimeout(r, 380)); await V.redoTask(t.id, x.value.trim() || 'Mejóralo según la rúbrica'); if (S().tasks.find(k => k.id === t.id).status === 'working') location.hash = '#/uni'; };
   };
+  V.redoTask = async (id, instr) => {
+    const t0 = S().tasks.find(x => x.id === id); if (!t0) return;
+    const mode = await G.Cloud.run('task', { name: 'Tarea', wait: 'Rehaciendo el trabajo. Te aviso al terminar', color: 'var(--uni)', steps: ['Leyendo lo que has pedido', 'Rehaciendo el trabajo', 'Volviendo a corregirlo'] }, { task: id, improve: true, instrucciones: instr, file: t0.result && t0.result.file ? t0.result.file.path || '' : '', version: ((t0.versions || []).length || 0) + 2, courseId: t0.courseId, assignmentId: t0.assignmentId }, `${t0.title}: ${instr}`.slice(0, 80));
+    if (mode === 'queued') { Store.update(s => (s.tasks.find(x => x.id === id).status = 'working')); return App.render(); }
+    Store.update(s => { const r = s.tasks.find(x => x.id === id).result; r.reqs.forEach(q => { q[2] = true; if (q[1] === '1 por completar') q[1] = 'Completo'; }); const l = r.rubric[r.rubric.length - 1]; l[1] = l[2]; r.grade = Math.min(10, Math.round(r.rubric.reduce((a, x) => a + x[1], 0) * 10) / 10); r.label = r.grade >= 9 ? 'Sobresaliente' : r.grade >= 7 ? 'Notable alto' : 'Aprobado'; });
+    UI.toast('Trabajo rehecho'); App.render();
+  };
+  A.taskBack = async el => {
+    const t = S().tasks.find(x => x.id === el.dataset.id), v = t && (t.versions || [])[+el.dataset.i]; if (!v) return;
+    if (!(await UI.confirmSheet({ icon: 'refresh', color: 'var(--uni)', title: '¿Volver a esta versión?', sub: 'La de ahora no se pierde: pasa a versiones anteriores.', ok: 'Volver a esta' }))) return;
+    Store.update(s => { const x = s.tasks.find(k => k.id === t.id), o = x.versions[+el.dataset.i]; x.versions = [x.result].concat(x.versions.filter(k => k !== o)); x.result = o; }); UI.toast('Has vuelto a esa versión'); App.render();
+  };
+  A.verDoc = el => { const t = S().tasks.find(x => x.id === el.dataset.id), v = t && (t.versions || [])[+el.dataset.i]; if (v && v.file) V.docSheet(v.file); };
   A.openDoc = el => { const t = S().tasks.find(x => x.id === el.dataset.id); if (t && t.result && t.result.file) V.openFile(t.result.file); };
   A.submitTask = async el => {
     const t = S().tasks.find(x => x.id === el.dataset.id);
@@ -305,45 +318,6 @@
       UI.close(); UI.toast('Nota guardada'); V.learned(l); App.render();
     };
   };
-
-  /* ---------------- APUNTES ---------------- */
-  const NOTES = [
-    ['La idea en 1 minuto', 'Un contraste de hipótesis es un método para decidir, con datos, si una afirmación sobre la población se sostiene o no. Siempre hay riesgo de equivocarse, y ese riesgo se controla de antemano.'],
-    ['Hipótesis y errores', 'La <b>hipótesis nula H₀</b> es lo que se da por bueno; la <b>alternativa H₁</b>, lo que quieres demostrar. Al decidir puedes cometer dos errores distintos.'],
-    ['Estadístico de contraste', 'Es un número calculado con la muestra que mide cuánto se alejan los datos de lo que esperarías si H₀ fuera cierta. Cuanto más extremo, más pruebas contra H₀.'],
-    ['El p-valor', 'Es la probabilidad de obtener un resultado igual o más extremo que el tuyo <i>si H₀ fuera cierta</i>. Si p < α, rechazas H₀.'],
-  ];
-  V.apuntes = id => {
-    const m = S().materials.find(x => x.id === id); if (!m) return V.notFound();
-    if (m.notesPath && G.Cloud.ready()) {
-      setTimeout(() => G.Cloud.file(m.notesPath).then(h => { const f = document.getElementById('ap-frame'); if (f && !f.srcdoc) f.srcdoc = V.safeDoc(h || '<p>No encuentro los apuntes.</p>'); }).catch(() => UI.toast('No pude abrir los apuntes', 'x', 'var(--red)')), 0);
-      return `<div class="view sub" style="padding:0 16px">${nav('Uni', '#/uni', 'Apuntes', `<a href="#/tarjetas">Tarjetas</a>`)}<iframe id="ap-frame" title="Apuntes" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" class="ap"></iframe></div>`;
-    }
-    const sec = n => `<div id="ap${n}" style="font:700 12px var(--f);letter-spacing:1px;color:#6c5ce7;margin-top:28px">APARTADO ${n + 1} DE ${NOTES.length}</div><h1>${NOTES[n][0]}</h1>`;
-    return `<div class="view sub" style="padding:0 16px"><div class="paper">
-      <div class="nav"><a class="bk" href="#/uni">${I('back', 22)}${esc(subj(m.subject).name)}</a><span class="ttl" style="font-size:16px">${esc(m.title.split('·')[0])}</span><span class="r" style="font:600 16px Georgia,serif">Aa</span></div>
-      <div style="padding-top:6px"><span class="pill" style="background:#ece9fb;color:#5b47e0">${I('doc', 12)}Fuente: ${esc(m.kind)} de Canvas · ${m.pages} págs</span></div>
-      ${sec(0)}<p>${NOTES[0][1]}</p>
-      ${sec(1)}<p>${NOTES[1][1]}</p>
-      <div class="callout"><b style="display:block;margin-bottom:3px">Piénsalo como un juicio</b>H₀ es “inocente”: solo se rechaza si las pruebas son muy fuertes.</div>
-      <div style="display:grid;grid-template-columns:86px 1fr 1fr;gap:3px;margin:18px 0 6px;font:600 12.5px var(--f);text-align:center">
-        <span></span><span style="padding:7px;color:#6e6e73">H₀ cierta</span><span style="padding:7px;color:#6e6e73">H₀ falsa</span>
-        <span style="padding:11px 0;text-align:left;color:#6e6e73">Rechazo</span><span style="background:#ffe3dd;border-radius:10px 4px 4px 4px;padding:11px 4px;color:#b3261e">Error tipo I · α</span><span style="background:#dcf5e6;border-radius:4px 10px 4px 4px;padding:11px 4px;color:#1d7a46">Acierto</span>
-        <span style="padding:11px 0;text-align:left;color:#6e6e73">No rechazo</span><span style="background:#dcf5e6;border-radius:4px 4px 4px 10px;padding:11px 4px;color:#1d7a46">Acierto</span><span style="background:#ffe3dd;border-radius:4px 4px 10px 4px;padding:11px 4px;color:#b3261e">Error tipo II · β</span></div>
-      <svg viewBox="0 0 340 120" style="width:100%;margin-top:6px"><path d="M10 105 C95 105 120 14 170 14 S245 105 330 105" fill="none" stroke="#6c5ce7" stroke-width="2.5"/><path d="M262 105 L262 82 C285 98 300 104 330 105Z" fill="#ff7a66" opacity=".75"/><line x1="10" x2="330" y1="105" y2="105" stroke="#c9c6bc"/><text x="258" y="72" font-size="12" font-family="-apple-system,Segoe UI" fill="#b3261e">rechazo (α)</text></svg>
-      ${sec(2)}<p>${NOTES[2][1]}</p>
-      ${sec(3)}<p>${NOTES[3][1]}</p>
-      <div style="background:#fff;border:1px solid #e3dfd4;border-radius:16px;padding:16px;font:15px var(--f);margin-top:18px"><b>Comprueba</b><p style="font:15px var(--f);margin:8px 0">Si p = 0,02 y α = 0,05, ¿qué haces?</p>
-        <button class="qz" data-act="quiz" data-ok="0" style="display:block;width:100%;text-align:left;padding:11px;border:1px solid #ddd;border-radius:10px;margin-bottom:8px;color:#1c1c1e">No rechazo H₀</button>
-        <button class="qz" data-act="quiz" data-ok="1" style="display:block;width:100%;text-align:left;padding:11px;border:1px solid #ddd;border-radius:10px;color:#1c1c1e">Rechazo H₀</button></div>
-      <div style="background:#fff4d9;border-radius:14px;padding:14px 16px;font:15px/1.5 var(--f);margin-top:14px;color:#5a4410"><b>Ojo en el examen:</b> “no rechazar” no significa que H₀ sea verdadera.</div>
-      </div>
-      <div class="tool"><button data-act="apIndex">${I('list', 19)}Índice</button><a href="#/tarjetas" style="display:grid;justify-items:center;gap:2px;color:#6c5ce7;text-decoration:none">${I('spark', 19)}Test</a><a href="#/tarjetas" style="display:grid;justify-items:center;gap:2px;color:inherit;text-decoration:none">${I('cards', 19)}Tarjetas</a><button data-act="apRead">${I('head', 19)}Escuchar</button><button data-act="print">${I('share', 19)}PDF</button></div></div>`;
-  };
-  A.quiz = el => { el.parentElement.querySelectorAll('.qz').forEach(b => { b.style.background = ''; b.style.borderColor = '#ddd'; }); const ok = el.dataset.ok === '1'; el.style.background = ok ? '#dcf5e6' : '#ffe3dd'; el.style.borderColor = ok ? '#2ea878' : '#e0574a'; el.textContent = el.textContent.replace(/ [✓✗]$/, '') + (ok ? ' ✓' : ' ✗'); };
-  A.apIndex = () => { const { el } = UI.sheet(`<div class="sh-h"><b>Índice</b></div><div class="cd list">${NOTES.map((n, i) => `<div class="li tap" data-n="${i}"><span class="pill p-v">${i + 1}</span><div class="t"><b>${n[0]}</b></div></div>`).join('')}</div>`); el.querySelectorAll('[data-n]').forEach(r => r.onclick = () => { UI.close(); document.getElementById('ap' + r.dataset.n).scrollIntoView({ behavior: 'smooth' }); }); };
-  A.apRead = () => { if (!('speechSynthesis' in window)) return; if (Voice.speaking) { Voice.stop(); return UI.toast('Lectura parada', 'x', 'var(--g)'); } const t = [...document.querySelectorAll('.paper h1,.paper p,.paper .callout')].map(e => e.textContent.trim().replace(/([^.!?])$/, '$1.')).join(' '); Voice.say(t); UI.toast('Leyendo en voz alta · toca otra vez para parar', 'head', 'var(--uni)'); };
-  A.print = () => window.print();
 
   /* ---------------- PLAN DE ESTUDIO ---------------- */
   A.planStudy = () => V.askChat('cal', 'Hazme un plan de estudio para mi próximo examen usando los huecos libres de mi agenda');
@@ -375,27 +349,4 @@
       <div>${st.today.map((x, i) => `<a class="cd tap row one" href="${x.go}"><span class="ico" style="--c:${x.color}">${I(x.icon, 18)}</span><div class="grow"><b>${esc(x.title)}</b><span>${esc(x.sub)}</span></div>${i === 0 ? '<span class="btn w sm">Empezar</span>' : `<span class="pill">${esc(x.time)}</span>`}</a>`).join('')}</div>
     </div>`;
   };
-
-  /* ---------------- TARJETAS ---------------- */
-  let ci = 0, flipped = false, score = { ok: 0, bad: 0 };
-  V.tarjetas = () => {
-    const cards = S().cards;
-    if (!cards.length) return `<div class="view sub">${nav('', '#/estudio', 'Tarjetas')}<div class="cd empty" style="margin-top:12px">${I('cards', 28)}<b>Aún no hay tarjetas</b>Se crean solas al hacer apuntes de un tema.</div></div>`;
-    if (ci >= cards.length) return `<div class="view sub">${nav('', '#/estudio', 'Tarjetas')}<div class="cd empty" style="margin-top:20px;padding:40px 20px"><div style="font:500 48px var(--fd);color:var(--fin)">${score.ok}/${cards.length}</div><b>Sesión terminada</b>Las que fallaste volverán antes. ¡Buen trabajo!<div style="margin-top:20px"><button class="btn w" data-act="cardsAgain">Repetir</button> <a class="btn" href="#/estudio">Volver al plan</a></div></div></div>`;
-    const c = cards[ci];
-    return `<div class="view sub">${nav('', '#/estudio', 'Tarjetas', `<span class="mu" style="font:500 15px var(--f)">${ci + 1} / ${cards.length}</span>`)}
-      <div class="bar" style="margin:6px 0 0"><i style="width:${ci / cards.length * 100}%;background:var(--tx)"></i></div>
-      <div class="flash" data-act="flip"><div class="back1"></div><div class="back2"></div><div class="front">
-        <span class="pill p-v" style="align-self:flex-start">Pregunta</span>
-        <b style="font:500 25px/1.3 var(--fd);letter-spacing:-.4px;margin-top:22px">${esc(c.q)}</b>
-        ${flipped ? `<div style="margin-top:auto;padding-top:20px;border-top:1px dashed rgba(255,255,255,.15)"><span class="pill p-g">Respuesta</span><p style="font-size:16.5px;line-height:1.5;margin-top:10px;color:var(--tx)">${esc(c.a)}</p><div class="mu xs row" style="gap:5px;margin-top:10px">${I('doc', 12)}${esc(c.src)}</div></div>`
-          : `<div style="margin-top:auto;text-align:center" class="mu sm">Toca para ver la respuesta</div>`}</div></div>
-      ${flipped ? `<div class="mu sm" style="text-align:center;margin:18px 0 12px">¿Cómo de bien te la sabías?</div>
-      <div class="rate"><button style="background:var(--s2);color:var(--red2)" data-act="rate" data-v="0">Otra vez<small>1 min</small></button><button style="background:var(--s2);color:var(--cal)" data-act="rate" data-v="1">Difícil<small>10 min</small></button><button style="background:var(--s2);color:var(--fin2)" data-act="rate" data-v="2">Bien<small>1 día</small></button><button style="background:var(--s2);color:var(--tx2)" data-act="rate" data-v="3">Fácil<small>4 días</small></button></div>` : ''}
-    </div>`;
-  };
-  A.flip = () => { if (!flipped) { flipped = true; App.render(); } };
-  A.rate = el => { (+el.dataset.v >= 2 ? score.ok++ : score.bad++); ci++; flipped = false; App.render(); };
-  A.cardsAgain = () => { ci = 0; flipped = false; score = { ok: 0, bad: 0 }; App.render(); };
-  V.resetCards = () => { ci = 0; flipped = false; score = { ok: 0, bad: 0 }; };
 })(window);

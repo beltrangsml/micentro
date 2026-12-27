@@ -172,7 +172,9 @@
       <div class="cd list">${Object.entries(CONN).map(([k, c]) => `<div class="li tap" data-act="connect" data-k="${k}"><span class="ico s" style="--c:${c[2]}">${I(c[0], 17)}</span><div class="t"><b style="font-weight:500">${esc(c[1])}</b></div><span class="row sm" style="gap:5px;color:${s.connections[k] ? 'var(--fin2)' : 'var(--g)'}"><i class="dot" style="background:${s.connections[k] ? 'var(--fin)' : '#5d5c67'}"></i>${s.connections[k] ? 'Conectado' : s.demo ? 'Demo' : 'Conectar'}</span><span class="mu">${I('chev', 15)}</span></div>`).join('')}</div>
       <div class="kick" style="margin:34px 0 4px">Automático</div>
       <div class="cd list"><div class="li"><div class="t"><b style="font-weight:500">Resumen de la mañana</b><span class="l2">Correo, Canvas y calendario, cada día a las 7:30</span></div><span class="pill ${G.Cloud.ready() ? 'p-g' : ''}">${G.Cloud.ready() ? 'Activo' : 'Sin nube'}</span></div>
-        <div class="li"><div class="t"><b style="font-weight:500">Quién hace cada cosa</b><span class="l2">Opus 5.6 los trabajos y apuntes. Sonnet 5.6 todo lo demás</span></div></div>${sw('bloques', 'Bloques de estudio', 'Se crean solos antes de cada examen')}</div>
+        <div class="li"><div class="t"><b style="font-weight:500">Quién hace cada cosa</b><span class="l2">Opus 5.6 los trabajos, los apuntes y los cambios en la app. Sonnet 5.6 todo lo demás</span></div></div>${sw('bloques', 'Bloques de estudio', 'Se crean solos antes de cada examen')}</div>
+      <div class="kick" style="margin:34px 0 4px">La app</div>
+      <div class="cd list"><a class="li tap" href="#/cambios"><span class="ico s">${I('edit', 16)}</span><div class="t"><b style="font-weight:500">Cambiar la app</b><span>Color, orden y lo que se te ocurra</span></div>${(s.appChanges || []).some(x => x.state === 'lista') ? '<span class="pill p-a">Por revisar</span>' : ''}<span class="mu">${I('chev', 15)}</span></a></div>
       <div class="kick" style="margin:34px 0 4px">Voz</div>
       <div class="cd list">${(() => { const v = G.Voice && Voice.current(); return `<div class="li tap" data-act="voicePick"><span class="ico s" style="--c:var(--uni)">${I('head', 16)}</span><div class="t"><b style="font-weight:500">${v ? esc(Voice.label(v)) : 'Voz del sistema'}</b><span>${v ? Voice.quality(v) + ' · ' + esc(v.lang) : 'Elige la que más te guste'}</span></div><span class="pill ${v && Voice.quality(v) !== 'Estándar' ? 'p-g' : 'p-a'}">${v && Voice.quality(v) !== 'Estándar' ? 'Natural' : 'Mejorable'}</span><span class="mu">${I('chev', 15)}</span></div>`; })()}</div>
       <div class="kick" style="margin:34px 0 4px">Aprendizaje</div>
@@ -188,7 +190,7 @@
         <div class="li tap" data-act="importData"><div class="t"><b style="font-weight:500">Restaurar desde un archivo</b><span>Una copia que exportaste</span></div><span class="mu">${I('down', 17)}</span></div>
         <div class="li tap" data-act="exportData"><div class="t"><b style="font-weight:500">Exportar copia de seguridad</b><span>Todo menos el token de GitHub</span></div><span class="mu">${I('share', 17)}</span></div>
         <div class="li tap" data-act="wipe"><div class="t"><b style="font-weight:500;color:var(--red2)">Borrar todos los datos</b></div></div></div>
-      <div class="row mu xs" style="justify-content:center;margin-top:22px;gap:6px">MiCentro · versión 18 · ${G.Cloud.ready() ? 'nube lista' : s.demo ? 'modo demostración' : s.cloud.token ? 'nube sin repositorio' : 'falta el token de GitHub'}</div>
+      <div class="row mu xs" style="justify-content:center;margin-top:22px;gap:6px">MiCentro · versión ${C.VERSION} · ${G.Cloud.ready() ? 'nube lista' : s.demo ? 'modo demostración' : s.cloud.token ? 'nube sin repositorio' : 'falta el token de GitHub'}</div>
     </div>`;
   };
   A.setting = async el => {
@@ -243,7 +245,7 @@
   };
   A.wipe = async () => {
     if (!(await UI.confirmSheet({ icon: 'trash', color: 'var(--red)', title: '¿Borrar todo?', sub: 'No se puede deshacer. Exporta antes una copia si la quieres.', ok: 'Borrar todo', danger: true }))) return;
-    Store.startReal(); Store.update(s => { s.money.owed = []; s.money.future = []; s.money.subs = []; s.memory = null; Learn.init(s); }); UI.toast('Datos borrados', 'trash', 'var(--g)'); location.hash = '#/hoy';
+    Store.startReal(); Store.update(s => { s.money.owed = []; s.money.future = []; s.money.subs = []; s.memory = null; Learn.init(s); }); V.forgetNotes(); UI.toast('Datos borrados', 'trash', 'var(--g)'); location.hash = '#/hoy';
   };
 
   /* ---------------- MEMORIA DE LOS AGENTES ---------------- */
@@ -296,7 +298,7 @@
   /* ---------------- NUBE ---------------- */
   V.nube = () => {
     const s = S(), c = s.cloud, ok = G.Cloud.ready(), P = s.pending || [], LOG = s.cloudLog || [];
-    const NM = { correo: 'Correo', uni: 'Universidad', agenda: 'Agenda', dinero: 'Dinero', tarea: 'Tarea', apuntes: 'Apuntes', accion: 'Acción', manana: 'Resumen', archivo: 'Archivo', notas: 'Notas', limpiar: 'Limpieza de correo' };
+    const NM = { correo: 'Correo', uni: 'Universidad', agenda: 'Agenda', dinero: 'Dinero', tarea: 'Tarea', apuntes: 'Apuntes', accion: 'Acción', manana: 'Resumen', archivo: 'Archivo', notas: 'Notas', limpiar: 'Limpieza de correo', asistente: 'Chat', app: 'Cambio en la app' };
     return `<div class="view sub">${V.nav('Ajustes', '#/ajustes', '')}
       <h1 class="lt">Nube</h1>
       <div class="cd info"><div class="row">${I("cloud", 17)}${ok ? 'Conectada' : 'Cómo funciona'}</div>

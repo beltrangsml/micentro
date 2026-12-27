@@ -51,12 +51,12 @@
     const { el: sh } = UI.sheet(`<div class="sh-h">${badge(m)}<div><b class="fn">${esc(nice(m.title))}</b><span class="mu sm">${esc([V.subj(m.subject).name, C.calm(m.place), mb(m.size)].filter(Boolean).join(' · '))}</span></div></div>
       ${m.locked ? `<p class="note" style="text-align:left;margin:0 0 14px">${I('lock', 14)} El profesor lo tiene bloqueado ahora mismo. Puede que Canvas no deje abrirlo.</p>` : ''}
       ${see ? `<button class="btn full pri" data-k="see">${I('eye', 18)}Ver</button>` : link && real ? `<a class="btn full pri" href="${esc(m.url)}" target="_blank" rel="noopener">${I('share', 17)}Abrir el enlace</a>` : ''}
-      <div class="acts">${see ? `<button data-k="ask">${I('spark', 19)}Preguntar a la IA</button><button data-k="notes">${I('pen', 19)}${m.notes ? 'Ver apuntes' : m.working ? 'Creando apuntes…' : 'Crear apuntes'}</button>` : ''}${m.path && m.kind !== 'Página' ? `<button data-k="share">${I('share', 19)}Abrir en otra app</button>` : ''}${real && !link ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${I('cap', 19)}Abrir en Canvas</a>` : ''}</div>`);
+      <div class="acts">${see ? `<button data-k="ask">${I('spark', 19)}Preguntar a la IA</button><button data-k="notes">${I('pen', 19)}${m.notesPath ? 'Ver resumen' : 'Pedir apuntes'}</button>` : ''}${m.path && m.kind !== 'Página' ? `<button data-k="share">${I('share', 19)}Abrir en otra app</button>` : ''}${real && !link ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${I('cap', 19)}Abrir en Canvas</a>` : ''}</div>`);
     const on = (k, f) => { const b = sh.querySelector(`[data-k=${k}]`); if (b) b.onclick = f; };
     on('see', () => { UI.close(); V.viewFile(m.id); });
     on('ask', () => { UI.close(); V.askAbout(m); });
     on('share', () => V.openFile({ name: m.title, path: m.path, kind: m.ext }));
-    on('notes', () => { UI.close(); if (m.notes) location.hash = '#/apuntes/' + m.id; else if (!m.working) A.makeNotes({ dataset: { id: m.id } }); });
+    on('notes', () => { UI.close(); if (m.notesPath) location.hash = '#/apuntes/' + m.id; else setTimeout(() => A.makeNotes({ dataset: { id: m.id } }), 380); });
   };
 
   /* ---------- visor ---------- */
@@ -72,6 +72,7 @@
     vw = { el, body: el.querySelector('.vw-b'), off: [] };
     return vw;
   }
+  V.shell = shell;
   function closeView() { if (!vw) return; const v = vw; vw = null; v.off.forEach(f => f()); v.el.classList.remove('on'); document.documentElement.classList.remove('lock-scroll'); setTimeout(() => v.el.remove(), 260); }
   V.closeView = closeView;
   window.addEventListener('hashchange', closeView);

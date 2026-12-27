@@ -5,15 +5,16 @@
 
 
   const routes = [
-    [/^\/(?:panel|inicio|hoy)$/, () => V.panel(), 0], [/^\/correo$/, () => V.correo(), 1], [/^\/limpiar$/, () => V.limpiar(), 1], [/^\/uni$/, () => V.uni(), 2],
-    [/^\/tarea\/([\w-]+)$/, m => V.tarea(m[1]), 2, true], [/^\/apuntes\/([\w-]+)$/, m => V.apuntes(m[1]), 2, true],
-    [/^\/notas\/([\w-]+)$/, m => V.notas(m[1]), 2],
-    [/^\/estudio$/, () => V.estudio(), 2], [/^\/tarjetas$/, () => V.tarjetas(), 2, true],
-    [/^\/dinero$/, () => V.dinero(), 3], [/^\/deben$/, () => V.deben(), 3], [/^\/futuros$/, () => V.futuros(), 3], [/^\/limites$/, () => V.limites(), 3],
-    [/^\/agenda$/, () => V.agenda(), 4], [/^\/ajustes$/, () => V.ajustes(), -1], [/^\/memoria$/, () => V.memoria(), -1], [/^\/nube$/, () => V.nube(), -1],
+    [/^\/(?:panel|inicio|hoy)$/, () => V.panel(), 'panel'], [/^\/correo$/, () => V.correo(), 'correo'], [/^\/limpiar$/, () => V.limpiar(), 'correo'], [/^\/uni$/, () => V.uni(), 'uni'],
+    [/^\/tarea\/([\w-]+)$/, m => V.tarea(m[1]), 'uni', true], [/^\/apuntes\/([\w-]+)$/, m => V.apuntes(m[1]), 'uni', true],
+    [/^\/cuaderno\/([\w-]+)(?:\/([\w-]+))?$/, m => V.cuaderno(m[1], m[2]), 'uni'], [/^\/leer\/([\w-]+)(?:\/([\w-]+))?$/, m => V.leer(m[1], m[2]), 'uni', true],
+    [/^\/notas\/([\w-]+)$/, m => V.notas(m[1]), 'uni'],
+    [/^\/estudio$/, () => V.estudio(), 'uni'], [/^\/tarjetas(?:\/([\w-]+))?$/, m => V.tarjetas(m[1]), 'uni', true],
+    [/^\/dinero$/, () => V.dinero(), 'dinero'], [/^\/deben$/, () => V.deben(), 'dinero'], [/^\/futuros$/, () => V.futuros(), 'dinero'], [/^\/limites$/, () => V.limites(), 'dinero'],
+    [/^\/agenda$/, () => V.agenda(), 'agenda'], [/^\/ajustes$/, () => V.ajustes(), ''], [/^\/memoria$/, () => V.memoria(), ''], [/^\/nube$/, () => V.nube(), ''], [/^\/cambios$/, () => V.cambios(), ''],
   ];
-  const TABS = [['#/panel', 'home', 'Inicio'], ['#/correo', 'mail', 'Correo'], ['#/uni', 'cap', 'Uni'], ['#/dinero', 'wallet', 'Dinero'], ['#/agenda', 'cal', 'Agenda']];
-  const SECS = ['panel', 'correo', 'uni', 'dinero', 'agenda'];
+  const ICON = { panel: 'home', correo: 'mail', uni: 'cap', dinero: 'wallet', agenda: 'cal' }, SECS = Object.keys(ICON);
+  const tabs = () => (Store.s.ui && Store.s.ui.tabs) || SECS;
   let lastPath = '';
   const scrolls = {};   // cada pantalla recuerda por dónde ibas
 
@@ -34,32 +35,43 @@
     x.slice(y.length).forEach(n => n.remove());
   }
 
+  /* detalles que comparten todas las pantallas: el título va dentro de su tarjeta y las pestañas llevan una marca que se desliza */
+  function dress(html) {
+    const t = document.createElement('template'); t.innerHTML = html;
+    t.content.querySelectorAll('.sec').forEach(h => { const n = h.nextElementSibling; if (!n || !n.matches('.cd.list') || n.matches('.grp')) return; const c = document.createElement('section'); c.className = 'cd bx'; if (h.id) { c.id = h.id; h.removeAttribute('id'); } h.before(c); c.append(h, n); });
+    t.content.querySelectorAll('.seg').forEach(s => { const b = [...s.children]; s.style.setProperty('--n', b.length); s.style.setProperty('--i', Math.max(0, b.findIndex(x => x.classList.contains('on')))); });
+    return t.content;
+  }
+  const depth = p => (/^\/(leer|tarjetas\/.+)/.test(p) ? 3 : /^\/(cuaderno|tarea|notas|nube|memoria|cambios|deben|futuros|limites|estudio|tarjetas|apuntes|limpiar)/.test(p) ? 2 : /^\/ajustes/.test(p) ? 1 : 0);
+
   function render() {
     const path = (location.hash || '#/panel').slice(1);
-    let html = '', tab = 0, hideTab = false;
+    let html = '', tab = '', hideTab = false;
     if (Store.roll) Store.roll();
-    if (path === '/tarjetas' && lastPath !== '/tarjetas') V.resetCards();
+    if (path.startsWith('/tarjetas') && path !== lastPath) V.resetCards();
     for (const [re, fn, t, h] of routes) { const m = path.match(re); if (m) { html = fn(m); tab = t; hideTab = !!h; break; } }
     if (!html) { location.replace('#/panel'); return; }
     const app = document.getElementById('app'), changed = path !== lastPath;
     if (changed) {
-      app.innerHTML = html;
-      if (app.firstElementChild) app.firstElementChild.classList.add('enter');
+      app.replaceChildren(dress(html));
+      const v = app.firstElementChild, T = tabs(), a = depth(lastPath), b = depth(path), ia = T.indexOf(document.body.dataset.sec), ib = T.indexOf(tab);
+      if (v) v.classList.add('enter', !lastPath ? 'in' : b > a ? 'fwd' : b < a ? 'bck' : ib > ia ? 'rgt' : 'lft');
     } else {
-      const t = document.createElement('template'); t.innerHTML = html;
-      const cur = app.firstElementChild, next = t.content.firstElementChild;
-      if (cur && next) { if (cur.classList.contains('enter')) next.classList.add('enter'); morph(cur, next); } else app.innerHTML = html;
+      const next = dress(html).firstElementChild, cur = app.firstElementChild;
+      if (cur && next) { ['enter', 'in', 'fwd', 'bck', 'rgt', 'lft'].forEach(k => cur.classList.contains(k) && next.classList.add(k)); morph(cur, next); } else app.replaceChildren(dress(html));
     }
     const urgent = Store.s.mail.urgent.length;
     let tb = document.querySelector('.tab');
     if (!tb) { tb = document.createElement('nav'); tb.className = 'tab'; tb.setAttribute('aria-label', 'Secciones'); document.body.append(tb); }
-    const tabs = TABS.map(([h, ic, l], i) => `<a href="${h}" class="${i === tab ? 'on' : ''}" ${i === tab ? 'aria-current="page"' : ''}>${I(ic, 24, i === tab ? 2.1 : 1.7)}<span>${l}</span>${i === 1 && urgent ? `<b>${urgent}</b>` : ''}</a>`).join('');
-    if (tb.dataset.h !== tabs) { tb.innerHTML = tabs; tb.dataset.h = tabs; }
+    const T = tabs(), key = T.join();
+    if (tb.dataset.h !== key) { tb.innerHTML = T.map(k => `<a href="#/${k}" data-t="${k}">${I(ICON[k], 23)}<span>${Ops.TABS[k]}</span></a>`).join(''); tb.dataset.h = key; }
+    tb.style.setProperty('--n', T.length); if (tab) tb.style.setProperty('--i', T.indexOf(tab)); tb.classList.toggle('none', !tab);
+    tb.querySelectorAll('a').forEach(a => { const k = a.dataset.t, on = k === tab; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); const b = a.querySelector('b'); if (k === 'correo' && urgent) { if (b) b.textContent = urgent; else a.insertAdjacentHTML('beforeend', `<b>${urgent}</b>`); } else if (b) b.remove(); });
     tb.style.display = hideTab ? 'none' : '';
     document.body.classList.toggle('notab', !!hideTab);
     if (changed) { UI.close(); window.scrollTo(0, SECS.includes(path.slice(1)) ? scrolls[path] || 0 : 0); if (G.Voice) Voice.stop(); }
     lastPath = path;
-    document.body.dataset.sec = SECS[tab] || 'ajustes';
+    document.body.dataset.sec = tab || 'ajustes'; document.documentElement.dataset.color = (Store.s.ui && Store.s.ui.color) || 'esmeralda';
     // cabecera compacta con el título grande
     let mini = document.querySelector('.mini'); const lt = app.querySelector('.lt');
     if (!mini) { mini = document.createElement('div'); mini.className = 'mini'; document.body.append(mini); }
@@ -81,13 +93,22 @@
   G.App = { render };
 
   /* delegación de eventos: data-act="nombre" llama a Act.nombre(el); data-go="#/ruta" navega */
+  /* microinteracciones: marca lo que acabas de tocar para que el CSS lo anime, y enciende una luz bajo el dedo */
+  const hit = el => { if (!el.isConnected) return; el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 720); };
+  document.addEventListener('touchstart', () => {}, { passive: true });   // sin esto Safari no pinta :active
+  document.addEventListener('pointerdown', e => {
+    const el = e.target.closest('.cd.tap,.al-i,.acts>*,.btn'); if (!el || el.matches('.work,[disabled]')) return; const r = el.getBoundingClientRect();
+    el.style.setProperty('--px', (e.clientX - r.left).toFixed(0) + 'px'); el.style.setProperty('--py', (e.clientY - r.top).toFixed(0) + 'px');
+    el.classList.remove('lit'); void el.offsetWidth; el.classList.add('lit'); setTimeout(() => el.classList.remove('lit'), 650);
+  }, { passive: true });
+  document.addEventListener('click', e => { const a = e.target.closest('.tab a,.seg button,.chip,.circ,.cb-s'); if (a && !a.dataset.act) hit(a); }, true);
   document.addEventListener('click', e => {
     const el = e.target.closest('[data-act],[data-go]'); if (!el) return;
     const act = el.dataset.act;
     if (act && A[act]) {
       if (el.tagName === 'FORM') return;
       e.preventDefault(); e.stopPropagation();
-      Promise.resolve().then(() => A[act](el)).catch(err => { console.error(err); if (!err || !err.status) UI.toast('Algo ha fallado. Prueba otra vez', 'x', 'var(--red)'); });
+      Promise.resolve().then(() => A[act](el)).then(() => hit(el), err => { hit(el); throw err; }).catch(err => { console.error(err); if (!err || !err.status) UI.toast('Algo ha fallado. Prueba otra vez', 'x', 'var(--red)'); });
       return;
     }
     if (el.dataset.go) { e.preventDefault(); location.hash = el.dataset.go; }
@@ -100,8 +121,8 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
   /* resultados de la nube: se fusionan solos y te avisa */
-  const NAMES = { correo: 'Correo', uni: 'Universidad', agenda: 'Agenda', dinero: 'Dinero', tarea: 'Tarea', apuntes: 'Apuntes', accion: 'Envío', manana: 'Briefing', archivo: 'Archivo', notas: 'Notas', limpiar: 'Correo' };
-  const GO = { correo: '#/correo', uni: '#/uni', agenda: '#/agenda', tarea: '#/uni', apuntes: '#/uni', notas: '#/uni', limpiar: '#/limpiar', manana: '#/panel' };
+  const NAMES = { correo: 'Correo', uni: 'Universidad', agenda: 'Agenda', dinero: 'Dinero', tarea: 'Tarea', apuntes: 'Apuntes', accion: 'Envío', manana: 'Briefing', archivo: 'Archivo', notas: 'Notas', limpiar: 'Correo', app: 'App', asistente: 'IA' };
+  const GO = { correo: '#/correo', uni: '#/uni', agenda: '#/agenda', tarea: '#/uni', apuntes: '#/uni', notas: '#/uni', limpiar: '#/limpiar', manana: '#/panel', app: '#/cambios' };
   Cloud.on((p, res) => {
     const ok = res && res.ok !== false, n = /^mail\.(un)?trash$/.test(p.label) ? 'Correo' : NAMES[p.agent] || 'Agente';
     render();
@@ -111,9 +132,11 @@
     if (p.agent === 'limpiar' && ok && location.hash === '#/limpiar') return;   // ya lo estás viendo
     if (p.chat && document.getElementById('chat-' + p.chat)) return;   // la respuesta ya se ve en la conversación
     const msg = p.chat ? 'La IA te ha contestado' : ok ? (res.summary || 'Listo') : (res && res.log && res.log[0]) || 'No ha podido terminar';
-    const go = p.chat ? { mail: '#/correo', uni: '#/uni', cal: '#/agenda' }[p.chat] : p.agent === 'tarea' && ok && p.ref ? '#/tarea/' + p.ref : p.agent === 'apuntes' && ok && p.ref ? '#/apuntes/' + p.ref : GO[p.agent];
+    const go = p.chat ? V.CHATS[p.chat] : p.agent === 'tarea' && ok && p.ref ? '#/tarea/' + p.ref : p.agent === 'apuntes' && ok && p.ref && (Store.s.notes || []).some(n => n.id === p.ref) ? '#/cuaderno/' + p.ref : GO[p.agent];
     UI.toast(`${n}: ${msg}`, ok ? 'check' : 'x', ok ? 'var(--fin)' : 'var(--red)', go);
   });
+  /* se abre en la pestaña que hayas elegido */
+  if (!location.hash || (location.hash === '#/panel' && Store.s.ui && Store.s.ui.start)) { try { history.replaceState(null, '', '#/' + ((Store.s.ui && Store.s.ui.start) || 'panel')); } catch (e) {} }
   render();
   Cloud.sync();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) Cloud.sync(); else autoBackup(30); });

@@ -72,6 +72,19 @@
     return { end: money.balance - subs - fut, withOwed: money.balance - subs - fut + owed, subs, fut, owed };
   }
 
+  /* saldo previsto día a día hasta fin de mes: hoy, mañana… descontando cada cobro el día que toca */
+  function forecastDays(money, now = new Date()) {
+    const last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(), out = [money.balance], t = startOfDay(now);
+    let b = money.balance; const hoy = d => daysBetween(t, d) === 0;
+    b -= money.subs.filter(s => hoy(nextCharge(s.day, now))).reduce((a, s) => a + s.amount, 0) + money.future.filter(f => !f.done && hoy(f.date)).reduce((a, f) => a + f.amount, 0);
+    for (let d = now.getDate() + 1; d <= last; d++) {
+      const day = new Date(now.getFullYear(), now.getMonth(), d), on = x => daysBetween(day, x) === 0;
+      b -= money.subs.filter(s => on(nextCharge(s.day, now))).reduce((a, s) => a + s.amount, 0) + money.future.filter(f => !f.done && on(f.date)).reduce((a, f) => a + f.amount, 0);
+      out.push(Math.round(b * 100) / 100);
+    }
+    return out;
+  }
+
   /* ---------- lenguaje natural: "apunta que el examen de marketing es el 18 a las 9" ---------- */
   const NUM = { una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12 };
   const strip = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -201,6 +214,6 @@
     return ch;
   }
 
-  G.Core = { calm, tidy, rollMoney, money, parseMoney, startOfDay, daysBetween, hhmm, dayMonth, longDate, relDay, dueLabel, urgency, nextCharge,
+  G.Core = { VERSION: '19', forecastDays, calm, tidy, rollMoney, money, parseMoney, startOfDay, daysBetween, hhmm, dayMonth, longDate, relDay, dueLabel, urgency, nextCharge,
     owedTotal, monthForecast, parseEvent, MESES, MES3, DIAS, DIA3, DAY, pad, cap };
 })(typeof window !== 'undefined' ? window : globalThis);
