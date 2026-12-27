@@ -62,6 +62,7 @@
     const ls = { getItem: k => (Object.prototype.hasOwnProperty.call(m, k) ? m[k] : null), setItem: (k, v) => { m[k] = String(v); out(); }, removeItem: k => { delete m[k]; out(); }, clear: () => { Object.keys(m).forEach(k => delete m[k]); out(); }, key: i => Object.keys(m)[i] || null, get length() { return Object.keys(m).length; } };
     try { Object.defineProperty(window, 'localStorage', { value: ls, configurable: true }); } catch (e) {}
     window.addEventListener('pagehide', () => { if (t) flush(); });
+    document.addEventListener('click', e => { const b = e.isTrusted && e.target.closest && e.target.closest('button,a,label,summary,select,[onclick]'); if (b) post({ mc: 'tap', done: b.matches('.se') && !b.closest('.visto') }); }, true);
     const el = id => document.getElementById(id);
     const go = id => { const x = el(id); if (!x) return; const g = document.querySelector('[data-go="' + id.replace(/^c-/, '') + '"]'); if (g) g.click(); else x.scrollIntoView(); };
     window.addEventListener('message', e => { if (e.source !== parent || !e.data) return; if (e.data.mc === 'go') go(e.data.id); });

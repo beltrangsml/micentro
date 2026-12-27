@@ -99,7 +99,7 @@
       if (el.tagName === 'FORM') return;
       e.preventDefault(); e.stopPropagation();
       const done = DONE.includes(act) && !el.closest('.on,.done');
-      Promise.resolve().then(() => A[act](el)).then(() => { hit(el); if (done) FX.burst(); }, err => { hit(el); throw err; }).catch(err => { console.error(err); if (!err || !err.status) UI.toast('Algo ha fallado. Prueba otra vez', 'x', 'var(--red)'); });
+      Promise.resolve().then(() => A[act](el)).then(() => { hit(el); if (done) { FX.burst(); Sound.play('done'); } }, err => { hit(el); throw err; }).catch(err => { console.error(err); if (!err || !err.status) UI.toast('Algo ha fallado. Prueba otra vez', 'x', 'var(--red)'); });
       return;
     }
     if (el.dataset.go) { e.preventDefault(); location.hash = el.dataset.go; }

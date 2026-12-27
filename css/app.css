@@ -45,6 +45,7 @@ body{font:15px/1.4 var(--f);color:var(--tx);background:var(--bg);-webkit-font-sm
 input,textarea,select,button{font:inherit;color:inherit}
 input,textarea{-webkit-user-select:text;user-select:text}
 button{background:none;border:0;cursor:pointer;text-align:inherit}
+[data-act]:not(form),[data-go],.tap,label,summary{cursor:pointer}
 a{color:inherit;text-decoration:none}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 input:focus-visible,textarea:focus-visible,select:focus-visible{outline:0}

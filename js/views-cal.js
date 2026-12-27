@@ -175,7 +175,8 @@
       <div class="cd list"><div class="li"><div class="t"><b style="font-weight:500">Resumen de la mañana</b><span class="l2">Correo, Canvas y calendario, cada día a las 7:30</span></div><span class="pill ${G.Cloud.ready() ? 'p-g' : ''}">${G.Cloud.ready() ? 'Activo' : 'Sin nube'}</span></div>
         <div class="li"><div class="t"><b style="font-weight:500">Quién hace cada cosa</b><span class="l2">Opus 5.6 los trabajos, los apuntes y los cambios en la app. Sonnet 5.6 todo lo demás</span></div></div>${sw('bloques', 'Bloques de estudio', 'Se crean solos antes de cada examen')}</div>
       <div class="kick" style="margin:34px 0 4px">La app</div>
-      <div class="cd list"><a class="li tap" href="#/cambios"><span class="ico s">${I('edit', 16)}</span><div class="t"><b style="font-weight:500">Cambiar la app</b><span>Color, orden y lo que se te ocurra</span></div>${(s.appChanges || []).some(x => x.state === 'lista') ? '<span class="pill p-a">Por revisar</span>' : ''}<span class="mu">${I('chev', 15)}</span></a></div>
+      <div class="cd list"><a class="li tap" href="#/cambios"><span class="ico s">${I('edit', 16)}</span><div class="t"><b style="font-weight:500">Cambiar la app</b><span>Color, orden y lo que se te ocurra</span></div>${(s.appChanges || []).some(x => x.state === 'lista') ? '<span class="pill p-a">Por revisar</span>' : ''}<span class="mu">${I('chev', 15)}</span></a>
+        <div class="li"><div class="t"><b style="font-weight:500">Sonidos al tocar</b><span class="l2">Se callan con el iPhone en silencio</span></div><button class="sw ${Sound.enabled() ? 'on' : ''}" role="switch" aria-checked="${Sound.enabled()}" style="--c:var(--uni)" data-act="sound" aria-label="Sonidos al tocar"></button></div></div>
       <div class="kick" style="margin:34px 0 4px">Voz</div>
       <div class="cd list">${(() => { const v = G.Voice && Voice.current(); return `<div class="li tap" data-act="voicePick"><span class="ico s" style="--c:var(--uni)">${I('head', 16)}</span><div class="t"><b style="font-weight:500">${v ? esc(Voice.label(v)) : 'Voz del sistema'}</b><span>${v ? Voice.quality(v) + ' · ' + esc(v.lang) : 'Elige la que más te guste'}</span></div><span class="pill ${v && Voice.quality(v) !== 'Estándar' ? 'p-g' : 'p-a'}">${v && Voice.quality(v) !== 'Estándar' ? 'Natural' : 'Mejorable'}</span><span class="mu">${I('chev', 15)}</span></div>`; })()}</div>
       <div class="kick" style="margin:34px 0 4px">Aprendizaje</div>
@@ -194,6 +195,8 @@
       <div class="row mu xs" style="justify-content:center;margin-top:22px;gap:6px">MiCentro · versión ${C.VERSION} · ${G.Cloud.ready() ? 'nube lista' : s.demo ? 'modo demostración' : s.cloud.token ? 'nube sin repositorio' : 'falta el token de GitHub'}</div>
     </div>`;
   };
+  /* al activarlo suena para que lo oigas; al quitarlo ya ha sonado el último clic */
+  A.sound = () => { const on = !Sound.enabled(); Store.update(s => { s.settings.sinSonido = !on; }); if (on) Sound.play('on'); App.render(); };
   A.setting = async el => {
     const k = el.dataset.k;
     Store.update(s => (s.settings[k] = !s.settings[k]));

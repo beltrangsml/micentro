@@ -214,6 +214,6 @@
     return ch;
   }
 
-  G.Core = { VERSION: '19', forecastDays, calm, tidy, rollMoney, money, parseMoney, startOfDay, daysBetween, hhmm, dayMonth, longDate, relDay, dueLabel, urgency, nextCharge,
+  G.Core = { VERSION: '20', forecastDays, calm, tidy, rollMoney, money, parseMoney, startOfDay, daysBetween, hhmm, dayMonth, longDate, relDay, dueLabel, urgency, nextCharge,
     owedTotal, monthForecast, parseEvent, MESES, MES3, DIAS, DIA3, DAY, pad, cap };
 })(typeof window !== 'undefined' ? window : globalThis);

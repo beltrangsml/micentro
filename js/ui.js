@@ -57,6 +57,7 @@
     t.innerHTML = `<span style="color:${color}">${I(icon, 17, 2.2)}</span><span class="tx">${esc(msg)}</span>`;
     t.onclick = () => { t.classList.remove('on'); if (go) location.hash = go; };
     requestAnimationFrame(() => t.classList.add('on'));
+    if (/--red\)/.test(color) && G.Sound) G.Sound.play('no');
     clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), Math.min(7000, 2200 + msg.length * 45));
   }
 
@@ -88,6 +89,12 @@
       el.querySelector('[data-no]').onclick = () => { done = true; close(); res(false); };
     });
   }
+
+  /* WebKit no manda el toque a una fila si no sabe que se puede pulsar: se lo decimos a todas, también a las que lleguen luego */
+  const ROW = '[data-act]:not(button,a,form,input,select,textarea,label,[role]),[data-go]:not(button,a,[role])';
+  const noop = () => {}, tag = e => { e.setAttribute('role', 'button'); e.addEventListener('click', noop); };   // lo que cuenta para WebKit es que tenga un manejador propio
+  const mark = r => { if (r.nodeType !== 1) return; if (r.matches(ROW)) tag(r); r.querySelectorAll(ROW).forEach(tag); };
+  if (document.body) { mark(document.body); new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(mark))).observe(document.body, { childList: true, subtree: true }); }
 
   G.UI = { I, esc, soft, sheet, close, toast, runSteps, confirmSheet };
 })(window);

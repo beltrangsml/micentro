@@ -159,6 +159,7 @@
   };
   window.addEventListener('message', e => {
     const f = frame(); if (!f || e.source !== f.contentWindow || !e.data || typeof e.data !== 'object') return;
+    if (e.data.mc === 'tap') return void Sound.play(e.data.done ? 'done' : 'tap');
     const id = (/^#\/leer\/([\w-]+)/.exec(location.hash) || [])[1]; if (!id || !find(id)) return;
     if (e.data.mc === 'save' && e.data.data && typeof e.data.data === 'object') {
       const o = {}; for (const [k, v] of Object.entries(e.data.data)) if (typeof v === 'string') o[k] = v;
