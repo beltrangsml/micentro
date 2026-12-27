@@ -7,8 +7,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#133b99",
-  "theme_color": "#133b99",
+  "background_color": "#10295c",
+  "theme_color": "#10295c",
   "icons": [
     {
       "src": "icons/cinta-192.png",

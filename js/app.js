@@ -72,7 +72,7 @@
     document.body.classList.toggle('notab', !!hideTab);
     if (changed) { UI.close(); window.scrollTo(0, SECS.includes(path.slice(1)) ? scrolls[path] || 0 : 0); if (G.Voice) Voice.stop(); }
     lastPath = path;
-    document.body.dataset.sec = tab || 'ajustes'; document.documentElement.dataset.color = (c => Ops.COLORS && Ops.COLORS[c] ? c : 'blanco')(Store.s.ui && Store.s.ui.color); { const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--he').trim() || '#133b99'; }
+    document.body.dataset.sec = tab || 'ajustes'; document.documentElement.dataset.color = (c => Ops.COLORS && Ops.COLORS[c] ? c : 'blanco')(Store.s.ui && Store.s.ui.color); { const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--he').trim() || '#10295c'; }
     // cabecera compacta con el título grande
     let mini = document.querySelector('.mini'); const lt = app.querySelector('.lt');
     if (!mini) { mini = document.createElement('div'); mini.className = 'mini'; document.body.append(mini); }

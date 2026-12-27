@@ -90,8 +90,8 @@
     });
     addEventListener('message', e => { if (e.source !== parent || !e.data) return; if (e.data.mc === 'claro') { S.claro = !(S.claro == null ? claro : S.claro); save(); look(); } if (e.data.mc === 'z') { S.z = Math.min(1.3, Math.max(.9, Math.round(((S.z || 1) + e.data.d) * 100) / 100)); save(); look(); } });
   }
-  const CSS = `:root{--bg:#080d1a;--c:#111a30;--c2:#1b2847;--tx:#f6f7fa;--t2:#ccd1dc;--g:#929bad;--l:rgba(255,255,255,.1);--a:#9db8f0;--ok:#4fdca3;--no:#ff857c;--am:#f3c04d;--ro:#ff8a75;--z:1}
-html.claro{--bg:#eaf0fc;--c:#fff;--c2:#eaf0fd;--tx:#0c1b40;--t2:#33456f;--g:#5b6c93;--l:rgba(20,30,56,.1);--a:#1b4bcf;--ok:#1a7354;--no:#b8322a;--am:#8a5a00;--ro:#d8452e}
+  const CSS = `:root{--bg:#0a0f18;--c:#131b29;--c2:#1c273a;--tx:#f6f7fa;--t2:#ccd1dc;--g:#929bad;--l:rgba(255,255,255,.1);--a:#9db8f0;--ok:#4fdca3;--no:#ff857c;--am:#f3c04d;--ro:#ff8a75;--z:1}
+html.claro{--bg:#eff3f9;--c:#fff;--c2:#eef2f9;--tx:#101c36;--t2:#3a4863;--g:#5c6a85;--l:rgba(20,30,56,.1);--a:#1f4b9e;--ok:#1a7354;--no:#b8322a;--am:#8a5a00;--ro:#b8412d}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%;background:var(--bg)}
 body{margin:0;padding:6px 18px 120px;color:var(--tx);background:var(--bg);font:calc(17px*var(--z))/1.62 -apple-system,"Segoe UI",system-ui,sans-serif;overflow-wrap:break-word}
 article.tema>header{padding:18px 0 6px}article.tema>header h1{font-size:1.75em;line-height:1.15;letter-spacing:-.02em;margin:0 0 .35em}article.tema>header p{color:var(--t2);margin:0}
@@ -108,7 +108,7 @@ h1,h2{font-family:ui-serif,"New York","Iowan Old Style",Georgia,serif;font-weigh
 svg,img{max-width:100%;height:auto}figure{margin:16px 0}figcaption{font-size:.84em;color:var(--g);margin-top:6px}
 details{border-top:1px solid var(--l);padding:11px 0}summary{cursor:pointer;font-weight:600}details p{color:var(--t2)}
 .pie{display:flex;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--l)}.pie button{flex:1;min-height:44px;border:0;border-radius:12px;background:var(--c2);color:var(--t2);font:500 15px -apple-system,"Segoe UI",system-ui,sans-serif}.visto .se{color:var(--ok);animation:pop .4s cubic-bezier(.2,.8,.2,1)}.pie button:active{filter:brightness(1.25)}@keyframes pop{35%{transform:scale(.93)}70%{transform:scale(1.04)}}@media (prefers-reduced-motion:reduce){*{animation:none!important}}
-.leido{position:fixed;top:0;left:0;height:3px;width:0;background:#ea5a43}a{color:var(--a)}`;
+.leido{position:fixed;top:0;left:0;height:3px;width:0;background:#c94a35}a{color:var(--a)}`;
   function doc(n, html, data, start, claro) {
     const ids = subs(n).map(x => x.id), cfg = json({ data: data || {}, ids, start: start || '' }), nonce = 'n' + Math.random().toString(36).slice(2), kit = n.kind === 'kit';
     const csp = `default-src 'none'; img-src data: blob:; media-src data: blob:; font-src data:; style-src 'unsafe-inline'; script-src ${kit ? "'unsafe-inline'" : `'nonce-${nonce}'`}; form-action 'none'; base-uri 'none'`;
