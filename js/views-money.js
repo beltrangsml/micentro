@@ -43,11 +43,10 @@
     const budget = m.budgets.reduce((a, b) => a + b.limit, 0), spent = m.budgets.reduce((a, b) => a + b.spent, 0);
     const [e, c] = C.money(m.balance).split(',');
     return `<div class="view chatty">
-      ${V.head(m.updated ? `Saldo puesto ${C.relDay(m.updated).toLowerCase()} ${C.hhmm(m.updated)}` : 'Solo lo ves tú', 'Dinero', `<button class="circ pri" data-act="addMove" aria-label="Apuntar gasto o ingreso">${I('plus', 20)}</button>`)}
-      <button class="bal tap" data-act="editBalance"><span class="mu sm">${m.updated ? 'Disponible' : 'Toca para poner tu saldo'} ${I('edit', 13)}</span><span class="big xl" data-count="${m.balance}" data-fmt="big">${e}<small>,${c}</small></span>
-        ${m.history.length > 1 && m.balance !== m.history[0] ? `<span class="pill ${m.balance >= m.history[0] ? 'p-g' : 'p-r'}">${I(m.balance >= m.history[0] ? 'up' : 'down', 11)}${C.money(Math.abs(m.balance - m.history[0]))} en ${m.history.length} días</span>` : ''}</button>
-      ${m.history.length > 2 ? `<section class="cd gr">${V.moneyCard()}</section>` : `<div class="cd"><span class="mu sm">Llegas a fin de mes con</span><div class="big">${C.money(f.end)}</div></div>`}
-      ${f.subs + f.fut ? `<p class="note" style="text-align:left;margin:10px 4px 0">La previsión ya descuenta ${[f.subs && C.money(f.subs) + ' de suscripciones', f.fut && C.money(f.fut) + ' de gastos previstos'].filter(Boolean).join(' y ')}.</p>` : ''}
+      ${V.head(m.updated ? `Saldo puesto ${C.relDay(m.updated).toLowerCase()} ${C.hhmm(m.updated)}` : 'Solo lo ves tú', 'Dinero', `<button class="circ pri" data-act="addMove" aria-label="Apuntar gasto o ingreso">${I('plus', 20)}</button>`, `
+      <button class="bal" data-act="editBalance"><span class="big xl" data-count="${m.balance}" data-fmt="big">${e}<small>,${c}</small></span><span class="row wrap"><span>${m.updated ? 'Disponible' : 'Toca para poner tu saldo'} ${I('edit', 13)}</span>${m.history.length > 1 && m.balance !== m.history[0] ? `<span class="dlt">${I(m.balance >= m.history[0] ? 'up' : 'down', 12, 2.4)}${C.money(Math.abs(m.balance - m.history[0]))} en ${m.history.length} días</span>` : ''}</span></button>
+      ${m.history.length > 2 ? chart(m.history, C.forecastDays(m)) : ''}`, 'mon-h0')}
+      <div class="cd fin"><div class="row"><span class="orb"></span><div class="grow"><b>A fin de mes llegas con</b></div><b class="big">${C.money(f.end)}</b></div>${f.owed || f.subs + f.fut ? `<p>${[f.owed && `Si te pagan lo que te deben, ${C.money(f.withOwed)}.`, f.subs + f.fut && `Ya descuenta ${[f.subs && C.money(f.subs) + ' de suscripciones', f.fut && C.money(f.fut) + ' de gastos previstos'].filter(Boolean).join(' y ')}.`].filter(Boolean).join(' ')}</p>` : ''}</div>
 
       <div class="grid2">
         <a class="cd tap tile" href="#/deben"><span class="row"><span class="bdg">${I('user', 16)}</span><span class="lb">Me deben</span></span><b class="big">${C.money(owed)}</b><div class="mu xs">${M().owed.length} alumno${M().owed.length === 1 ? '' : 's'}</div></a>
@@ -56,7 +55,7 @@
 
       <a class="cd tap" href="#/limites">
         <div class="row sm" style="justify-content:space-between"><b style="font:600 17px var(--fd)">Límites de ${C.MESES[new Date().getMonth()]}</b><span class="mu">${C.money(spent, { cents: false })} / ${C.money(budget, { cents: false })}</span></div>
-        <div class="row" style="gap:3px;height:4px;margin:16px 0 12px">${m.budgets.filter(b => b.spent > 0).map(b => `<i style="width:${b.spent / Math.max(budget, spent) * 100}%;background:${UI.soft(b.color)};border-radius:2px;height:4px"></i>`).join('')}<i style="flex:1;background:var(--s3);border-radius:2px;height:4px"></i></div>
+<div class="split">${m.budgets.filter(b => b.spent > 0).map(b => `<i style="flex:${(b.spent / Math.max(budget, spent) * 100).toFixed(1)};background:${UI.soft(b.color)}"></i>`).join('')}<i style="flex:${Math.max(0, 100 - spent / Math.max(budget, spent, 1) * 100).toFixed(1)}"></i></div>
         <div class="row xs" style="gap:12px;color:var(--tx2);flex-wrap:wrap">${m.budgets.map(b => `<span><b style="color:${UI.soft(b.color)}">●</b> ${esc(b.name)}</span>`).join('')}</div></a>
 
       <a class="cd tap row one" href="#/limites"><span class="ico">${I('repeat', 18)}</span><div class="grow"><b>${m.subs.length} suscripciones · ${C.money(subsTotal)}/mes</b><span>${nextSub ? `${esc(nextSub.name)} se cobra ${C.relDay(C.nextCharge(nextSub.day)).toLowerCase()} · ${C.money(nextSub.amount)}` : 'Añade las tuyas'}</span></div><span class="ch">${I('chev', 15)}</span></a>

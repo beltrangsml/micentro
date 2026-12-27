@@ -9,7 +9,9 @@
     `<div class="nav" style="--c:${color}"><a class="bk" href="${href}">${back !== null ? I('back', 22) + esc(back) : ''}</a><span class="ttl">${esc(title)}</span><span class="r">${right}</span></div>`;
   V.nav = nav; V.subj = subj;
   /* cabecera de cada sección */
-  V.head = (kick, title, right = '') => `<div class="top"><div class="grow"><div class="kick">${esc(kick)}</div><h1 class="lt">${esc(title)}</h1></div><div class="row acr">${right}</div></div>`;
+  V.head = (kick, title, right = '', body = '', cls = '') => `<header class="top ${cls}"><div class="top-r"><div class="grow"><h1 class="lt">${esc(title)}</h1><div class="kick">${esc(kick)}</div></div><div class="row acr">${right}</div></div>${body}</header>`;
+  /* lo más importante de la sección, en grande y dentro de la cabecera */
+  V.stat = (num, label, sub = '', side = '') => `<div class="stat"><b>${num}</b><div class="grow"><span>${esc(label)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</div>${side}</div>`;
   const CLOUD = { mail: 'correo', uni: 'uni', cal: 'agenda' };
   const busy = k => (S().pending || []).some(p => p.agent === CLOUD[k] && !p.chat);
   V.refresh = k => busy(k) ? `<span class="circ" role="status" aria-label="Actualizando"><span class="spin"></span></span>` : `<button class="circ" data-act="refresh" data-k="${k}" aria-label="Actualizar">${I('refresh', 18)}</button>`;
@@ -133,12 +135,11 @@
     const learned = Learn.rules(s).filter(x => x.agent === 'mail');
     const tips = [m.urgent[0] && `¿Qué le contesto a ${m.urgent[0].from.split(' ')[0]}?`, 'Borra la publicidad', 'Escribe un correo a un profesor', 'Resume lo importante de esta semana', 'Busca un correo'].filter(Boolean);
     return `<div class="view chatty">
-      ${V.head(V.fresh('mail'), 'Correo', `<button class="circ" data-act="compose" aria-label="Escribir un correo">${I('edit', 18)}</button>${V.refresh('mail')}`)}
-      ${m.urgent.length ? `<div class="sec">Te esperan<span>${m.urgent.length}</span></div><div class="cd list">${m.urgent.map(x => `<div class="li tap top-a" data-act="openDraft" data-id="${esc(x.id)}" data-key="${esc(x.id)}">
+      ${V.head(V.fresh('mail'), 'Correo', `<button class="circ" data-act="compose" aria-label="Escribir un correo">${I('edit', 18)}</button>${V.refresh('mail')}`, m.urgent.length ? V.stat(m.urgent.length, m.urgent.length === 1 ? 'espera tu respuesta' : 'esperan tu respuesta', 'Con borrador listo para revisar', `<span class="avs">${m.urgent.slice(0, 3).map(x => `<i>${esc(x.ini || x.from.slice(0, 1))}</i>`).join('')}</span>`) : V.stat(I('check', 30, 2.4), 'Nadie espera respuesta', m.unread ? `${m.unread} sin leer, ninguno urgente` : 'Bandeja al día'))}
+      ${m.urgent.length ? `<div class="sec">Te esperan</div><div class="cd list">${m.urgent.map(x => `<div class="li tap top-a" data-act="openDraft" data-id="${esc(x.id)}" data-key="${esc(x.id)}">
         <span class="av" style="--c:${x.hue ? x.hue[0] : 'var(--red2)'}">${esc(x.ini || x.from.slice(0, 1))}</span>
         <div class="t"><div class="row"><b class="grow">${esc(x.from)}</b><span class="mu xs">${esc(V.when(x.time))}</span></div><span class="l1">${esc(x.subject)}</span><span class="l2">${esc(x.preview)}</span>
-        <div class="row wrap"><span class="pill p-g">${I('check', 13)}Respuesta lista</span>${V.orig('mail', x)}</div></div></div>`).join('')}</div>`
-        : `<div class="cd ok">${I('check', 20)}<div><b>Nadie espera respuesta</b><span>${m.unread ? `Tienes ${m.unread} sin leer, ninguno urgente` : 'Bandeja al día'}</span></div></div>`}
+        <div class="row wrap"><span class="pill p-g">${I('check', 13)}Respuesta lista</span>${V.orig('mail', x)}</div></div></div>`).join('')}</div>` : ''}
       ${V.cleanCard()}
       ${m.fyi.length ? `<div class="sec">Para que lo sepas</div><div class="cd list">${m.fyi.map(f => `<div class="li top-a" data-key="${esc(f.id || f.title)}"><span class="ico s" style="--c:${f.color}">${I(f.icon, 17)}</span><div class="t"><b class="w2">${esc(f.title)}</b><span class="l2">${esc(f.sub)}</span>${V.orig('mail', Object.assign({}, f, { id: f.id || f.title }))}</div><button class="tb" data-act="mailTrash" data-id="${esc(f.id || f.title)}" aria-label="Borrar">${I('trash', 17)}</button></div>`).join('')}</div>` : ''}
       ${learned.length ? `<a class="cd tap row one" href="#/memoria"><span class="ico s" style="--c:var(--uni)">${I('spark', 17)}</span><div class="grow"><b>He aprendido ${learned.length} cosa${learned.length > 1 ? 's' : ''} de ti</b><span>${esc(learned[0].text)}</span></div><span class="ch">${I('chev', 15)}</span></a>` : ''}
@@ -174,9 +175,9 @@
   V.showGrades = () => { uniTab = 'notas'; };
   V.showNotes = sub => { uniTab = 'apuntes'; uniSubj = sub || 'all'; };
   A.uniFiles = () => { uniTab = 'material'; uniSubj = 'all'; if (location.hash === '#/uni') App.render(); else location.hash = '#/uni'; };
-  const due = t => { const u = C.urgency(t.due); return `<span class="pill ${u === 'late' || u === 'r' ? 'p-r' : u === 'a' ? 'p-a' : ''}">${u === 'late' ? 'Vencida' : esc(C.dueLabel(t.due))}</span>`; };
+  const due = t => { const u = C.urgency(t.due); return `<span class="tag ${u === 'late' || u === 'r' ? 'r' : u === 'a' ? 'a' : ''}">${u === 'late' ? 'Vencida' : esc(C.dueLabel(t.due))}</span>`; };
   const taskCard = t => `<div class="cd tk" data-key="${esc(t.id)}" style="--c:${subj(t.subject).color}">
-      <div class="row"><span class="sj grow">${esc(subj(t.subject).name)}</span>${due(t)}</div><b class="tt">${esc(t.title)}</b>
+      <div class="row"><i class="dot" style="background:var(--c)"></i><span class="sj grow">${esc(subj(t.subject).name)}</span>${due(t)}</div><b class="tt">${esc(t.title)}</b>
       ${t.format ? `<div class="mu sm">${esc(t.format)}</div>` : ''}${t.mine ? '' : V.orig('task', t)}
       ${t.status === 'working' ? `<div class="btn full work"><span class="spin"></span>La IA está con ella. Te aviso</div>` : t.status === 'review' ? `<a class="btn full pri" href="#/tarea/${esc(t.id)}">${I('check', 18)}Lista. Revisar y entregar</a>`
         : t.mine ? `<div class="row two-b"><button class="btn" data-act="mineDone" data-id="${esc(t.id)}">${I('check', 17)}Hecha</button><button class="btn" data-act="tutorTask" data-id="${esc(t.id)}">Ayúdame</button></div>` : `<div class="row two-b"><button class="btn pri" data-act="doTask" data-id="${esc(t.id)}">Hacerla con IA</button><button class="btn" data-act="tutorTask" data-id="${esc(t.id)}">Ayúdame yo</button></div>`}</div>`;
@@ -192,7 +193,7 @@
     const unread = s.messages.filter(m => m.unread).length, nTask = s.tasks.filter(t => t.status !== 'sent').length;
     let body = '';
     if (uniTab === 'tareas') {
-      body = tasks.length ? tasks.map(taskCard).join('') : `<div class="cd ok">${I('check', 20)}<div><b>${name ? 'Nada pendiente aquí' : 'Todo entregado'}</b><span>Cuando un profesor ponga una tarea, saldrá aquí</span></div></div>`;
+      body = tasks.map(taskCard).join('');
       const exam = V.upcoming().find(e => e.type === 'exam');
       if (exam) body += `<a class="cd tap row one" href="#/estudio"><span class="ico s" style="--c:var(--cal)">${I('cards', 17)}</span><div class="grow"><b>${esc(exam.title)}</b><span>${esc(C.daysBetween(new Date(), exam.start) === 0 ? 'Es hoy' : 'Quedan ' + C.daysBetween(new Date(), exam.start) + ' días')}</span></div><span class="ch">${I('chev', 15)}</span></a>`;
       const sent = s.tasks.filter(t => t.status === 'sent' && f(t) && (t.result || t.mine));
@@ -207,9 +208,14 @@
     }
     const rec = s.materials.find(m => m.isNew && f(m)) || s.materials.find(f);
     const tips = uniTab === 'apuntes' ? ['Hazme apuntes del tema 3 con ejemplos', (s.notes || [])[0] && 'Explícame mejor un apartado de mis apuntes', 'Hazme 5 preguntas de examen'].filter(Boolean) : [tasks[0] ? `¿Qué me piden en «${tasks[0].title}»?` : '¿Qué tengo que entregar?', rec && `Resúmeme «${rec.title.replace(/\.\w+$/, '')}»`, `Hazme 5 preguntas de examen${name ? ' de ' + name : ''}`].filter(Boolean);
+    const cards = G.Notes.due(s.cards, s.cardState).length, pl = (n, a, b) => n === 1 ? a : b, nn = (s.notes || []).length;
+    const stat = uniTab === 'tareas' ? (tasks.length ? V.stat(tasks.length, `por entregar${name ? ' en ' + name : ''}`, `${pl(tasks.length, 'Vence', 'La primera,')} ${C.dueLabel(tasks[0].due).toLowerCase()}`) : V.stat(I('check', 30, 2.4), name ? 'Nada pendiente en ' + name : 'Todo entregado', 'Si sale algo nuevo, lo verás aquí'))
+      : uniTab === 'apuntes' ? V.stat(cards, `${pl(cards, 'tarjeta', 'tarjetas')} para repasar`, nn ? `${nn} ${pl(nn, 'cuaderno', 'cuadernos')} de apuntes` : 'Aún no tienes apuntes')
+      : uniTab === 'material' ? V.stat(s.materials.length, 'archivos de clase', `${s.materials.filter(x => x.isNew).length} sin abrir`)
+      : uniTab === 'notas' ? V.gradeStat() : V.stat(unread, `${pl(unread, 'aviso', 'avisos')} sin leer`, 'De tus profesores');
     return `<div class="view chatty">
-      ${V.head(V.fresh('uni'), 'Universidad', V.refresh('uni'))}
-      <div class="seg">${[['tareas', 'Tareas', nTask], ['apuntes', 'Apuntes', 0], ['material', 'Archivos', 0], ['notas', 'Notas', (s.gradeNews || []).length], ['mensajes', 'Avisos', unread]].map(([v, t, n]) => `<button class="${uniTab === v ? 'on' : ''}" data-act="uniTab" data-v="${v}" aria-pressed="${uniTab === v}">${t}${n ? `<i>${n}</i>` : ''}</button>`).join('')}</div>
+      ${V.head(V.fresh('uni'), 'Universidad', V.refresh('uni'), `${stat}
+      <div class="seg">${[['tareas', 'Tareas', nTask], ['apuntes', 'Apuntes', 0], ['material', 'Archivos', 0], ['notas', 'Notas', (s.gradeNews || []).length], ['mensajes', 'Avisos', unread]].map(([v, t, n]) => `<button class="${uniTab === v ? 'on' : ''}" data-act="uniTab" data-v="${v}" aria-pressed="${uniTab === v}">${t}${n ? `<i>${n}</i>` : ''}</button>`).join('')}</div>`)}
       ${s.subjects.length && uniTab !== 'notas' ? `<div class="chips"><button class="chip ${uniSubj === 'all' ? 'on' : ''}" data-act="uniSubj" data-v="all">Todas</button>${s.subjects.map(x => { const j = subj(x.id); return `<button class="chip ${uniSubj === x.id ? 'on' : ''}" data-act="uniSubj" data-v="${esc(x.id)}"><span class="dot" style="background:${j.color}"></span><span class="nm">${esc(j.name)}</span></button>`; }).join('')}</div>` : ''}
       <div class="stack">${body}</div>
       ${V.chatThread('uni')}

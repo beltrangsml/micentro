@@ -26,13 +26,18 @@
   }
 
   /* ---------- lista de asignaturas (pestaña Notas de la Uni) ---------- */
+  /* la media, para la cabecera de Uni */
+  V.gradeStat = () => {
+    const s = S(), list = s.subjects.map(x => ({ x, b: model(x.id), ects: grade(x.id).ects })), real = N.overall(list, 'real'), sim = list.some(l => l.b.simmed), o = sim ? N.overall(list) : real;
+    return o && s.grades && s.grades.length ? V.stat(sh1(o.avg, 2), sim ? 'tu media si sacas eso' : 'tu media ahora', sim ? (real ? `Sin simular, ${sh1(real.avg, 2)}` : 'Aún sin notas reales') : `Con ${o.n} de ${list.length} asignaturas evaluadas`) : V.stat('–', 'Aún sin media', 'Falta leer tus notas');
+  };
   V.grades = () => {
     const s = S(), list = s.subjects.map(x => { const g = grade(x.id); return { x, g, b: model(x.id), ects: g.ects }; });
     const running = (s.pending || []).some(p => p.agent === 'notas');
     if (!s.grades || !s.grades.length) return `<div class="cd empty">${I('chart', 28)}<b>Aún no he leído tus notas</b>Miro tus calificaciones en Canvas y saco los porcentajes de las guías docentes.<div><button class="btn w" data-act="readGrades"${running ? ' disabled' : ''}>${running ? 'Leyendo… tarda unos minutos' : 'Leer mis notas'}</button></div></div>`;
     const real = N.overall(list, 'real'), val = N.overall(list), sim = list.some(l => l.b.simmed);
     const shown = sim ? val : real;
-    return `${shown ? `<div class="cd g-all"><div class="grow"><span class="mu sm">${sim ? 'Tu media si sacas eso' : 'Tu media ahora'}</span><div class="big xl">${sh1(shown.avg, 2)}</div><span class="mu sm">${sim ? (real ? `Sin simular: ${sh1(real.avg, 2)}` : 'Aún sin notas reales') : `Con lo evaluado en ${shown.n} de ${list.length} asignaturas`}</span></div>${sim ? `<button class="btn sm" data-act="simOffAll">Quitar simulación</button>` : ''}</div>` : `<div class="cd ok">${I('clock', 20)}<div><b>Todavía no hay notas puestas</b><span>Entra en una asignatura para ver los porcentajes y probar notas</span></div></div>`}
+    return `${shown && !sim ? '' : shown ? `<div class="cd g-all"><div class="grow"><span class="mu sm">${sim ? 'Tu media si sacas eso' : 'Tu media ahora'}</span><div class="big xl">${sh1(shown.avg, 2)}</div><span class="mu sm">${sim ? (real ? `Sin simular: ${sh1(real.avg, 2)}` : 'Aún sin notas reales') : `Con lo evaluado en ${shown.n} de ${list.length} asignaturas`}</span></div>${sim ? `<button class="btn sm" data-act="simOffAll">Quitar simulación</button>` : ''}</div>` : `<div class="cd ok">${I('clock', 20)}<div><b>Todavía no hay notas puestas</b><span>Entra en una asignatura para ver los porcentajes y probar notas</span></div></div>`}
       <div class="cd list">${list.map(({ x, b }) => { const j = V.subj(x.id), st = N.stats(b), has = b.parts.length; return `<a class="li tap" href="#/notas/${esc(x.id)}" data-key="g${esc(x.id)}"><i class="vbar" style="background:${j.color}"></i><div class="t"><b class="w2">${esc(j.name)}</b><span class="l2">${has ? `${b.simmed ? 'Simulado · ' : ''}${esc(phrase(b, target(x.id), true))}` : 'Faltan los porcentajes'}</span></div><span class="g-n" style="color:${tone(st.avg)}">${sh1(st.avg)}</span><span class="ch">${I('chev', 15)}</span></a>`; }).join('')}</div>
       <button class="btn full" data-act="readGrades"${running ? ' disabled' : ''}>${running ? '<span class="spin"></span>Leyendo tus notas…' : I('refresh', 17) + 'Buscar notas nuevas'}</button>
       <p class="note">${shown && shown.byEcts ? 'La media total tiene en cuenta los créditos. ' : ''}${s.gradesAt ? `Notas leídas ${C.relDay(s.gradesAt).toLowerCase()} a las ${C.hhmm(s.gradesAt)}.` : ''}</p>`;

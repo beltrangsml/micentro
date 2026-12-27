@@ -75,11 +75,12 @@
     // cabecera compacta con el título grande
     let mini = document.querySelector('.mini'); const lt = app.querySelector('.lt');
     if (!mini) { mini = document.createElement('div'); mini.className = 'mini'; document.body.append(mini); }
-    mini.textContent = lt ? lt.textContent : ''; mini.dataset.has = lt ? '1' : ''; onScroll();
+    mini.textContent = lt ? lt.textContent : ''; mini.dataset.has = lt ? '1' : ''; { const tp = app.querySelector('.top'); hh = tp ? Math.max(64, tp.offsetHeight - mini.offsetHeight - 26) : 64; } document.body.classList.toggle('dockd', !hideTab && !!app.querySelector('.chatbar')); onScroll();
     if (V.initScrub) V.initScrub();
     if (changed) countUp(app);
   }
-  function onScroll() { const m = document.querySelector('.mini'); if (m) m.classList.toggle('on', !!m.dataset.has && window.scrollY > 64); if (lastPath && lastPath === (location.hash || '#/panel').slice(1)) scrolls[lastPath] = window.scrollY; }
+  let hh = 64;   // a partir de aquí la cabecera grande ya no se ve
+  function onScroll() { const m = document.querySelector('.mini'); if (m) m.classList.toggle('on', !!m.dataset.has && window.scrollY > hh); if (lastPath && lastPath === (location.hash || '#/panel').slice(1)) scrolls[lastPath] = window.scrollY; }
   window.addEventListener('scroll', onScroll, { passive: true });
   function countUp(root) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
