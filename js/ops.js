@@ -45,7 +45,7 @@
   const student = (s, n) => { const w = flat(n), l = s.money.owed; return l.find(x => x.id === n) || l.find(x => flat(x.student) === w) || l.find(x => w && flat(x.student).startsWith(w)) || bad(`No tengo a «${n}» entre tus alumnos`); };
   const TABS = { panel: 'Inicio', correo: 'Correo', uni: 'Uni', dinero: 'Dinero', agenda: 'Agenda' };
   const HOME = { resumen: 'Resumen', cifras: 'Cifras', hoy: 'Para hoy', proximo: 'Lo próximo', apuntes: 'Seguir estudiando', dinero: 'Dinero', archivos: 'Nuevo en Canvas' };
-  const COLORS = { blanco: 'blanco', noche: 'noche', esmeralda: 'esmeralda' };
+  const COLORS = { blanco: 'blanco', noche: 'noche', azul: 'azul' };
   const order = (v, all) => { const k = Object.keys(all), l = (Array.isArray(v) ? v : [v]).map(flat).filter((x, i, a) => k.includes(x) && a.indexOf(x) === i); return l.length ? l.concat(k.filter(x => !l.includes(x))) : bad('No reconozco esas secciones'); };
 
   /* cada una devuelve { text, undo: [...] } */
@@ -81,7 +81,7 @@
     'app.pestanas': (s, o) => { const l = order(o.orden, TABS); return { text: `Pestañas: ${l.map(x => TABS[x]).join(', ')}`, undo: [put(s, 'ui.tabs', l)] }; },
     'app.inicio': (s, o) => { const u = [], out = []; if (o.orden) { const l = order(o.orden, HOME); u.push(put(s, 'ui.home', l)); out.push(`primero ${HOME[l[0]]}`); } if (o.ocultar) { const h = [].concat(o.ocultar).map(flat).filter(x => HOME[x]); u.push(put(s, 'ui.hide', h)); out.push(h.length ? 'sin ' + h.map(x => HOME[x]).join(', ') : 'con todo a la vista'); } if (!u.length) bad('No me has dicho qué cambiar'); return { text: `Inicio: ${out.join(' y ')}`, undo: u }; },
     'app.arranque': (s, o) => { const k = flat(o.pestana); if (!TABS[k]) bad('No reconozco esa pestaña'); return { text: `La app se abrirá en ${TABS[k]}`, undo: [put(s, 'ui.start', k)] }; },
-    'app.color': (s, o) => { const c0 = flat(o.color), k = { claro: 'blanco', blanca: 'blanco', oscuro: 'noche', negro: 'noche', negra: 'noche', verde: 'esmeralda' }[c0] || c0; if (!COLORS[k]) bad(`Colores posibles: ${Object.keys(COLORS).join(', ')}`); return { text: `Color de la app: ${k}`, undo: [put(s, 'ui.color', k)] }; },
+    'app.color': (s, o) => { const c0 = flat(o.color), k = { claro: 'blanco', blanca: 'blanco', oscuro: 'noche', negro: 'noche', negra: 'noche', marino: 'azul', 'azul marino': 'azul', esmeralda: 'azul' }[c0] || c0; if (!COLORS[k]) bad(`Colores posibles: ${Object.keys(COLORS).join(', ')}`); return { text: `Color de la app: ${k}`, undo: [put(s, 'ui.color', k)] }; },
   };
   const ASK = { 'evento.borrar': ['events', 'title'], 'tarea.borrar': ['tasks', 'title'], 'movimiento.borrar': ['money.movements', 'name'], 'suscripcion.borrar': ['money.subs', 'name'], 'futuro.borrar': ['money.future', 'name'], 'alumno.borrar': ['money.owed', 'student'] };
   const RUN = {

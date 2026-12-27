@@ -7,29 +7,29 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#04543a",
-  "theme_color": "#04543a",
+  "background_color": "#14233f",
+  "theme_color": "#14233f",
   "icons": [
     {
-      "src": "icons/esmeralda-192.png",
+      "src": "icons/orbita-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/esmeralda-512.png",
+      "src": "icons/orbita-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/esmeralda-1024.png",
+      "src": "icons/orbita-1024.png",
       "sizes": "1024x1024",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/esmeralda-512.png",
+      "src": "icons/orbita-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

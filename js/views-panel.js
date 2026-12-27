@@ -7,7 +7,7 @@
   let more = false;
   A.briefMore = () => { more = !more; App.render(); };
   /* Tu día en órbita: 24 horas en un anillo, con el mediodía arriba. Los arcos son lo que tienes hoy y la esfera, la hora que es. */
-  const RR = 132, at = (h, r = RR) => { const a = (h / 24 * 360 + 180) * Math.PI / 180; return [150 + r * Math.sin(a), 150 - r * Math.cos(a)]; };
+  const RR = 134, at = (h, r = RR) => { const a = (h / 24 * 360 + 180) * Math.PI / 180; return [150 + r * Math.sin(a), 150 - r * Math.cos(a)]; };
   const arc = (h1, h2) => { const [x1, y1] = at(h1), [x2, y2] = at(h2); return `M${x1.toFixed(1)} ${y1.toFixed(1)}A${RR} ${RR} 0 ${h2 - h1 > 12 ? 1 : 0} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`; };
   const hr = d => { d = new Date(d); return d.getHours() + d.getMinutes() / 60; };
   const inH = ms => { const m = Math.max(1, Math.round(ms / 6e4)), h = Math.floor(m / 60); return m < 60 ? `En ${m} min` : `En ${h} h${m % 60 && h < 6 ? ' ' + m % 60 + ' min' : ''}`; };
@@ -18,9 +18,9 @@
     const sub = !e ? '' : live ? (e.end ? 'hasta las ' + C.hhmm(e.end) : '') : [C.hhmm(st) === '00:00' ? '' : C.hhmm(st), e.place].filter(Boolean).join(', ');
     const ticks = Array.from({ length: 48 }, (_, i) => { const H = i / 2, near = Math.min(H % 6, 6 - H % 6) <= .5; if (near) return ''; const [x1, y1] = at(H, RR - 15), [x2, y2] = at(H, RR - (H % 1 ? 18 : 21)); return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke-opacity="${H <= h ? .5 : .22}"/>`; }).join('');
     const arcs = today.map(x => { const a = hr(x.start), b = Math.min(23.95, Math.max(a + .5, x.end && C.daysBetween(x.start, x.end) === 0 ? hr(x.end) : a + 1)); return `<path d="${arc(a, b)}" stroke-opacity="${b < h ? .38 : 1}"/>`; }).join('');
-    return `<div class="orbit"><a href="#/agenda" aria-label="Tu día: ${today.length} evento${today.length === 1 ? '' : 's'}"><svg viewBox="0 0 300 300" aria-hidden="true"><defs><radialGradient id="sph" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#ffd2a3"/><stop offset=".3" stop-color="#ff9c43"/><stop offset=".75" stop-color="#f26c0c"/><stop offset="1" stop-color="#b64700"/></radialGradient></defs>
+    return `<div class="orbit"><a href="#/agenda" aria-label="Tu día: ${today.length} evento${today.length === 1 ? '' : 's'}"><svg viewBox="0 0 300 300" aria-hidden="true">
       <circle cx="150" cy="150" r="${RR}" class="o-t"/><path d="${arc(0, Math.max(.05, h))}" class="o-p"/><g class="o-k">${ticks}</g><g class="o-e">${arcs}</g>
-      <g class="o-s" style="--a:${(h / 24 * 360).toFixed(1)}deg"><circle cx="150" cy="${150 + RR}" r="21" class="o-g"/><circle cx="150" cy="${150 + RR}" r="12.5" fill="url(#sph)"/></g></svg>${[[0, '0'], [6, '6'], [12, '12'], [18, '18']].map(([H, t]) => `<i class="h${H}">${t}</i>`).join('')}</a>
+      <g class="o-s" style="--a:${(h / 24 * 360).toFixed(1)}deg"><circle cx="150" cy="${150 + RR}" r="17" class="o-g"/><circle cx="150" cy="${150 + RR}" r="9.5" fill="#ff6f57"/></g></svg>${[[0, '0'], [6, '6'], [12, '12'], [18, '18']].map(([H, t]) => `<i class="h${H}">${t}</i>`).join('')}</a>
       ${e ? `<button class="o-c" data-act="evDetail" data-id="${esc(e.id)}"><small>${esc(when)}</small><b>${esc(e.title.replace(' · ', ', '))}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</button>` : `<button class="o-c" data-act="newEvent"><small>Sin planes</small><b>Día libre</b><span>Añadir algo</span></button>`}</div>`;
   };
   /* línea pequeña del saldo */

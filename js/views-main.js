@@ -194,6 +194,7 @@
     let body = '';
     if (uniTab === 'tareas') {
       body = tasks.map(taskCard).join('');
+      if (!tasks.length) { const l = V.usable().filter(f).slice(0, 4); if (l.length) body += `<div class="sec">Lo último de clase<button data-act="uniFiles">Archivos</button></div><div class="cd list">${l.map(x => V.fileRow(x, subj(x.subject).name)).join('')}</div>`; }
       const exam = V.upcoming().find(e => e.type === 'exam');
       if (exam) body += `<a class="cd tap row one" href="#/estudio"><span class="ico s" style="--c:var(--cal)">${I('cards', 17)}</span><div class="grow"><b>${esc(exam.title)}</b><span>${esc(C.daysBetween(new Date(), exam.start) === 0 ? 'Es hoy' : 'Quedan ' + C.daysBetween(new Date(), exam.start) + ' días')}</span></div><span class="ch">${I('chev', 15)}</span></a>`;
       const sent = s.tasks.filter(t => t.status === 'sent' && f(t) && (t.result || t.mine));
@@ -342,7 +343,7 @@
     }
     if (!exam) return `<div class="view sub">${nav('Uni', '#/uni', 'Estudio')}<div class="cd empty">${I('cal', 28)}<b>Sin exámenes a la vista</b>Añade uno en la agenda y te preparo el plan.</div></div>`;
     const ok = st.topics.filter(t => t === 'ok').length, pct = st.topics.length ? Math.round((ok + st.topics.filter(t => t === 'weak').length * .4) / st.topics.length * 100) : 0;
-    const col = { ok: 'var(--fin)', weak: 'var(--cal)', new: 'var(--s3)' };
+    const col = { ok: 'var(--fin)', weak: 'var(--am)', new: 'var(--s3)' };
     const mins = st.today.reduce((a, x) => a + (+(x.sub.match(/(\d+) min/) || [0, 0])[1]), 0);
     return `<div class="view sub">${nav('Uni', '#/uni', 'Plan de estudio')}
       <div class="cd" style="margin-top:8px;padding:18px;">

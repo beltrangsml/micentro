@@ -152,7 +152,7 @@
       let h = null; try { h = await html(n); } catch (e) {}
       if (!f.isConnected) return; const w = document.getElementById('nota-w');
       if (!h) { if (w) w.innerHTML = `${I('cloud', 28)}<b>No he podido abrirlos</b><span class="mu">La primera vez hace falta conexión. Después los tienes también sin internet.</span>`; return; }
-      f.onload = () => { f.classList.add('on'); if (w) w.remove(); }; f.srcdoc = N.doc(n, h, data(id), sub, !['noche', 'esmeralda'].includes((S().ui || {}).color));
+      f.onload = () => { f.classList.add('on'); if (w) w.remove(); }; f.srcdoc = N.doc(n, h, data(id), sub, !['noche', 'azul'].includes((S().ui || {}).color));
     }, 0);
     return `<div class="view sub rd">${V.nav('', '#/cuaderno/' + esc(id), n.title, `<button data-act="noteIndex" data-id="${esc(id)}" aria-label="Índice">${I('list', 21)}</button><button data-act="noteHere" data-id="${esc(id)}" aria-label="Cambiar esta parte">${I('edit', 19)}</button>`)}
       <div class="rd-b" data-key="${esc(n.path + (n.at || ''))}"><div class="vw-w" id="nota-w"><span class="spin l"></span></div><iframe id="nota" title="${esc(n.title)}" sandbox="allow-scripts allow-modals"></iframe></div></div>`;
