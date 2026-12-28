@@ -27,3 +27,12 @@ test('convierte importes, horas y símbolos en texto hablado', () => {
 test('parte el texto en frases para hacer pausas', () => {
   assert.deepStrictEqual(V.sentences('Hola. Tienes 2 correos: Laura y Secretaría. ¡Ánimo!'), ['Hola.', 'Tienes 2 correos:', 'Laura y Secretaría.', '¡Ánimo!']);
 });
+
+test('un punto dentro de un número no corta la frase', () => {
+  assert.deepStrictEqual(V.sentences('Clase en el aula 2.14 y luego nada. Fin.'), ['Clase en el aula 2.14 y luego nada.', 'Fin.']);
+  assert.deepStrictEqual(V.sentences('¿Vienes? ¡Sí! Mira...'), ['¿Vienes?', '¡Sí!', 'Mira...']);
+});
+test('la primera frase larga se parte por la coma para empezar antes', () => {
+  const c = V.chunks('Hoy tienes clase a las 9 y media, y mañana entregas el trabajo de Marketing con tu grupo.');
+  assert.deepStrictEqual(c, ['Hoy tienes clase a las 9 y media,', 'y mañana entregas el trabajo de Marketing con tu grupo.']);
+});

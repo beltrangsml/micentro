@@ -40,6 +40,7 @@
     const t = document.createElement('template'); t.innerHTML = html;
     t.content.querySelectorAll('.sec').forEach(h => { const n = h.nextElementSibling; if (!n || !n.matches('.cd.list') || n.matches('.grp')) return; const c = document.createElement('section'); c.className = 'cd bx'; if (h.id) { c.id = h.id; h.removeAttribute('id'); } h.before(c); c.append(h, n); });
     t.content.querySelectorAll('.seg').forEach(s => { const b = [...s.children]; s.style.setProperty('--n', b.length); s.style.setProperty('--i', Math.max(0, b.findIndex(x => x.classList.contains('on')))); });
+    if (G.Gestos) Gestos.dress(t.content);
     return t.content;
   }
   const depth = p => (/^\/(leer|tarjetas\/.+)/.test(p) ? 3 : /^\/(cuaderno|tarea|notas|nube|memoria|avisos|cambios|deben|futuros|limites|estudio|tarjetas|apuntes|limpiar)/.test(p) ? 2 : /^\/ajustes/.test(p) ? 1 : 0);
@@ -56,7 +57,7 @@
     if (changed) {
       app.replaceChildren(dress(html));
       const v = app.firstElementChild, T = tabs(), a = depth(lastPath), b = depth(path), ia = T.indexOf(document.body.dataset.sec), ib = T.indexOf(tab);
-      if (v) v.classList.add('enter', !lastPath ? 'in' : b > a ? 'fwd' : b < a ? 'bck' : ib > ia ? 'rgt' : 'lft');
+      if (v && !(b < a && G.Gestos && Gestos.edge())) v.classList.add('enter', !lastPath ? 'in' : b > a ? 'fwd' : b < a ? 'bck' : ib > ia ? 'rgt' : 'lft');
     } else {
       const next = dress(html).firstElementChild, cur = app.firstElementChild;
       if (cur && next) { ['enter', 'in', 'fwd', 'bck', 'rgt', 'lft'].forEach(k => cur.classList.contains(k) && next.classList.add(k)); morph(cur, next); } else app.replaceChildren(dress(html));
@@ -97,7 +98,8 @@
     const act = el.dataset.act;
     if (act && A[act]) {
       if (el.tagName === 'FORM') return;
-      e.preventDefault(); e.stopPropagation();
+      if (!e.target.matches('.sw input')) e.preventDefault();
+      e.stopPropagation();
       const done = DONE.includes(act) && !el.closest('.on,.done');
       Promise.resolve().then(() => A[act](el)).then(() => { hit(el); if (done) { FX.burst(); Sound.play('done'); } }, err => { hit(el); throw err; }).catch(err => { console.error(err); if (!err || !err.status) UI.toast('Algo ha fallado. Prueba otra vez', 'x', 'var(--red)'); });
       return;
@@ -116,6 +118,7 @@
   const GO = { correo: '#/correo', uni: '#/uni', agenda: '#/agenda', tarea: '#/uni', apuntes: '#/uni', notas: '#/uni', limpiar: '#/limpiar', manana: '#/panel', app: '#/cambios' };
   Cloud.on((p, res) => {
     const ok = res && res.ok !== false, n = /^mail\.(un)?trash$/.test(p.label) ? 'Correo' : NAMES[p.agent] || 'Agente';
+    if (p.chat && ok) Sound.play('recv');
     render();
     if (V.fileArrived && p.agent === 'archivo' && V.fileArrived(p, res)) return;
     if (p.agent === 'notas' && ok && V.showGrades) V.showGrades();

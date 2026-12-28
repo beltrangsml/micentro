@@ -77,7 +77,7 @@
             ${m.file ? `<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">${V.kindBadge(m.file)}<button class="pill" data-act="chatFile" data-s="${sec}" data-id="${m.id}">Vista previa</button><button class="pill" data-act="chatFile" data-k="open" data-s="${sec}" data-id="${m.id}">${I('share', 11)}Abrir</button></div>` : ''}
             ${m.ops ? opsHtml(sec, m) : ''}
             ${m.det ? `<a class="pill p-a" href="#/agenda">${I('cal', 11)}${m.det} fecha${m.det > 1 ? 's' : ''} para revisar en Agenda</a>` : ''}
-            <span class="mu xs">${esc(C.hhmm(m.at))}</span></div></div>`
+            <span class="mu xs msg-f">${esc(C.hhmm(m.at))}${m.ok !== false && m.id && m.text ? `<button class="hear" data-act="hear" data-s="${sec}" data-id="${m.id}" aria-label="Escuchar la respuesta">${I('head', 14)}Escuchar</button>` : ''}</span></div></div>`
         : `<div class="msg me"><div>${m.text ? `<p>${esc(m.text).replace(/\n/g, '<br>')}</p>` : ''}${bubbleFiles(m.files)}<span class="mu xs">${esc(C.hhmm(m.at))}</span></div></div>`).join('')}
         ${pend.map(() => `<div class="msg ai"><span class="aib ai-g">${I('spark', 13)}</span><div><p class="row"><span class="spin"></span>${cfg.busy}</p></div></div>`).join('')}</div>`;
   };

@@ -60,14 +60,11 @@
     return out.join(' ');
   }
   V.spokenBrief = spokenBrief;
-  A.speakBrief = async el => {
-    if (!('speechSynthesis' in window)) return UI.toast('Tu navegador no puede leer en voz alta', 'x', 'var(--red)');
-    if (Voice.speaking) { Voice.stop(); return App.render(); }
-    const v = Voice.current();
-    const txt = el && el.classList.contains('btn'); if (el) { el.classList.add('live'); el.innerHTML = txt ? `${I('x', 14)}Parar` : I('stop', 17); }
-    if (v) UI.toast(`Te lo cuenta ${Voice.label(v)}${Voice.quality(v) !== 'Estándar' ? ' · ' + Voice.quality(v) : ''}`, 'head', 'var(--uni)');
-    await Voice.say(spokenBrief());
-    if (el && el.isConnected) { el.classList.remove('live'); el.innerHTML = txt ? `${I('play', 14)}Escuchar` : I('head', 18); }
+  A.speakBrief = async () => {
+    if (Voice.speaking) return Voice.stop();
+    if (!Voice.can()) return V.voiceSheet();
+    Sound.play('oye');
+    await Voice.say(spokenBrief(), { title: 'Tu resumen de hoy' });
   };
 
   /* agentes: en modo demostración se simula; con la nube configurada se llama de verdad */

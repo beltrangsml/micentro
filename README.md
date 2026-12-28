@@ -52,3 +52,8 @@ Todas son de uso libre (CC0 o dominio público), reveladas con los tonos de cada
 - Atardecer: *Ocean sunset 1*, Gabriel Garcia Marengo
 - Noche: *MountainsWithStars*, Teddy Kelley
 - Widgets: *Mist over Savoie woods* (Thomas Tixtaaz), *Mist-shrouded treetops* (Roksolana Zasiadko) y *Muscat desert sunset*
+
+## Voz y gestos
+
+- `js/voice.js` lee en voz alta; `js/fonetica.js` pasa el texto a sonidos y `voz/motor.js` (worker) los convierte en audio dentro del iPhone, sin enviar nada fuera. La voz se baja una vez (35 MB) a la caché `micentro-voz-1`, que se conserva entre versiones. Licencias en `voz/LICENCIA.md`.
+- `js/vox.js` es lo que se ve mientras habla y la hoja para elegir voz. `js/gestos.js`: mantener pulsado, deslizar filas, tirar para actualizar y barra que se encoge. Borrar siempre pregunta antes.

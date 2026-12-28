@@ -85,7 +85,7 @@
       const n = el.querySelector('[name=n]').value.trim(), a = C.parseMoney(el.querySelector('[name=a]').value), c = el.querySelector('[name=c]').value;
       if (!n || !(a > 0)) return UI.toast('Pon concepto e importe', 'x', 'var(--red)');
       let l = []; Store.update(s => { if (sign < 0) l = Learn.teachCat(s, n, c); Ops.addMove(s, { id: Store.id(), name: n, cat: sign > 0 ? 'ingreso' : c, amount: Math.round(sign * a * 100) / 100, date: new Date().toISOString() }); });
-      UI.close(); UI.toast('Apuntado'); App.render();
+      UI.close(); Sound.play('pay'); UI.toast('Apuntado'); App.render();
     };
   };
   /* cambiar la categoría de un movimiento: corrige el presupuesto y lo aprende para el resto */
@@ -108,12 +108,13 @@
   let movAll = false;
   A.movAll = () => { movAll = !movAll; App.render(); };
   /* borrar un ingreso o gasto: deshace su efecto en el saldo, el presupuesto y los totales del mes */
+  A.delMove = el => { const x = M().movements.find(m => m.id === el.dataset.id); if (x) return delMove(x); };
   const delMove = async x => {
     UI.close(); await new Promise(r => setTimeout(r, 380));
     const ok = await UI.confirmSheet({ icon: 'x', color: 'var(--red)', title: `¿Borrar «${x.name}»?`, sub: `${C.money(x.amount, { sign: true })} · ${C.relDay(x.date)}. El saldo y el presupuesto se corrigen solos.`, ok: 'Borrar', danger: true });
     if (!ok) return;
     Store.update(s => Ops.delMove(s, x.id));
-    UI.toast('Movimiento borrado', 'check', 'var(--g)'); App.render();
+    Sound.play('del'); UI.toast('Movimiento borrado', 'check', 'var(--g)'); App.render();
   };
   A.recat = el => {
     const x = M().movements.find(k => k.id === el.dataset.id); if (!x) return;

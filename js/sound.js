@@ -11,6 +11,13 @@
     off:  [{ hz: 1300, hz2: 1100, d: .010, v: .28 }, { noise: .5, d: .002, v: .2 }, { at: .055, hz: 720, hz2: 560, d: .016, v: .32 }],
     done: [{ hz: 1046.5, d: .075, v: .20 }, { hz: 2093, d: .03, v: .05 }, { at: .085, hz: 1568, d: .13, v: .20 }, { at: .085, hz: 3136, d: .045, v: .045 }],
     send: [{ hz: 420, hz2: 1250, d: .05, v: .17, up: .018, glide: .11 }, { noise: .35, d: .035, v: .1, up: .02 }],
+    /* mantener pulsado, tirar para actualizar, apunte de dinero, respuesta que llega, papelera y empezar a hablar */
+    menu: [{ hz: 240, hz2: 170, d: .014, v: .5 }, { noise: .25, d: .003, v: .2 }, { at: .03, hz: 900, hz2: 1150, d: .012, v: .12 }],
+    pop:  [{ hz: 520, hz2: 980, d: .018, v: .3, glide: .03 }, { noise: .4, d: .002, v: .14 }],
+    pay:  [{ hz: 1396.9, d: .09, v: .17 }, { hz: 2793.8, d: .04, v: .05 }, { at: .1, hz: 1864.7, d: .12, v: .18 }, { at: .1, hz: 3729.3, d: .07, v: .05 }],
+    recv: [{ hz: 880, hz2: 1174.7, d: .05, v: .2, up: .004, glide: .05 }, { at: .075, hz: 1318.5, d: .11, v: .17, up: .003 }, { at: .075, hz: 2637, d: .04, v: .03 }],
+    del:  [{ noise: .22, d: .03, v: .34, up: .012 }, { at: .05, noise: .5, d: .018, v: .26 }, { at: .1, noise: .16, d: .03, v: .4 }, { at: .1, hz: 150, hz2: 95, d: .03, v: .26 }],
+    oye:  [{ hz: 587.3, d: .06, v: .16, up: .006 }, { hz: 1174.7, d: .03, v: .05 }, { at: .1, hz: 880, d: .11, v: .18, up: .006 }, { at: .1, hz: 1760, d: .05, v: .045 }],
     no:   [{ hz: 330, hz2: 300, d: .03, v: .32 }, { at: .11, hz: 262, hz2: 240, d: .045, v: .32 }],
   };
   /* dibuja la onda de un sonido; siempre sale igual */

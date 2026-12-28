@@ -1,0 +1,9 @@
+const { test } = require('node:test'), assert = require('node:assert'); require('../js/fonetica.js');
+const F = globalThis.Fonetica, i = t => F.ipa(t);
+test('números en palabras', () => { assert.equal(F.num(21), 'veintiuno'); assert.equal(F.num(105), 'ciento cinco'); assert.equal(F.num(1999), 'mil novecientos noventa y nueve'); assert.equal(F.num(21000), 'veintiún mil'); assert.equal(F.num(2000001), 'dos millones uno'); });
+test('números dentro de una frase', () => { assert.equal(F.words('Te quedan 21 días y 31 horas'), 'Te quedan veintiún días y treinta y una horas'); assert.equal(F.words('un 7,5'), 'un siete coma cinco'); assert.equal(F.words('aula 2.14'), 'aula dos punto catorce'); assert.equal(F.words('a las 1'), 'a la una'); assert.equal(F.words('siglo XIX'), 'siglo diecinueve'); assert.equal(F.words('el 14/01'), 'el catorce de enero'); });
+test('zeta de España, no seseo', () => { assert.equal(i('caza'), 'kˈaθa'); assert.equal(i('casa'), 'kˈasa'); assert.equal(i('cocina'), 'koθˈina'); });
+test('acento por regla y por tilde', () => { assert.equal(i('examen'), 'eksˈamen'); assert.equal(i('reloj'), 'relˈox'); assert.equal(i('día'), 'dˈiʲa'); });
+test('enlaces entre palabras', () => { assert.equal(i('un vaso'), 'ˈum bˈaso'); assert.equal(i('la vaca'), 'la βˈaka'); });
+test('todo lo que sale lo entiende la voz', () => { const m = JSON.parse(require('fs').readFileSync(__dirname + '/../voz/sonidos.json')); for (const t of ['¿Qué tal, güey? Whisky, ñandú, xilófono, ACS, kg.', 'Clase de H0 y H1: p-valor < 0,05', '😀', 'Año 2026 · 100 %']) for (const c of i(t)) assert.ok(m[c], c + ' en ' + t); });
+test('ids: empieza y acaba con marca', () => { const m = JSON.parse(require('fs').readFileSync(__dirname + '/../voz/sonidos.json')), x = F.ids(i('hoy'), m); assert.equal(x[0], 1); assert.equal(x[x.length - 1], 2); });
