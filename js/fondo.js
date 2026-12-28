@@ -1,5 +1,5 @@
-/* MiCentro · fondo vivo de la cabecera: foto real de la paleta, luz que se mueve y partículas
-   (nieve, ascuas, estrellas, arena…). Solo trabaja cuando se ve, y se queda quieto con «Reducir movimiento». */
+/* MiCentro · fondo vivo de la cabecera. El movimiento real de cada foto lo hace js/fondogl.js con la tarjeta gráfica;
+   si el móvil no puede, quedan aquí la foto con luz y unas partículas sencillas. Solo trabaja cuando se ve, y se queda quieto con «Reducir movimiento». */
 (function (G) {
   'use strict';
   /* n partículas · v velocidad [x,y] px/s · r radio · c color · y zona vertical · b balanceo · t parpadeo · f fundido al subir */
@@ -26,8 +26,10 @@
   const sprites = {};
   function dot(c, soft) { const id = c + soft; if (sprites[id]) return sprites[id]; const s = document.createElement('canvas'); s.width = s.height = 64; const x = s.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, `rgba(${c},1)`); g.addColorStop(soft ? .5 : .42, `rgba(${c},${soft ? .42 : .9})`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return (sprites[id] = s); }
 
-  let key = '', layers = [], raf = 0, last = 0, t0 = 0, star = null, next = 6;
+  let key = '', layers = [], raf = 0, last = 0, live = false, slow = 0, t0 = 0, star = null, next = 6;
   const cv = () => document.querySelector('#app .top .ft canvas');
+  /* el lienzo de la tarjeta gráfica es siempre el mismo: pasa de una pantalla a otra sin volver a empezar */
+  function paint(t) { let c = cv(); if (!c) return; if (live) { const g = G.FondoGL.el(); if (c !== g) c.replaceWith(g); if (G.FondoGL.draw(t)) return; live = false; document.documentElement.removeAttribute('data-gl'); } if (G.FondoGL && c === G.FondoGL.el()) { const n = document.createElement('canvas'); c.replaceWith(n); c = n; } draw(c, t); }
   function draw(c, t) {
     const w = c.clientWidth, h = c.clientHeight, D = Math.min(2, G.devicePixelRatio || 1); if (!w || !h) return;
     if (c.width !== Math.round(w * D) || c.height !== Math.round(h * D)) { c.width = Math.round(w * D); c.height = Math.round(h * D); }
@@ -43,19 +45,20 @@
   }
   function loop(n) {
     raf = 0; const c = cv(); if (!c || document.hidden || calm()) return;
-    if (n - last >= 31) { last = n; if (scrollY < 240 && !document.documentElement.classList.contains('lock-scroll')) draw(c, (n - t0) / 1000 + 20); }   // 30 por segundo como mucho, y nada si no se ve
+    if (n - last >= 31) { if (live && n - last < 400) { slow = n - last > 48 ? slow + 1 : Math.max(0, slow - .5); if (slow > 24) { slow = 0; if (!G.FondoGL.ease()) { live = false; document.documentElement.removeAttribute('data-gl'); } } } last = n; if (scrollY < 240 && !document.documentElement.classList.contains('lock-scroll')) paint((n - t0) / 1000 + 20); }   // 30 por segundo como mucho, y nada si no se ve
     raf = requestAnimationFrame(loop);
   }
   /* la foto entra con un fundido la primera vez; después ya está guardada */
   const ok = {};
   function photo(k) {
-    const d = document.documentElement; if (ok[k]) { d.dataset.foto = k; return; } delete d.dataset.foto;
-    const im = new Image(); const on = () => { if (d.dataset.color === k) d.dataset.foto = k; }; im.onload = () => { ok[k] = 1; on(); }; im.onerror = on; im.src = `fotos/${k}.webp`;
+    const d = document.documentElement, go = () => { live = !!(ok[k] && G.FondoGL && G.FondoGL.load(k, ok[k])); d.toggleAttribute('data-gl', live); if (calm()) paint(20); };
+    live = false; if (ok[k]) { d.dataset.foto = k; go(); return; } delete d.dataset.foto; d.removeAttribute('data-gl');
+    const im = new Image(); const on = () => { if (d.dataset.color === k) d.dataset.foto = k; }; im.onload = () => { ok[k] = im; on(); if (d.dataset.color === k) go(); }; im.onerror = on; im.src = `fotos/${k}.webp`;
   }
   function sync() {
     const k = document.documentElement.dataset.color || 'blanco';
     if (k !== key) { key = k; const m = M[k]; layers = m ? [m, m.x].filter(Boolean).map(x => [x, make(x)]) : []; star = null; photo(k); }
-    if (!cv()) return; if (calm()) { draw(cv(), 20); return; }
+    if (!cv()) return; if (calm()) { paint(20); return; }
     if (!raf) { if (!t0) t0 = performance.now(); raf = requestAnimationFrame(loop); }
   }
   if (G.document && document.addEventListener) document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });

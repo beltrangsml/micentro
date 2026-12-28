@@ -14,7 +14,8 @@ Este repositorio es **público**. No lleva datos de nadie: los datos viven en el
 | `js/ops.js` | Lista cerrada de cambios que puede hacer el chat, con deshacer |
 | `js/notes.js` | Biblioteca de apuntes, repaso espaciado y el marco aislado del lector |
 | `js/clean.js`, `js/learn.js`, `js/grades.js` | Limpieza de correo, memoria, notas |
-| `js/fondo.js` | Fondo vivo de la cabecera: foto de la paleta y partículas |
+| `js/fondogl.js` | Movimiento real de cada foto (lava, nieve, olas, niebla…) con WebGL |
+| `js/fondo.js` | Fondo vivo de la cabecera: elige foto y movimiento; versión sencilla si no hay WebGL |
 | `js/fx.js`, `js/sound.js` | Microinteracciones y sonidos al tocar |
 | `js/avisos.js` | Avisos en el iPhone (los envía el buzón privado; aquí solo se activan) |
 | `js/ui.js` | Iconos (`I`), hojas (`UI.sheet`), confirmaciones (`UI.confirmSheet`), avisos (`UI.toast`) |

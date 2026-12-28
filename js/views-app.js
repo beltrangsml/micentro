@@ -28,7 +28,9 @@
             : x === last ? `<button class="btn full" data-act="appBack" data-id="${esc(x.id)}">${I('refresh', 17)}Volver a como estaba antes</button>` : ''}</section>`; }).join('')}` : ''}
       <div class="sec">Orden</div><div class="cd list"><div class="li"><div class="t"><b>Pestañas e Inicio</b><span class="l2">Pídelo en cualquier chat: «pon Dinero lo primero», «quita los archivos de Inicio»</span></div>${s.ui && (s.ui.tabs || s.ui.home || s.ui.hide || s.ui.start) ? '<button class="pill" data-act="appReset">Como al principio</button>' : ''}</div></div></div>`;
   };
-  A.appColor = el => { const k = el.dataset.k; if (document.documentElement.dataset.color === k) return; FX.wipe(getComputedStyle(el).getPropertyValue('--he'), () => { Store.update(s => { (s.ui = s.ui || {}).color = k; }); App.render(); }); };
+  let tc = 0;
+  A.appColor = el => { const k = el.dataset.k; const save = () => { Store.update(s => { (s.ui = s.ui || {}).color = k; }); if (Cloud.ready() && !Store.s.demo) { clearTimeout(tc); tc = setTimeout(() => Cloud.backup().catch(() => {}), 2500); } };   // la copia sale ya: los widgets leen de ella el color
+    if (document.documentElement.dataset.color === k) { if (!(Store.s.ui && Store.s.ui.color === k)) save(); return; } FX.wipe(getComputedStyle(el).getPropertyValue('--he'), () => { save(); App.render(); }); };
   A.appReset = () => { Store.update(s => { const c = s.ui && s.ui.color; s.ui = c ? { color: c } : {}; }); UI.toast('Orden original'); App.render(); };
   A.appAsk = el => {
     const { el: sh } = UI.sheet(`<div class="sh-h"><div><b>Pedir un cambio</b><span class="mu sm">Cuéntalo como se lo dirías a una persona</span></div></div>

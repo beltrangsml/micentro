@@ -558,6 +558,8 @@ a.pill+.wg{margin-top:14px}.wg+.cd{margin-top:10px}.hh{width:58px;flex:none}.hh 
 html[data-foto] .ft i{opacity:1;animation:deriva 34s ease-in-out infinite alternate}@keyframes deriva{from{translate:-1.6% -1%;scale:1.02}to{translate:1.8% 1.4%;scale:1.1}}
 .ft b{inset:-30%;background:radial-gradient(34% 30% at 68% 42%,color-mix(in srgb,var(--t1) 40%,transparent),transparent 70%);opacity:.55;animation:luz 17s ease-in-out infinite alternate}@keyframes luz{from{transform:translate3d(-7%,-4%,0)}to{transform:translate3d(8%,7%,0) scale(1.15)}}
 .ft canvas{width:100%;height:100%}
+/* movimiento real (js/fondogl.js): ocupa lo mismo que la foto, que queda debajo por si acaso */
+html[data-gl] .ft canvas{inset:-7% -5% -4%;width:110%;height:111%;transform:translate3d(0,calc(var(--sc,0)*46px),0) scale(calc(1 + var(--sc,0)*.12));animation:none}html[data-gl] .ft i{animation:none!important}html[data-gl] .ft b{opacity:.22}
 .ft:after{content:"";background:var(--gr) 0 0/64px,linear-gradient(98deg,color-mix(in srgb,var(--he) 86%,transparent),color-mix(in srgb,var(--he) 64%,transparent) 46%,transparent 86%),linear-gradient(180deg,color-mix(in srgb,var(--he) 74%,transparent),transparent 42%),linear-gradient(0deg,color-mix(in srgb,var(--he) 66%,transparent),transparent 46%)}
 /* la lava ya es negra a la izquierda: menos velo para que brille */
 [data-color=volcan] .casa .ft:after{background:var(--gr) 0 0/64px,linear-gradient(98deg,color-mix(in srgb,var(--he) 80%,transparent),transparent 58%),linear-gradient(180deg,color-mix(in srgb,var(--he) 40%,transparent),transparent 30%),linear-gradient(0deg,color-mix(in srgb,var(--he) 50%,transparent),transparent 34%)}
