@@ -4,6 +4,7 @@
   'use strict';
   /* n partículas · v velocidad [x,y] px/s · r radio · c color · y zona vertical · b balanceo · t parpadeo · f fundido al subir */
   const M = {
+    grafito: { n: 32, v: [54, 3], r: [.5, 1.3], c: '244,212,152', y: [.3, 1], b: 7, t: .7, o: .5, s: 7 },
     blanco: { n: 16, v: [7, -5], r: [1, 3.4], c: '214,232,255', y: [.35, 1], b: 9, t: .8, o: .5 },
     moca: { n: 7, v: [9, -.6], r: [46, 92], c: '233,218,186', y: [.1, .8], b: 5, t: .16, o: .1 },
     esmeralda: { n: 7, v: [10, -.4], r: [50, 96], c: '196,236,218', y: [.05, .75], b: 5, t: .16, o: .11, x: { n: 9, v: [3, -3], r: [1, 2.1], c: '236,248,160', y: [.45, 1], b: 16, t: 1.5, o: .8 } },

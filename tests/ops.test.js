@@ -46,5 +46,5 @@ test('el resumen para la nube no lleva el token y cabe en un encargo', () => {
 });
 test('las paletas nuevas se piden por su nombre o por su ambiente', () => {
   const run = c => { const s = { ui: {} }; const r = Ops.apply(s, [{ op: 'app.color', color: c }]); return [s.ui.color, r.skip.length]; };
-  for (const [c, k] of [['invernal', 'invierno'], ['Volcánica', 'volcan'], ['otoñal', 'volcan'], ['cálida', 'atardecer'], ['Atardecer', 'atardecer'], ['noche', 'noche']]) assert.deepStrictEqual(run(c), [k, 0]);
+  for (const [c, k] of [['invernal', 'invierno'], ['Volcánica', 'volcan'], ['otoñal', 'volcan'], ['cálida', 'atardecer'], ['Atardecer', 'atardecer'], ['noche', 'noche'], ['Icono', 'grafito'], ['dorado', 'grafito']]) assert.deepStrictEqual(run(c), [k, 0]);
 });

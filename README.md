@@ -30,7 +30,7 @@ Este repositorio es **público**. No lleva datos de nadie: los datos viven en el
 - Enviar, entregar, publicar y borrar siempre preguntan con `UI.confirmSheet`.
 - Los elementos que se repiten llevan `data-key`.
 - Ancho de referencia: 390 px. Zonas táctiles de 44 px. Textos cortos, en español.
-- Colores solo con las variables de `:root`; tiene que verse bien en las nueve paletas de `Ops.COLORS`.
+- Colores solo con las variables de `:root`; tiene que verse bien en las diez paletas de `Ops.COLORS`.
 
 ## Publicar un cambio
 
@@ -42,6 +42,7 @@ Este repositorio es **público**. No lleva datos de nadie: los datos viven en el
 
 Todas son de uso libre (CC0 o dominio público), reveladas con los tonos de cada paleta:
 
+- Grafito: *Great Sand Dunes National Park*, Lionello DelPiccolo
 - Océano: *Blue ocean wave*, Austin Schmid
 - Moca: *Forest under fog*, Carmine De Fazio
 - Esmeralda: *Evergreen forest in snow*, Dorel Gnatiuc

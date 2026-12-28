@@ -17,6 +17,20 @@ vec3 fl(vec2 u,vec2 v,float per){float k=T/per+vn(u*7.)*.35,a=fract(k),b=fract(k
 float box(float x,float a,float b,float s){return smoothstep(a-s,a+s,x)*(1.-smoothstep(b-s,b+s,x));}
 `;
   const S = {
+    /* dunas de grafito: pasan sombras de nube, el viento peina la arena y la suelta por la cresta */
+    grafito: `float lt(vec2 u){return smoothstep(.22,.55,lum(ph(u)));}
+vec3 sc(vec2 u,vec2 s){float m=lt(u),d=clamp((u.y-.2)*1.25,0.,1.);
+vec2 w=vec2(vn(vec2(u.x*24.-T*1.4,u.y*60.))-.5,vn(vec2(u.x*22.-T*1.2,u.y*52.+9.))-.5)*.0024*m;vec3 c=ph(u+w);
+float cl=smoothstep(.4,.72,fbm(vec2(u.x*1.9-T*.075,u.y*2.6+T*.012)));c*=mix(1.,mix(1.03,.58,cl),m);
+c+=vec3(.055,.042,.026)*m*(1.-cl)*smoothstep(.35,.75,vn(vec2(u.x*2.4-T*.16,u.y*2.)));
+float y=u.y*mix(46.,20.,d)+u.x*3.,n=fbm(vec2(u.x*mix(8.,3.6,d)-T*mix(.6,1.25,d),y+sin(u.x*6.-T*.6)*.45));
+float v=smoothstep(.47,.8,n)*m,sh=smoothstep(.47,.8,fbm(vec2((u.x+.018)*mix(8.,3.6,d)-T*mix(.6,1.25,d),y-.6+sin(u.x*6.-T*.6)*.45)))*m;
+float gn=vn(vec2(u.x*mix(480.,240.,d)-T*mix(30.,56.,d),u.y*620.));
+c*=1.-sh*.22;c=mix(c,c*1.06+vec3(.075,.06,.04),v*(.35+.5*gn));
+float a=lt(u-vec2(.006,.012))*.5+lt(u-vec2(.022,.03))*.32+lt(u-vec2(.045,.055))*.18;
+float p=smoothstep(.4,.78,fbm(vec2(u.x*11.-T*1.05,(u.y-u.x*.12)*26.-T*.55)))*a*(1.-m);
+c+=vec3(.95,.72,.4)*p*(.2+.34*gn);
+c+=vec3(1.,.86,.58)*m*pow(gn,9.)*(1.-cl)*.1;return c;}`,
     /* ola: el agua sube por la pared y se riza; destellos en la cresta */
     blanco: `vec3 sc(vec2 u,vec2 s){float ln=.12+.55*pow(u.x,1.18),w=smoothstep(ln-.005,ln+.05,u.y),d=clamp((u.y-ln)*1.6,0.,1.);
 vec2 r=vec2(vn(vec2(u.x*16.+T*.9,u.y*34.-T*1.3)),vn(vec2(u.x*20.-T*.7,u.y*28.+T*1.1)))-.5;
