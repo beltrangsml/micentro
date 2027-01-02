@@ -21,6 +21,8 @@
     const fr = sh.querySelector('iframe');
     const o = sh.querySelector('[data-k=open]'); if (o) o.onclick = () => V.openFile(f);
     if (!G.Cloud.ready()) { fr.srcdoc = '<body style="font:15px -apple-system;padding:20px;color:#555">En modo demostración no hay documento real.</body>'; return; }
+    /* una página que adjuntaste tú es solo un dato para la IA: aquí no se abre nunca */
+    if (/^adjuntos\//.test(previewPath(f))) { fr.srcdoc = '<body style="font:15px -apple-system;padding:20px;color:#555">Los archivos que adjuntas no se abren dentro de la app.</body>'; return; }
     try { const h = await G.Cloud.file(previewPath(f)); fr.srcdoc = h ? V.safeDoc(h) : '<body style="font:15px -apple-system;padding:20px;color:#555">Esta entrega no tiene vista previa. Usa «Abrir» para verla en su app.</body>'; }
     catch (e) { UI.toast('No pude abrir la vista previa', 'x', 'var(--red)'); }
   };
@@ -103,7 +105,7 @@
   A.chatAttach = el => {
     const sec = el.dataset.s, inp = document.createElement('input');
     inp.type = 'file'; inp.multiple = true;
-    inp.accept = 'image/*,application/pdf,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv';
+    inp.accept = 'image/*,application/pdf,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,text/html,.html,.htm';
     inp.onchange = async () => {
       for (const f of Array.from(inp.files || []).slice(0, 6)) {
         let up = f, thumb = '';
